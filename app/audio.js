@@ -1,0 +1,233 @@
+import clips from './sounds.js'
+import {clamp,random} from '../world/build.js'
+
+const volume=(gain,to,at,fade=.12)=>gain.setTargetAtTime(to,at,fade)
+function filter(context,to,frequency,type='lowpass'){
+  const f=context.createBiquadFilter()
+  f.type=type
+  f.frequency.value=frequency
+  f.connect(to)
+  return f
+}
+function gain(context,to,level=0){
+  const g=context.createGain()
+  g.gain.value=level
+  g.connect(to)
+  return g
+}
+function pan(context,to,p=0){
+  const node=context.createStereoPanner()
+  node.pan.value=p
+  node.connect(to)
+  return node
+}
+function roomTail(ctx,master){
+  const rng=random(1445)
+  const reverb=ctx.createConvolver(),rate=ctx.sampleRate
+  const buffer=ctx.createBuffer(2,Math.floor(2.96*rate),rate)
+  for(let ch=0;ch<2;ch++){
+    const d=buffer.getChannelData(ch)
+    let old=0
+    for(let i=0;i<d.length;i++){
+      const t=i/rate
+      old=rng(-.36,.36)+.67*old
+      d[i]=t>.037?old*Math.exp(-2.54*t):0
+    }
+  }
+  reverb.buffer=buffer
+  reverb.connect(gain(ctx,master,.316))
+  return reverb
+}
+
+export class QuayAudio {
+  constructor(world){
+    this.world=world
+    this.rng=random(6132)
+    this.buffers={}
+    this.loops={}
+    this.step=0
+    this.eventAt=6.96
+    this.thunderAt=Infinity
+    this.radioId=-1
+    this.token=0
+    this.available=true
+  }
+  start(value){
+    try{
+      if(!this.ctx){
+        const ctx=this.ctx=new AudioContext()
+        const limiter=ctx.createDynamicsCompressor()
+        limiter.threshold.value=-10
+        limiter.knee.value=12
+        limiter.ratio.value=7
+        limiter.connect(ctx.destination)
+        this.master=gain(ctx,limiter,0)
+        this.tail=roomTail(ctx,this.master)
+        this.bus=gain(ctx,this.master,1)
+        this.bus.connect(this.tail)
+        this.air=filter(ctx,this.bus,8300)
+        this.tone=this.oscillator(178,this.master)
+        this.carrier=this.oscillator(620,this.master)
+        this.score=[40.887,41.398,61.327,81.97,122.82,205.74].map(x=>this.oscillator(x,this.bus))
+        const assets=['wind','fire','rain','static','sounds',...Array.from({length:5},(_,i)=>'call'+i)]
+        this.ready=Promise.all(assets.map(async name=>{
+          try{
+            const response=await fetch('/audio/'+name+'.mp3')
+            if(!response.ok)throw Error('asset '+name)
+            const buf=await ctx.decodeAudioData(await response.arrayBuffer())
+            this.buffers[name]=buf
+            if(['wind','fire','static','rain'].includes(name)){
+              const curve=pan(ctx,name==='static'?this.master:this.air)
+              const level=gain(ctx,curve)
+              const source=ctx.createBufferSource()
+              source.buffer=buf
+              source.loop=true
+              source.connect(level)
+              source.start()
+              this.loops[name]={source,volume:level.gain,pan:curve.pan}
+            }
+          }catch{this.available=false}
+        }))
+      }
+      this.ctx.resume().catch(()=>{this.available=false})
+      this.set(value)
+    }catch{this.available=false}
+  }
+  set(v){
+    if(this.master)volume(this.master.gain,clamp(v)*.89,this.ctx.currentTime,.064)
+  }
+  pause(on){
+    if(!this.ctx)return
+    const p=on?this.ctx.suspend():this.ctx.resume()
+    p.catch(()=>{})
+  }
+  oscillator(freq,to){
+    const ctx=this.ctx,osc=ctx.createOscillator()
+    osc.frequency.value=freq
+    const out=gain(ctx,to,0)
+    osc.connect(out)
+    osc.start()
+    return {pitch:osc.frequency,volume:out.gain}
+  }
+  ping(hz=654,level=.061,duration=.184,delay=0,detune=1){
+    if(!this.ctx||!this.master)return
+    const t=this.ctx.currentTime+delay
+    const osc=this.ctx.createOscillator(),o=gain(this.ctx,this.bus)
+    osc.connect(o)
+    osc.frequency.setValueAtTime(hz,t)
+    osc.frequency.exponentialRampToValueAtTime(hz*detune,t+duration)
+    o.gain.setValueAtTime(0,t)
+    o.gain.linearRampToValueAtTime(level,t+.009)
+    o.gain.exponentialRampToValueAtTime(.00001,t+duration)
+    osc.start(t)
+    osc.stop(t+duration+.05)
+  }
+  fx(name,amount=1,rate=1,panning=0,delay=0){
+    const buf=this.buffers.sounds,ctx=this.ctx
+    if(!buf||!clips[name])return
+    const [offset,length]=clips[name],src=ctx.createBufferSource()
+    src.buffer=buf
+    src.playbackRate.value=rate
+    const out=gain(ctx,pan(ctx,this.bus,clamp(panning,-1,1)),amount)
+    src.connect(out)
+    src.start(ctx.currentTime+delay,offset,length)
+    return src
+  }
+  stopVoice(){
+    this.token++
+    this.voice?.stop()
+    this.voice=null
+  }
+  speak(n){
+    this.stopVoice()
+    if(!this.ctx)return
+    const k=this.token,start=this.ctx.currentTime
+    const go=()=>{
+      const buf=this.buffers['call'+n]
+      if(!buf||this.token!==k)return
+      const a=this.ctx.createBufferSource()
+      a.buffer=buf
+      a.connect(gain(this.ctx,this.master,1.14))
+      this.voice=a
+      const late=this.ctx.currentTime-start
+      if(late<buf.duration)a.start(0,late)
+    }
+    if(this.buffers['call'+n])go()
+    else this.ready?.then(go)
+  }
+  locate(p,f){
+    const dx=p[0]-f[0],dy=p[1]-f[1],dz=p[2]-f[2]
+    const dist=Math.hypot(dx,dy,dz)
+    return [dist,(Math.cos(f[3])*dx-Math.sin(f[3])*dz)/Math.max(1,dist)]
+  }
+  update(f,t,room,weather,voicing){
+    if(!this.ctx||!this.air)return
+    const now=this.ctx.currentTime
+    const loop=(id,level,p=0)=>{
+      if(!this.loops[id])return
+      volume(this.loops[id].volume,level,now,id==='static'?.031:.166)
+      volume(this.loops[id].pan,clamp(p,-1,1),now,.075)
+    }
+    const r=this.rng,inside=room.amount,outside=1-inside*.733
+    const duck=voicing?.436:1
+    const step=Math.floor(f[6])
+    if(step!==this.step&&f[10]&&f[5]>.22){
+      const amount=(.47+f[5]*.052)*(1-.51*f[9])*duck
+      const pan=(step%2?1:-1)*.135
+      let material=f[16]>1?'metal':inside>.67?'stone':'sand'
+      if(room.name==='bridge'||room.name==='trolley')material='stone'
+      this.fx(material+Math.floor(r(0,6)),amount,r(.886,1.039),pan)
+      if(f[16]<.061&&inside<.24&&r()<.418)
+        this.fx('splash'+step%2,.117*amount,r(1.07,1.86),-pan,.017)
+      if(material==='metal')this.fx('stone'+step%6,.34*amount,.763,pan,.026)
+    }
+    this.step=step
+    if(f[8]>.252&&!(this.impact>.18))this.fx('stone3',.84*f[8],.583)
+    this.impact=f[8]
+    volume(this.air.frequency,1300+8300*outside*outside,now,.19)
+    loop('wind',(.41+.097*Math.sin(t*.193)+.13*clamp(f[1]/14))*outside*duck,Math.sin(t*.114)*.314)
+    loop('rain',(.181+weather*.179)*outside*duck,.36*Math.sin(t*.2))
+    let nearest=Infinity,where=0
+    for(const fire of this.world.fires){
+      const [d,p]=this.locate(fire.p,f)
+      if(d<nearest){nearest=d;where=p}
+    }
+    loop('fire',clamp(1-nearest/17)*.847/(1+nearest*.238)*outside*duck,where*.936)
+    if(this.ctx.currentTime>=this.thunderAt){
+      this.fx('thunder',.42*outside,1,r(-.52,.52))
+      this.thunderAt=Infinity
+    }
+    if(t>=this.eventAt){
+      const x=r()
+      if(f[1]>8||x<.216)this.fx('clang'+Math.floor(r()*3),r(.065,.19)*duck,r(.391,.772),r(-.9,.9))
+      else if(x<.57)this.fx('bird'+Math.floor(r()*4),r(.067,.19)*outside*duck,r(.71,.99),r(-.9,.9))
+      else this.fx('creak',r(.096,.216)*duck,r(.754,1.19),r(-.85,.85))
+      this.eventAt=t+r(7.137,17.469)
+    }
+    if(f[2]<-61&&t>(this.waveAt||0)){
+      this.fx('wave'+Math.floor(r()*2),.416*clamp((-f[2]-61)/17),r(.65,1.1),r(-.7,.7))
+      this.waveAt=t+r(1.16,2.28)
+    }
+    // The hum narrows to a single beat when the tuner locks.
+    let level=0,stereo=0
+    if(f[121]){
+      level=.452*(1-f[123]*.916)
+      volume(this.tone.pitch,188+782*(1-f[123]),now,.027)
+    }else if(!voicing){
+      for(const [id,x,y,z,requires] of this.world.signals){
+        if(id>3||(f[12]&(1<<id))||(f[12]&requires)!==requires)continue
+        const [dist,pan]=this.locate([x,y,z],f)
+        const gain=clamp(1-dist/11.15)*.188
+        if(gain>level){level=gain;stereo=pan}
+      }
+    }
+    loop('static',level,stereo)
+    volume(this.tone.volume,f[121]?.02+f[123]*.042:0,now,.026)
+    volume(this.carrier.pitch,f[121]?188:663,now,.062)
+    volume(this.carrier.volume,f[121]?.05*f[123]:level*.17*(Math.sin(t*5.47)>.856?1:.02),now,.024)
+    for(let i=0;i<this.score.length;i++){
+      const swell=.51+.455*Math.sin(t*(.104+i*.037)+i*1.723)
+      volume(this.score[i].volume,duck*swell*(i<3?.039:.016)*(f[12]&16?.426:1),now,.428)
+    }
+  }
+}

@@ -1,0 +1,51 @@
+import {chromium} from 'playwright'
+import assert from 'node:assert/strict'
+const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+try{
+  const page=await browser.newPage()
+  const errors=[]
+  page.on('pageerror',e=>errors.push(e.message))
+  await page.goto('http://127.0.0.1:5173/')
+  await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready)
+  const results=await page.evaluate(async ()=>{
+    const {QuayAudio}=await import('/app/audio.js')
+    const {default:clips}=await import('/app/sounds.js')
+    const {default:calls}=await import('/world/voices.js')
+    const lab=window.lab,src=new QuayAudio(lab.world)
+    lab.freeze(true)
+    src.start(.003)
+    await src.ready
+    const rms=[]
+    for(const [id,buffer] of Object.entries(src.buffers)){
+      const values=buffer.getChannelData(0)
+      const power=values.reduce((a,b)=>a+b*b,0)
+      rms.push([id,Math.sqrt(power/values.length)])
+    }
+    const sound=src.buffers.sounds
+    const bad=[]
+    for(const [id,[from,duration]] of Object.entries(clips)){
+      const b=sound.getChannelData(0).slice(Math.floor(from*sound.sampleRate),Math.floor((from+duration)*sound.sampleRate))
+      if(b.reduce((sum,v)=>sum+Math.abs(v),0)/b.length<.002)bad.push(id)
+    }
+    for(let i=0;i<calls.length;i++){
+      const c=src.buffers['call'+i]
+      if(Math.abs(c.duration-calls[i].duration)>.121)bad.push('call'+i)
+      src.speak(i)
+    }
+    for(let i=1;i<88;i++){
+      const f=lab.frame
+      f[6]=i*.04;f[121]=i%2;f[123]=i/88;f[5]=1.31;f[8]=i===33?.5:0
+      src.update(f,i*.255,{amount:i/88,name:'diner'},.5,false)
+    }
+    src.stopVoice()
+    src.pause(true)
+    src.pause(false)
+    await src.ctx.close()
+    return {rms,bad}
+  })
+  assert.deepEqual(errors,[])
+  assert.equal(results.rms.length,10)
+  for(const [name,n] of results.rms)assert(n>.008&&n<.7,name)
+  assert.deepEqual(results.bad,[])
+  console.log('Decoded ten tracks, all timed captions and all 34 sound effects')
+}finally{await browser.close()}
