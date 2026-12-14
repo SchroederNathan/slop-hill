@@ -1,8 +1,18 @@
+import {createHash} from 'node:crypto'
+import bundles from '../world/bundles.js'
 import assert from 'node:assert/strict'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import {readFileSync} from 'node:fs'
 import catalogue,{images} from '../world/catalogue.js'
-const buf=readFileSync('public/salvage/models.bin')
+let next=0
+const buf=Buffer.concat(bundles.map(({file,offset,size})=>{
+  const bytes=readFileSync('public/salvage/'+file)
+  assert.equal(offset,next)
+  assert.equal(size,bytes.length)
+  assert.equal(file,'mesh-'+createHash('sha256').update(bytes).digest('hex').slice(0,14)+'.bin')
+  next+=size
+  return bytes
+}))
 const range=([start,size])=>buf.subarray(start,start+size)
 await MeshoptDecoder.ready
 for(let i=0;i<images;i++)for(const suffix of ['','-n']){

@@ -1,3 +1,4 @@
+import bundles from '../world/bundles.js'
 import * as T from 'three'
 import {MeshoptDecoder as decoder} from 'meshoptimizer/decoder'
 import catalogue,{images} from '../world/catalogue.js'
@@ -35,13 +36,25 @@ function decode(bytes,{n,count,factor,v,i}){
   return geo
 }
 
+async function modelData(){
+  const data=new Uint8Array(bundles.reduce((n,p)=>n+p.size,0))
+  await Promise.all(bundles.map(async({file,offset,size})=>{
+    const res=await fetch('/salvage/'+file)
+    if(!res.ok)throw Error('Could not load the model library')
+    const bytes=new Uint8Array(await res.arrayBuffer())
+    if(bytes.length!==size)throw Error('Incomplete model download. Reload to try again.')
+    data.set(bytes,offset)
+  }))
+  return data
+}
+
 export async function loadProps(mobile,inc){
   const names=Array.from({length:images},(_,i)=>i)
   const [raw,diffuse,normal]=await Promise.all([
-    fetch('/salvage/models.bin').then(r=>r.arrayBuffer()),
+    modelData(),
     stack(mobile?256:512,'',inc,names,'salvage'),stack(256,'-n',inc,names,'salvage'),decoder.ready,
   ])
-  return {data:new Uint8Array(raw),diffuse,normal}
+  return {data:raw,diffuse,normal}
 }
 
 export function populate(view,world,pack){

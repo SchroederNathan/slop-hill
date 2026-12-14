@@ -1,3 +1,4 @@
+import bundles from '../world/bundles.js'
 // Prepare content-addressed assets for Pages Direct Upload. "cf pages deploy"
 // in cf 1.1 cannot upload a directory. After the Pages API accepts the missing
 // assets, publish the manifest with cf pages deployments create.
@@ -25,7 +26,7 @@ for(const dirent of readdirSync(dist,{recursive:true,withFileTypes:true})){
   byHash.set(hash,{key:hash,metadata:{contentType:mime[ext]},file,size:bytes.length})
   size+=bytes.length
 }
-for(const key of ['/index.html','/runtime/low-water.wasm','/salvage/models.bin','/light/atlas.png']){
+for(const key of ['/index.html','/runtime/low-water.wasm',...bundles.map(({file})=>'/salvage/'+file),'/light/atlas.png']){
   if(!manifest[key])throw Error('Incomplete game, missing '+key)
 }
 const files=[...byHash.values()]
