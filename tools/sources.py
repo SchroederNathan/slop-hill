@@ -21,7 +21,7 @@ vintage_radio_transceiver metal_jerrycan metal_office_desk wheelchair_01 vintage
 fire_hydrant power_box_01 exterior_aircon_unit old_bed_frame sofa_03 steel_frame_shelves_01
 painted_wooden_bench hanging_industrial_lamp fern_02 nettle_plant shrub_01
 tree_small_02 jacaranda_tree dead_tree_trunk_02'''.split()
-sky = 'wasteland_clouds_puresky'
+sky = 'farm_field_puresky'
 
 def fetch(url, path, md5=None):
     if path.exists() and (not md5 or hashlib.md5(path.read_bytes()).hexdigest() == md5):

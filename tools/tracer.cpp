@@ -164,7 +164,7 @@ struct Irradiance {
     Irradiance operator*(float k)const{return {indirect*k,sky*k};}
 };
 V sun,emission;
-constexpr V sky{.098f,.137f,.174f};
+constexpr V sky{.178f,.227f,.264f};
 int bounces;
 Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
     RNG rng{seed};

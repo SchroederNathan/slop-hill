@@ -68,8 +68,8 @@ vec3 torchBounce(vec3 p,vec3 n){
 vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
     vec4 ir=irradiance(p,ng);
     ir*=ir;
-    vec3 skylight=vec3(.098,.137,.174)*ir.a;
-    vec3 incident=skylight+ir.rgb*.72*gi+vec3(.00078)+lightning*.34*ir.a;
+    vec3 skylight=vec3(.178,.227,.264)*ir.a;
+    vec3 incident=skylight+ir.rgb*.79*gi+vec3(.0019)+lightning*.34*ir.a;
     vec3 result=(base+f0*.21)*incident;
     float nl=dot(ng,sunDir);
     if(nl>-.045){
@@ -169,9 +169,9 @@ void main(){
     if(ng.y>.84&&p.y<.021&&p.y>-.075){
         vec3 damp=texture(grainMap,p.xz*.084).rgb;
         float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5);
-        float wet=smoothstep(.265,.512,wetness);
-        water=smoothstep(.515,.553,wetness)*waterOn;
-        base*=1.-.54*wet;
+        float wet=smoothstep(.312,.529,wetness);
+        water=smoothstep(.519,.553,wetness)*waterOn;
+        base*=1.-.44*wet;
         rough=mix(rough,.325,wet);
         rough=mix(rough,.105,water);
         vec2 ripple=texture(grainMap,p.xz*.27+vec2(-time*.009,time*.004)).rg-.5;
@@ -187,7 +187,7 @@ void main(){
         float spread=.5+.5*dot(ng,sunDir);
         float lit=sunTap(p+sunDir*.056);
         float back=pow(max(0.,dot(-v,sunDir)),3.);
-        c=mix(c,colour*(vec3(.091,.125,.121)+lit*sunTint*(.387+.492*spread+.87*back)),.674);
+        c=mix(c,colour*(vec3(.087,.131,.124)+lit*sunTint*(.292+.412*spread+.77*back)),.674);
     }
     #endif
     if(finish==43.){
@@ -222,6 +222,6 @@ void main(){
         gl_FragColor=vec4(c,1.);
     #endif
     if(mirrorPass>.5){
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.22,.255,.28),1.-exp(-.005*distanceToEye));
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.138,.178,.19),1.-exp(-.006*distanceToEye));
     }
 }

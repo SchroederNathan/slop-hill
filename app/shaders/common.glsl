@@ -27,15 +27,18 @@ float pow5(float v){float a=v*v;return a*a*v;}
 vec3 skyLight(vec3 d) {
     float h=asin(clamp(d.y,-1.,1.));
     float u=atan(d.z*sunDir.x-d.x*sunDir.z,d.x*sunDir.x+d.z*sunDir.z)/6.2831853+.5;
-    float v=.5-.5*max(0.,h)/(1.57079633+0.0);
-    // The panorama's sun is lower than the light. Move only the sky above the local horizon.
-    v+=.108*min(1.,max(0.,h/.44));
-    vec3 c=textureLod(sky,vec2(u,clamp(v,.0,.485)),0.).rgb;
+    // Match the captured sun elevation to the Exact3 light without a
+    // discontinuity in the gradient at either the horizon or the zenith.
+    float angle=max(0.,h);
+    float v=.5-atan(tan(angle)*2.27)/PI;
+    v=angle>1.57?.0001:v;
+    vec3 c=textureLod(sky,vec2(u+time*.00004,clamp(v,.0,.493)),0.).rgb;
     c=(exp2(c*10.)-1.)*.25;
     float sun=max(dot(d,sunDir),0.);
-    vec3 air=vec3(.33,.378,.421)+sunTint*.158;
-    c=mix(air,c*vec3(.45,.38,.314),smoothstep(-.08,.18,d.y));
-    return c+sunTint*(.9*pow(sun,50.)+1.4*pow(sun,490.)+14.*smoothstep(.99991,.99999,sun))+lightning;
+    vec3 air=vec3(.187,.215,.225)+sunTint*(.06+.117*sun);
+    vec3 dome=pow(max(c,vec3(.0)),vec3(1.53))*.142;
+    c=mix(air,dome*mix(vec3(.945,1.008,1.08),sunTint*1.24,sun*sun),smoothstep(-.017,.21,d.y));
+    return c+sunTint*(.34*pow(sun,50.)+1.4*pow(sun,490.)+14.*smoothstep(.99991,.99999,sun))+lightning;
 }
 vec3 projectTo(mat4 vp,vec3 p){
     vec4 s=vp*vec4(p,1.);

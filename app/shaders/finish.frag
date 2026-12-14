@@ -35,7 +35,7 @@ vec3 tone(vec3 c){
     vec3 x=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
     float lum=dot(x,vec3(.2126,.7152,.0722));
     x=mix(vec3(lum),x,.90);
-    x*=mix(vec3(.934,1.016,1.06),vec3(1.05,1.01,.952),smoothstep(.028,.83,lum));
+    x*=mix(vec3(.914,1.011,1.058),vec3(1.05,1.01,.952),smoothstep(.028,.83,lum));
     x+=vec3(.0015,.0025,.003);
     return pow(clamp(x,0.,1.),vec3(.454545));
 }
@@ -49,7 +49,7 @@ void main(){
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
     vec3 colour=texture(sceneImage,uv).rgb;
     if(film>.0){
-        vec2 j=vignetteUV*pixel*(.22+.32*edge)*film;
+        vec2 j=vignetteUV*pixel*(.135+.11*edge)*film;
         colour.r=texture(sceneImage,uv+j).r;
         colour.b=texture(sceneImage,uv-j).b;
     }
@@ -66,6 +66,6 @@ void main(){
     }
     colour=tone(colour*exposure*(1.-min(.58,film*(.117*r2+.106*edge))));
     float noise=hash(gl_FragCoord.xy+floor(time*24.)*vec2(11.11,41.72))-.5;
-    colour+=noise*.024*film;
+    colour+=noise*.017*film;
     gl_FragColor=vec4(colour,1.);
 }
