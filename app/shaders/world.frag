@@ -450,7 +450,10 @@ void main(){
         c=mix(c,reflection,strength);
     }
     #ifdef WINDOW
-        vec3 refl=skyLight(reflect(-v,n));
+        // Glass inside a building sees only the portion of sky that can
+        // reach it through the shop windows.
+        float openness=irradiance(p,ng).a;
+        vec3 refl=skyLight(reflect(-v,n))*(.025+.975*smoothstep(.047,.57,openness));
         float grime=smoothstep(.35,.92,wear.g*.74+dry*.51);
         c=mix(c*.92+.006,refl,.054+.612*fres);
         gl_FragColor=vec4(c,.126+.40*grime+.39*fres);
