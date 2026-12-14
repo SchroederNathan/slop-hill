@@ -184,6 +184,16 @@ void main(){
         rough=finish==46.?.41:.77;
         metallic=.032;
     }
+    if(finish==52.){
+        vec2 tile=p.xz/.356;
+        vec2 edge=abs(fract(tile)-.5);
+        float grout=smoothstep(.472,.497,max(edge.x,edge.y));
+        float colour=mod(floor(tile.x)+floor(tile.y),2.);
+        vec3 dirt=texture(diffuseMaps,vec3(p.xz*.39,19.)).rgb;
+        base=mix(vec3(.033,.043,.039),vec3(.641,.568,.451),colour)*pow(dirt,vec3(1.6));
+        base=mix(base,vec3(.086,.079,.062),grout);
+        rough=.326+.104*dry+.42*grout;metallic=.02;
+    }
     if(finish==47.){
         vec2 paintUV=vec2(p.x+p.z*.772,p.y-p.z*.36)*.873;
         vec3 oxide=texture(diffuseMaps,vec3(paintUV,5.)).rgb;

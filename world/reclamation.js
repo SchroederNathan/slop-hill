@@ -139,7 +139,7 @@ export function reclaim(w,lots){
   }
   drape(w,[-8.381,7.9,5.16],PI/2,6.55,3.4,d)
   for(const [key,{w:f}] of Object.entries(lots)){
-    const side=d()<.5?1:-1
+    const side=key==='diner'||key==='hospital'||key==='pharmacy'?1:d()<.5?1:-1
     drape(f,[side*4.6,4.464,.593],0,d(2.44,4.67),d(2.21,4.12),d)
     drape(f,[side*4.6,8.32,.315],0,d(3.44,6.86),d(3.56,5.45),d)
     drape(f,[-side*4.97,11.92,.274],0,d(2.52,4.79),d(3.06,7.39),d)
