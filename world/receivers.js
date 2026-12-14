@@ -25,6 +25,10 @@ function set(f,id,y=0){
   f.wirelight([.08,y+.638,.349],id)
   // Short run of handwritten paper on the desk.
   f.sign('note'+(id%4),[-.615,y+.008,.15],.236,.327,0,'paper',-PI/2,.22)
+  if(id!==0){
+    f.box([.453,y+.229,.135],[.218,.107,.022],gauge)
+    f.sign('tune'+id,[.453,y+.229,.151],.211,.096,0,'paper',0,.056)
+  }
 }
 export function desk(f,p,yaw=0){
   f.prop('metal_office_desk',p,yaw,1)

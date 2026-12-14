@@ -251,6 +251,29 @@ for i,name in enumerate(['EAST  WHARF','JUNCTION   7','ST  IRENE','GLASSY  POINT
     frame(8,5)
     text(name,417,99,716,93,'normal',white,12)
 
+for i,(name,main,sub,colour) in enumerate([
+    ('dressing','MORROW','STERILE GAUZE',sea),('soap','Foam','BATH SOAP','#528986'),
+    ('mint','SALT AIR','MINT DROPS','#484329'),('tonic','VALE','FEVER TONIC','#a14428'),
+    ('flour','GULL MILLS','BREAD FLOUR','#823329'),('oats','BAY OATS','ROLLED','#90652d')]):
+    canvas(name,134,186,'#d9d8bd')
+    frame(4,2,colour,3)
+    d.rectangle((10,12,124,63),colour)
+    text(main,67,37,93,27,'strong',paper)
+    text(sub,67,82,106,15,'normal',colour)
+    mark(67,119,19,colour,paper)
+    for j in range(4):rule(19,j*5+148,101-j*9,148+j*5,2,colour)
+for i,(name,main,col) in enumerate([
+    ('prescription','PRESCRIPTIONS','#295850'),('vitamin','VITAMINS','#295850'),
+    ('onair','ON AIR','#7a2b1d'),('service','SERVICE','#1f3633'),('cash','TICKETS','#65221d'),
+    ('pilot','PILOT CHANNEL','#323b39'),('sector','DRY DOCK  4','#4c4540'),('fresh','FRESH DAILY','#923626')]):
+    canvas(name,385,91,col)
+    frame(5,2,paper,4)
+    text(main,192,46,min(341,36*len(main)),46,'normal',white,9)
+for i,(f,n) in enumerate([('94.2','IRENE'),('102.8','TRAM'),('106.4','HESPER')]):
+    canvas('tune'+str(i+1),272,114,'#e9dbac')
+    text(n,133,28,145,22,'code',coal,5)
+    text(f+' FM',133,74,213,49,'marker','#4b3326',angle=-2)
+
 # Atlas. Copy two rows of edge texels into the gutter for mipmapped signs.
 S=4096
 out=Image.new('RGBA',(S,S))
