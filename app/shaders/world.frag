@@ -439,18 +439,53 @@ void main(){
         c=mix(c,colour*(vec3(.087,.131,.124)+lit*sunTint*(.292+.412*spread+.77*back)),.674);
     }
     #endif
-    if(finish==43.){
-        // Each pane reflects the opposite street. Darkened or missing panes
-        // show the edge of an incompletely drawn blind inside.
-        vec3 ray=reflect(-v,normalize(mix(ng,n,.14)));
-        vec3 reflection=skyLight(ray);
-        float seed=hash(floor(p.xz*.2)+floor(p.y*.247));
-        float block=smoothstep(.24,.34,ray.y+.27*texture(grainMap,vec2(ray.x+ray.z,ray.y)).r);
-        vec3 reflected=mix(vec3(.018,.024,.026),min(reflection,vec3(1.2)),block);
-        float vOffset=st.y+(v.y/max(.2,dot(v,ng)))*.07;
-        float blind=(1.-smoothstep(.0,.02,vOffset-seed))*.3*step(.24,seed);
-        c=c*.065+mix(.019,.096,wear.r)*reflected+blind*vec3(.044,.036,.027);
-        c*=mix(.23,1.,step(.07,seed));
+    if(finish==43.||finish==69.){
+        // Intersect the sight line through a pane with the walls of a room.
+        // Off-axis views expose the return walls and the back of the sill.
+        float seed=hash(paint.rg+paint.br*1.741);
+        vec3 right=normalize(cross(vec3(0.,1.,0.),ng));
+        vec2 d=vec2(-dot(v,right),v.y)/max(.091,dot(v,ng));
+        vec2 delta=st-.5;
+        vec2 heading=sign(d)*.713;
+        vec2 sideHit=abs(heading-delta)/max(abs(d),vec2(.0001));
+        float depth=.712+seed*.833;
+        float hit=min(depth,min(sideHit.x,sideHit.y));
+        vec2 at=delta+d*hit;
+        vec3 wall=seed>.54?vec3(.039,.033,.022):vec3(.024,.032,.033);
+        float falloff=exp(-hit*2.22);
+        float sill=at.y>.701?.456:1.;
+        vec3 room=wall*(.091+falloff)*sill*(.487+.641*wear.g);
+        if(hit>=depth-.006&&seed>.764){
+            vec2 ledge=abs(at-vec2(.167,-.116));
+            float opening=1.-smoothstep(.146,.182,max(ledge.x,ledge.y*.694));
+            room+=vec3(.038,.057,.063)*opening;
+        }
+        vec2 sheet=st+.042*d;
+        float blind=step(.211,seed)*(1.-smoothstep(seed-.031,seed+.015,sheet.y));
+        float slat=1.-smoothstep(.026,.15,abs(fract(sheet.y*27.43)-.5));
+        float stripes=1.-slat*.424*(1.-smoothstep(.01,.043,fwidth(sheet.y)));
+        vec3 cream=vec3(.059,.051,.037)*stripes*(.379+wear.r*.863);
+        room=mix(room,cream,blind*(.86-seed*.45));
+        vec3 ray=reflect(-v,normalize(mix(ng,n,.102)));
+        vec3 ref=skyLight(ray);
+        float skySide=smoothstep(.21,.37,ray.y+.212*texture(grainMap,vec2(ray.x+ray.z,ray.y)).r);
+        vec3 env=mix(vec3(.017,.026,.028),min(ref,vec3(.782)),skySide);
+        float fresnel=.033+.281*pow5(1.-saturate(dot(v,ng)));
+        vec3 pane=room+env*fresnel*(.237+.884*wear.r);
+        float broken=step(seed,.166);
+        pane=mix(pane,room*.35,broken);
+        vec2 aa=max(vec2(.001),fwidth(st)*.65);
+        float recess=max(abs(delta.x),abs(delta.y));
+        float shadow=1.-smoothstep(.371,.483,recess)*.587;
+        vec2 lattice=abs(delta);
+        float rails=1.-smoothstep(.013,.015+aa.y,abs(delta.y+.037));
+        float column=1.-smoothstep(.014,.017+aa.x,lattice.x);
+        float frame=max(column,rails);
+        frame=max(frame,smoothstep(.441,.456+aa.x,recess));
+        float weather=.354+.826*wear.z-.182*dry;
+        float edge=1.-smoothstep(.0,.013+aa.x,abs(delta.x-.025));
+        vec3 sash=(.006+.278*c)*weather+vec3(.009,.011,.01)*edge;
+        c=mix(pane*shadow,sash,frame);
     }
     #ifdef SALVAGE
       if(layer==0.){

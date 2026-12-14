@@ -1,3 +1,4 @@
+import {rearWall,pane} from './architecture.js'
 import {foundry} from './foundry.js'
 import {M,mat,PI,TAU,X,Y,Z,tar,steel,add,mix,plus,scale,random,clamp,unit,sub,cross} from './build.js'
 import {Frame,steps} from './frame.js'
@@ -78,7 +79,7 @@ function windowBay(w,x,y,width,h,seed,depth){
   const low=y-h/2
   const trimWidth=width+.38
   w.box([x,y,.056],[width+.173,h+.168,.172],cinder)
-  w.rect([x-width/2,low,.146],[width,0,0],[0,h,0],highWindow,0,[[0,1],[1,1],[1,0],[0,0]])
+  w.rect([x-width/2,low,.146],[width,0,0],[0,h,0],{...highWindow,t:[Math.floor(156+seed*99),216,205]},0,[[0,1],[1,1],[1,0],[0,0]])
   w.box([x,low-.146,.107],[trimWidth,.213,.368],trim)
   w.box([x,y+h/2+.109,.093],[trimWidth,.186,.283],seed<.38?M.brick:trim)
   w.box([x,y+.067,.175],[width,.071,.113],iron)
@@ -120,6 +121,7 @@ function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
     for(let j=0;j<Math.min(5,stories);j++)for(let i=0;i<3;i++){
       const t=-depth*.5-3.68+i*3.61
       w.box([side*(width/2+.029),5.99+j*3.28,t],[.084,2.17,1.47],cinder)
+      pane(new Frame(w,[side*(width/2+.082),0,t],side*PI/2),0,5.99+j*3.28,.01,1.371,2.085,k*13+i*4+j)
       w.box([side*(width/2+.095),4.894+j*3.28,t],[.25,.179,1.69],trim)
     }
   }
@@ -191,6 +193,7 @@ function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
   w.sign('address'+k,[door,2.874,.113],1.082,.351)
   if(!accessible)w.box([door,1.265,.046],[1.905,2.526,.154],M.boards,true)
   else w.box([door+.78,1.35,-.752],[.093,2.389,1.73],transom,true,.145)
+  rearWall(w,width,stories,k,depth)
   return {w,depth,door}
 }
 const flaked=k=>k%2?M.ruin:M.paint
