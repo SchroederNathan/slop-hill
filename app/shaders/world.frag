@@ -9,6 +9,7 @@ uniform vec3 gridDims;
 uniform vec3 gridStart;
 uniform vec3 gridStep;
 uniform mat4 mirrorVP;
+uniform float mirrorPlane;
 uniform sampler2D waterImage;
 uniform vec3 firePos[3];
 uniform vec3 fireColour[3];
@@ -193,7 +194,7 @@ vec3 radar(vec2 p){
 }
 void main(){
     vec3 p=worldPos;
-    if(mirrorPass>.5&&p.y<.016)discard;
+    if(mirrorPass>.5&&p.y<mirrorPlane+.016)discard;
     vec3 ng=normalize(geom)*(gl_FrontFacing?1.:-1.);
     vec3 eye=cameraPosition-p;
     float distanceToEye=length(eye);
@@ -470,7 +471,7 @@ void main(){
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
     if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
-        vec2 q=projectTo(mirrorVP,p).xy;
+        vec2 q=projectTo(mirrorVP,p+vec3(0.,2.*mirrorPlane,0.)).xy;
         vec2 warp=n.xz*vec2(.045,.085);
         vec3 reflection=texture(waterImage,clamp(q+warp,vec2(.003),vec2(.997))).rgb;
         float coverage=water+.22*(1.-water)*(1.-smoothstep(.29,.8,rough));

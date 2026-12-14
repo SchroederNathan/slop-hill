@@ -1,3 +1,4 @@
+import {ocean} from './sea.js'
 import {lightPoint,tide,passage} from '../world/channel.js'
 import {launch} from '../world/launch.js'
 import {projector} from './cinema.js'
@@ -150,6 +151,7 @@ export class View {
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
     this.quad.frustumCulled=false
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
+    ocean(this)
     firelight(this)
     this.resetShadows()
   }
@@ -212,7 +214,7 @@ export class View {
   reflection(dir){
     const {r,u,reflected:c,camera}=this
     c.copy(camera)
-    c.position.y*=-1
+    c.position.y=2*u.mirrorPlane.value-c.position.y
     c.up.set(0,-1,0).applyQuaternion(camera.quaternion)
     c.up.y*=-1
     c.up.negate()
@@ -220,8 +222,11 @@ export class View {
     matrixOf(c,u.mirrorVP.value)
     u.mirrorPass.value=1
     u.waterImage.value=this.dummy
+    const visible=this.waterSurface.visible
+    this.waterSurface.visible=false
     r.setRenderTarget(this.mirror)
     r.render(this.scene,c)
+    this.waterSurface.visible=visible
     u.waterImage.value=this.mirror.texture
     u.mirrorPass.value=0
   }
@@ -238,6 +243,7 @@ export class View {
     u.boatPosition.value.set(this.boat.x,tide,this.boat.z)
     const age=2.434-frame[125]
     u.pull.value=frame[125]>0?Math.min(1,age*8)*Math.min(1,frame[125]*2.76):0
+    this.updateSea(p,dir,time)
     this.updateReel(p,frame,time)
     this.updateFixtures(p,frame,time)
     u.eye.value.copy(p)

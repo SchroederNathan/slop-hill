@@ -1,0 +1,62 @@
+import * as T from 'three'
+import {oceanSpectrum} from './fft.js'
+import {patch} from '../world/spectrum.js'
+import {tide} from '../world/channel.js'
+import {clamp} from '../world/build.js'
+import surface from './shaders/sea.frag?raw'
+import swell from './shaders/sea.vert?raw'
+import common from './shaders/common.glsl?raw'
+
+const waves=[[.195,.981,32.63,.237,1.73],[-.447,.894,21.29,.143,6.02],
+  [.829,.559,11.64,.072,2.06],[-.935,.355,6.61,.048,.27]]
+export function sampleWave(x,z,t){
+  const bar=clamp((-z-106)/45)
+  const energy=.57+.43*bar*bar*(3-2*bar)
+  let y=tide
+  for(const [dx,dz,length,amp,phase] of waves){
+    const k=Math.PI*2/length
+    y+=amp*energy*Math.cos(k*(dx*x+dz*z)-Math.sqrt(9.81*k)*t+phase)
+  }
+  return y
+}
+export function ocean(view){
+  const u=view.u,grid=view.mobile?124:220
+  const spectrum=oceanSpectrum(view)
+  u.swell={value:spectrum?.height||view.dummy}
+  u.slopes={value:spectrum?.slope||view.dummy}
+  u.tileOrigin={value:new T.Vector2()}
+  u.headingSpeed={value:new T.Vector3()}
+  u.tide={value:tide}
+  u.mirrorPlane={value:0}
+  const material=new T.ShaderMaterial({
+    vertexShader:swell,fragmentShader:common+surface,uniforms:u,
+    side:T.DoubleSide,defines:{PATCH:patch,...(spectrum?{SPECTRUM:1}:{})}
+  })
+  const sea=new T.Mesh(new T.PlaneGeometry(2,2,grid,grid),material)
+  sea.frustumCulled=false
+  sea.renderOrder=91
+  const boat=new T.Mesh(view.launchHull,view.solids)
+  view.add(boat,0,true)
+  view.add(sea,0,false)
+  view.waterSurface=sea
+  view.updateSea=(p,dir,t)=>{
+    const {x,z,heading,speed}=view.boat
+    const yaw=heading+.024*Math.sin(t*.56)*clamp(1-speed/3)
+    const a=Math.sin(yaw),b=Math.cos(yaw)
+    const fore=sampleWave(x+3.84*a,z+3.84*b,t)
+    const aft=sampleWave(x-3.84*a,z-3.84*b,t)
+    const port=sampleWave(x-1.78*b,z+1.78*a,t)
+    const starboard=sampleWave(x+1.78*b,z-1.78*a,t)
+    const lift=sampleWave(x,z,t)
+    boat.position.set(x,(lift*2+fore+aft+port+starboard)/6,z)
+    boat.rotation.set((aft-fore)/7.68-speed*.003,yaw,(starboard-port)/3.56,'YXZ')
+    u.boatPosition.value.copy(boat.position)
+    u.headingSpeed.value.set(a,b,speed)
+    u.tileOrigin.value.set(p.x,Math.min(-80,p.z))
+    const outside=Math.max(Math.abs(p.x)-130,p.z-130,-p.z-65)
+    const look=clamp((outside+(p.y>4&&dir.z<-.31?24:0))/12)
+    u.mirrorPlane.value=tide*look*look*(3-2*look)
+    sea.visible=outside>-32||p.y>6.3
+    if(sea.visible)spectrum?.update(t)
+  }
+}
