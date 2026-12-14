@@ -1,7 +1,3 @@
-import {stairX,trackHeight,boarding,gangEnd} from '../world/access.js'
-import {shipOrigin,heading} from '../world/ship.js'
-import {rot,plus} from '../world/build.js'
-
 export const receivers=['Last Stop Diner','St. Irene Clinic','Gull Line tram','Hesper bridge','Fog signal']
 export const notes={
   24:['One boat each','St. Clair','Write their name on the inside, where the rain can’t get at it. Fold along the dotted line.\n\nWhen you hear they’re safe, take their boat down to the water. There were four hundred here yesterday morning. Look at all the room we’ve made.','Faye'],
@@ -36,45 +32,7 @@ export function interaction(id,bits){
   if(id===3&&heard(bits)<3)return 'Check pilot channel'
   return has(bits,id)?'Replay transmission':'Tune receiver'
 }
-const deck=(x,y,z)=>plus(shipOrigin,rot([x,y,z],heading))
-const guide={
-  0:[[10.49,.15,15.89,'Diner entrance']],
-  1:[[18.78,0,-1.81,'Under the rail line'],[33.63,0,-7.739,'Clinic entrance']],
-  2:[[stairX,0,24.31,'Gull Line stairs'],[stairX,trackHeight,4.11,'Westbound track'],[-30.92,trackHeight,3.384,'Gull Line tram']],
-  3:[[stairX,0,24.31,'Gull Line stairs'],[stairX,trackHeight,4.11,'Westbound track'],
-      [...boarding,'Boarding plank'],[...gangEnd,'Main deck'],[...deck(-6.5,11.04,-46.76),'Bridge stairs'],
-      [...deck(-6.5,17.69,-62.09),'Bridge deck'],[...deck(-8.888,17.69,-71.914),'Pilot house']],
-}
-// The bearing leads to a real entrance and changes floor at a stair landing.
-// Nothing teleports the player or requires taking the suggested route.
-export function destination(f,signals,selected=-1){
-  const progress=f[12]
-  const id=selected>=0&&!has(progress,selected)?selected:current(progress)
-  if(id<0)return null
-  const end=signals.find(s=>s[0]===id)
-  if(!end)return null
-  const [x,,z]=f,y=f[16]
-  const dist=(p)=>Math.hypot(p[0]-x,p[2]-z)
-  let at=null
-  if(id===0&&x<10.091&&Math.hypot(x-10.49,z-15.89)>3.46)at=guide[0][0]
-  if(id===1){
-    if(z>7.82&&x<12.719)at=guide[1][0]
-    else if(z> -7&&dist(guide[1][1])>3.91)at=guide[1][1]
-  }
-  if(id===2||id===3){
-    const route=guide[id]
-    if(y<7.154){
-      if(Math.abs(x-stairX)<2.1&&z>6&&z<24.5)at=route[1]
-      else at=route[0]
-    }else if(id===2){
-      if(x> -30.7)at=route[2]
-    }else if(y<10.832){
-      at=z<1.32&&x< -18.42?route[3]:route[2]
-    }else if(y<17.36)at=y<11.44?route[4]:route[5]
-    else if(dist(route[6])>2.41&&z> -46.31)at=route[6]
-  }
-  const [px,py,pz,title]=at||[end[1],end[2],end[3],receivers[id]]
-  const a=Math.atan2(-(px-x),-(pz-z))-f[3]
-  return {id,title,point:[px,py,pz],distance:Math.hypot(px-x,py-f[1],pz-z),
-    angle:Math.atan2(Math.sin(a),Math.cos(a))}
-}
+
+const sights={14:'Orpheum projector',15:'Glassy Point beacon',21:'Mercy Pier wheel',26:'St. Clair belfry'}
+export const nameOf=id=>receivers[id]||sights[id]||notes[id]?.[1]
+export const active=(bits,selected)=>selected>=0?selected:current(bits)

@@ -1,6 +1,7 @@
 import {clamp} from '../world/build.js'
 import {Tuner} from './tuner.js'
-import {destination,objective,interaction,heard,rescued,has,receivers,notes,noteCount} from './story.js'
+import {Pilot} from './pilot.js'
+import {objective,interaction,heard,rescued,has,nameOf,notes,noteCount} from './story.js'
 import voices from '../world/voices.js'
 
 const $=s=>document.querySelector(s)
@@ -12,7 +13,7 @@ const desktopHelp=[['WASD','Move'],['Shift','Run'],['E','Use'],['F','Light'],['R
 
 export class Hud {
   constructor(world){
-    this.world=world
+    this.pilot=new Pilot(world)
     this.tuner=new Tuner()
     for(const id of ['task','aim','hint','toast','pin','captions','help'])this[id]=$(`#${id}`)
     this.header=$('#task-small')
@@ -20,11 +21,11 @@ export class Hud {
     this.action=$('#hint span')
     this.location=$('#bearing-label')
     this.symbol=$('#pin span')
-    this.picked=-1
     this.reset()
   }
   reset(){
     this.picked=-1
+    this.pilot.reset()
     this.messageTime=this.taskTime=this.guideTime=this.helpTime=0
     this.helpTouch=null
     this.captions.hidden=true
@@ -38,6 +39,7 @@ export class Hud {
   }
   bearing(time,seconds=9){
     this.taskTime=this.guideTime=time+seconds
+    this.pilot.reset()
     this.helpTime=0
   }
   say(message,time,duration=3.2){
@@ -59,16 +61,16 @@ export class Hud {
     const clip=Math.atan(.866*camera.aspect/k)
     const side=angle>clip?'left':angle< -clip?'right':''
     const x=side?side==='left'?.078:.922:.5-.5*k*Math.tan(angle)/camera.aspect
-    const elevation=Math.atan2(point[1]+(point[1]<f[1]-.9?1.13:0)-f[1],
+    const elevation=Math.atan2(point[1]-f[1],
       Math.max(1,Math.hypot(point[0]-f[0],point[2]-f[2])*Math.cos(angle)))-f[4]
     const y=side?.44:clamp(.5-.5*k*Math.tan(clamp(elevation,-1.26,1.26))-.061,.235,.69)
-    this.pin.style.left=clamp(x*innerWidth,63,innerWidth-63)+'px'
+    this.pin.style.left=clamp(x*innerWidth,86,innerWidth-86)+'px'
     this.pin.style.top=y*innerHeight+'px'
     this.pin.classList.toggle('left',side==='left')
     this.pin.classList.toggle('right',side==='right')
-    text(this.location.firstElementChild,receivers[target.id])
+    text(this.location.firstElementChild,nameOf(target.id))
     text(this.location.lastElementChild,Math.ceil(distance)+' m')
-    text(this.symbol,title+'  ·  '+Math.ceil(distance)+' m')
+    text(this.symbol,title+'  ·  '+Math.ceil(target.leg)+' m')
   }
   draw(f,time,camera,touch){
     const bits=f[12],tuning=f[121]>0,focus=f[13],riding=!!f[126],interact=focus>=0&&!tuning&&!riding
@@ -87,13 +89,13 @@ export class Hud {
         heard(bits)<3?'Receivers   '+heard(bits)+' / 3':has(bits,3)?'Anthea   /   Pilot channel':'Frequencies linked')
       text(this.goal,objective(bits))
     }
-    const goal=!tuning&&!riding&&time<this.guideTime&&destination(f,this.world.signals,this.picked)
+    const goal=!tuning&&!riding&&time<this.guideTime&&this.pilot.bearing(f,this.picked)
     show(this.location,goal)
     if(goal){
       this.pin.hidden=false
       this.direction(f,camera,goal)
     }
-    show(this.pin,goal&&focus!==goal.id&&goal.distance>1.7)
+    show(this.pin,goal&&focus!==goal.id)
     show(this.toast,!tuning&&time<this.messageTime&&this.captions.hidden)
     if(this.helpTouch!==touch){
       this.helpTouch=touch

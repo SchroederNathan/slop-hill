@@ -225,6 +225,7 @@ export class Journey {
   event(id,was){
     const {audio,hud,t}=this
     this.checkpoint()
+    if(id===hud.picked)hud.picked=-1
     if(id===26){
       if(t-this.view.bellAt>3.33){
         this.view.bellAt=t

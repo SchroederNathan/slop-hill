@@ -6,6 +6,7 @@ import {View} from './view.js'
 import {materials} from './assets.js'
 import {loadGame} from './simulation.js'
 import {preferences} from './save.js'
+import {Harbour} from './routes.js'
 import {Journey} from './journey.js'
 
 const $=s=>document.querySelector(s)
@@ -75,9 +76,11 @@ async function main(){
   const world=build()
   let surfaces=0,props=0
   const update=()=>progress(.067+.508*surfaces+.32*props/(2*images))
-  const [sim,tex,pack]=await Promise.all([loadGame(world),
+  const [sim,tex,pack,survey]=await Promise.all([loadGame(world),
     materials(mobile,n=>{surfaces=n;update()}),
-    loadProps(mobile,()=>{props++;update()})])
+    loadProps(mobile,()=>{props++;update()}),
+    fetch('/trails.bin').then(r=>r.arrayBuffer())])
+  world.harbour=new Harbour(survey)
   const frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile)
   populate(view,world,pack)
