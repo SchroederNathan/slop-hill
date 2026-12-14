@@ -1,0 +1,67 @@
+"""Fetch the CC0 source art once. The web build uses the processed local files."""
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import hashlib, json, subprocess, sys
+
+cache = Path('.work/haven')
+cache.mkdir(parents=True, exist_ok=True)
+surfaces = dict(
+    ruin='damaged_plaster', stucco='worn_mossy_plasterwall', cement='dirty_concrete',
+    brick='factory_brick', tile='worn_tile_floor', rust='rusty_metal_04',
+    plate='rusty_metal_sheet', boards='worn_planks', leaves='forest_leaves_03',
+    rubble='rubble', stone='concrete_floor_damaged_01', asphalt='road_damaged_2',
+    bark='japanese_zelkova_bark', moss='concrete_moss', crack='cracked_concrete',
+    panel='painted_worn_brick', pave='concrete_pavement_02', roofing='corrugated_iron_03',
+    red='red_bricks_04', grime='cracked_concrete_wall', iron='rust_coarse_01',
+    wood='old_wooden_floor_02', path='concrete_debris', paint='blue_plaster_weathered',
+)
+props = '''barrel_stove trashbag wooden_crate_02 cardboard_box_01 old_tyre
+concrete_road_barrier covered_car metal_trash_can utility_box_02 portable_generator
+vintage_radio_transceiver metal_jerrycan metal_office_desk wheelchair_01 vintage_suitcase
+fire_hydrant power_box_01 exterior_aircon_unit old_bed_frame sofa_03 steel_frame_shelves_01
+painted_wooden_bench hanging_industrial_lamp fern_02 nettle_plant shrub_01
+tree_small_02 jacaranda_tree dead_tree_trunk_02'''.split()
+sky = 'wasteland_clouds_puresky'
+
+def fetch(url, path, md5=None):
+    if path.exists() and (not md5 or hashlib.md5(path.read_bytes()).hexdigest() == md5):
+        return path
+    path.parent.mkdir(parents=True,exist_ok=True)
+    tmp=path.with_suffix(path.suffix+'.part')
+    subprocess.run(['curl','-fsSL','--retry','3','-H','User-Agent: Low Water offline asset baker/1.0',url,'-o',tmp],check=True)
+    if md5 and hashlib.md5(tmp.read_bytes()).hexdigest() != md5:
+        raise ValueError(url)
+    tmp.replace(path)
+    return path
+
+def details(name):
+    return json.loads(fetch('https://api.polyhaven.com/files/'+name, cache/name/'files.json').read_text())
+
+def get(name):
+    files=details(name)
+    def grab(info, local):
+        fetch(info['url'], cache/name/local, info['md5'])
+    if name==sky:
+        grab(files['hdri']['4k']['hdr'], 'sky.hdr')
+    elif name in surfaces.values():
+        for key in ('Diffuse','nor_gl','arm'):
+            layer = files.get(key,{}).get('1k',{}).get('jpg')
+            if layer: grab(layer,key+'.jpg')
+            else: print(name, key, 'missing')
+    else:
+        for key, maps in files.items():
+            if 'alpha' in key.lower():
+                grab(maps['1k']['png'],'alpha.png')
+        info=files['gltf']['1k']['gltf']
+        grab(info,'scene.gltf')
+        for rel,entry in info['include'].items():
+            if '..' in Path(rel).parts or Path(rel).is_absolute(): raise ValueError(rel)
+            grab(entry,rel)
+    print(name,flush=True)
+
+if __name__ == '__main__':
+    keys=sys.argv[1:] or list(surfaces.values())+[sky]+props
+    with ThreadPoolExecutor(4) as pool:
+        jobs=[(k,pool.submit(get,k)) for k in keys]
+        for k,job in jobs:
+            if job.exception(): print('Failed',k,job.exception(),file=sys.stderr)
