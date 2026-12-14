@@ -29,7 +29,7 @@ export function goodsLine(view,geometry){
   let lastDistance,lastSpeed,lastPitch
   view.bagStamp=0
   view.updateLuggage=(f,eye)=>{
-    const [distance,speed,pitch]=f.subarray(128,131)
+    const distance=f[128],speed=f[129],pitch=f[130]
     u.drive.value=f[12]&(1<<27)?1:0
     group.visible=eye.distanceToSquared(here)<68*68
     if(!group.visible)return
