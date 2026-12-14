@@ -2,6 +2,7 @@ import * as T from 'three'
 import {roomAt} from './space.js'
 import {fixtures} from './lights.js'
 import {firelight} from './fire.js'
+import {FireRays} from './fire-rays.js'
 import {Temporal} from './temporal.js'
 import printAtlas from '../world/print.js'
 import {grid} from '../world/lighting.js'
@@ -93,13 +94,15 @@ export class View {
     this.rooms=world.rooms
     this.adaption=1
     this.fires=world.fires
-    this.options={temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,ao:1,film:1,bloom:.095,steps:mobile?10:20}
+    this.options={temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
+    this.rays=new FireRays(this.fires)
     this.u=uniforms({
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
       gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
+      fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,
       sunNearVP:matrix(),sunFarVP:matrix(),nearSun:this.nearSun.depthTexture,farSun:this.farSun.depthTexture,
       sunPixel:new T.Vector2(1/nearSize,1/farSize),
       flashVP:matrix(),flashDir:vec(),flashOrigin:vec(),flashColour:vec(),flashMap:this.spot.depthTexture,
@@ -120,6 +123,7 @@ export class View {
     this.cutout=[]
     for(const g of world.groups.values()){
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
+      if(g.pass==='solid')this.rays.add(mesh.geometry)
       if(g.pass==='leaf')this.leafMeshes.push(mesh)
       this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters')
     }
@@ -227,6 +231,7 @@ export class View {
     u.invVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
     u.gi.value=o.bounce?1:0
     u.waterOn.value=o.water?1:0
+    u.traceFire.value=o.rays?1:0
     u.flashOn.value=frame[11]
     u.flashDir.value.copy(dir)
     u.flashOrigin.value.copy(p).add(vec(.139,-.132,-.065).applyQuaternion(camera.quaternion))
@@ -241,6 +246,7 @@ export class View {
       const fire=nearFires[i]
       if(!fire){u.firePos.value[i].setScalar(1e4);continue}
       const t=time+fire.phase
+      u.fireRoot.value.setComponent(i,fire.root)
       const jiggle=.93+.075*Math.sin(t*9)+.065*Math.sin(t*16+.5)+.054*Math.sin(t*31)
       u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])

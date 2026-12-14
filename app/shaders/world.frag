@@ -13,6 +13,9 @@ uniform sampler2D waterImage;
 uniform vec3 firePos[3];
 uniform vec3 fireColour[3];
 uniform float fireRange;
+uniform sampler2D fireTree;
+uniform vec3 fireRoot;
+uniform float traceFire;
 uniform vec4 practical[6];
 uniform vec3 practicalColour[6];
 uniform float received;
@@ -70,6 +73,53 @@ vec3 torchBounce(vec3 p,vec3 n){
     }
     return c;
 }
+vec4 treeAt(int address){
+    return texelFetch(fireTree,ivec2(address&1023,address>>10),0);
+}
+bool obstructed(int cursor,vec3 from,vec3 ray){
+    if(cursor<0)return false;
+    int end=int(treeAt(cursor).w);
+    vec3 inv=1./(ray+vec3(.0000003));
+    for(int node=0;node<116;node++){
+        if(cursor>=end)break;
+        vec4 boxA=treeAt(cursor),boxB=treeAt(cursor+1);
+        vec3 t=(boxA.xyz-from)*inv,s=(boxB.xyz-from)*inv;
+        vec3 enter=min(t,s),leave=max(t,s);
+        if(max(0.,max3(enter))<=min(1.,-max3(-leave))){
+            int count=int(boxB.w);
+            if(count==0){cursor+=2;continue;}
+            for(int k=0;k<5;k++){
+                if(k>=count)break;
+                int j=cursor+2+3*k;
+                vec3 a=treeAt(j).xyz,e=treeAt(j+1).xyz,h=treeAt(j+2).xyz;
+                vec3 p=cross(ray,h);
+                float det=dot(e,p);
+                if(abs(det)<1.e-7)continue;
+                vec3 w=from-a;
+                float u=dot(w,p)/det;
+                if(u<0.||u>1.)continue;
+                vec3 q=cross(w,e);
+                float v=dot(ray,q)/det;
+                if(v<0.||v+u>1.)continue;
+                float d=dot(h,q)/det;
+                if(d>.003&&d<.991)return true;
+            }
+        }
+        cursor=int(boxA.w);
+    }
+    return false;
+}
+float fireVisibility(int i,vec3 p,vec3 ng,vec3 d,float d2){
+    if(traceFire<.5||d2>42.||mirrorPass>.5||dot(ng,d)<.012)return 1.;
+    // Each sub-pixel samples a different point within the moving flame.
+    // Accumulating those samples produces a penumbra on the street.
+    vec2 px=gl_FragCoord.xy+floor(time*60.)*vec2(1.17,4.13);
+    vec3 jitter=vec3(hash(px),hash(px.yx*1.81),hash(px*1.67+1.37))-.5;
+    vec3 from=p+ng*.019;
+    vec3 ray=firePos[i]+jitter*vec3(.136,.29,.136)-from;
+    bool blocked=obstructed(int(fireRoot[i]),from,ray);
+    return blocked?mix(.184,1.,smoothstep(22.,42.,d2)):1.;
+}
 vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
     vec4 ir=irradiance(p,ng);
     ir*=ir;
@@ -99,7 +149,8 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
         float d2=dot(d,d);
         if(d2<fireRange*fireRange){
             vec3 l=d*inversesqrt(max(d2,.006));
-            result+=fireColour[i]*brdf(base,f0,n,v,l,rough)*attenuation(.21+d2,fireRange);
+            float visibility=fireVisibility(i,p,ng,d,d2);
+            result+=fireColour[i]*brdf(base,f0,n,v,l,rough)*attenuation(.21+d2,fireRange)*visibility;
         }
     }
     for(int i=0;i<6;i++){
