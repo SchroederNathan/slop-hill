@@ -1,4 +1,5 @@
 import {lettering,wayfinding} from './lettering.js'
+import {receivers} from './receivers.js'
 import {access} from './access.js'
 import {wrecks} from './motor.js'
 import {beacons} from './beacons.js'
@@ -15,6 +16,7 @@ export function build(bake=false){
   railway(w)
   access(w)
   const lots=streets(w)
+  receivers(w,lots)
   reclaim(w,lots)
   wayfinding(w,lots)
   beacons(w)

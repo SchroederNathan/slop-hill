@@ -31,6 +31,8 @@ export class Frame {
   sign(id,p,w,h,yaw=0,...args){this.w.sign(id,this.at(p),w,h,yaw+this.yaw,...args)}
   prop(id,p,yaw=0,...args){this.w.prop(id,this.at(p),yaw+this.yaw,...args)}
   plant(id,p,s=1,yaw=0){this.w.plant(id,this.at(p),s,yaw+this.yaw)}
+  light(p,...args){this.w.light(this.at(p),...args)}
+  wirelight(p,id){this.w.wirelight(this.at(p),id)}
   fire(p,s){this.w.fire(this.at(p),s)}
   signal(number,p,...args){this.w.signal(number,this.at(p),...args)}
   detail(...args){this.w.detail(...args)}

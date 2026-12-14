@@ -60,6 +60,8 @@ export class District {
     this.groups=new Map()
     this.blocks=[]
     this.signals=[]
+    this.rooms=[]
+    this.lights=[]
     this.fires=[]
     this.props=[]
     this.words=[]
@@ -185,6 +187,10 @@ export class District {
   plant(id,p,s=1,yaw=0){
     this.plants.push({id,p,s,yaw})
   }
+  light(p,colour,radius,station=-1){
+    this.lights.push({p,colour,radius,station})
+  }
+  wirelight(p,id){this.light(p,[.117,.061,.014],2.19,id)}
   fire(p,s=1){this.fires.push({p,s,phase:this.fires.length*13.732})}
   signal(number,p,requires=0,channel=0){this.signals.push([number,...p,requires,channel])}
   finish(){

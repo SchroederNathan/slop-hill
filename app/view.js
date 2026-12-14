@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fixtures} from './lights.js'
 import {firelight} from './fire.js'
 import {Temporal} from './temporal.js'
 import printAtlas from '../world/print.js'
@@ -106,6 +107,7 @@ export class View {
       pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,
     })
     const u=this.u
+    fixtures(this,world)
     this.temporal=new Temporal(this)
     const solids=material(u)
     const enamel=material(u,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
@@ -217,6 +219,7 @@ export class View {
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
+    this.updateFixtures(p,frame,time)
     u.eye.value.copy(p)
     u.invVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
     u.gi.value=o.bounce?1:0

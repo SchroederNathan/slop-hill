@@ -207,8 +207,6 @@ function bridge(w){
   w.box([0,21.006,-68.553],[17.56,.385,11.19],salt,true)
   w.box([0,21.268,-68.553],[17.7,.185,11.41],red)
   w.box([-.12,18.15,-64.233],[7.366,.962,1.046],deck,true)
-  w.prop('vintage_radio_transceiver',[0,18.642,-64.251],PI,1.55)
-  w.signal(3,[0,18.988,-64.46],7)
   for(let side of [-1,1]){
     const x=side*6.517
     steps(w,x,11.04,-47.51,1.757,3.5055,19,.321,grey)

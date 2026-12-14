@@ -13,6 +13,9 @@ uniform sampler2D waterImage;
 uniform vec3 firePos[3];
 uniform vec3 fireColour[3];
 uniform float fireRange;
+uniform vec4 practical[6];
+uniform vec3 practicalColour[6];
+uniform float received;
 uniform vec3 bPosition[9];
 uniform vec3 bNormal[9];
 uniform vec3 bPower[9];
@@ -97,6 +100,15 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
         if(d2<fireRange*fireRange){
             vec3 l=d*inversesqrt(max(d2,.006));
             result+=fireColour[i]*brdf(base,f0,n,v,l,rough)*attenuation(.21+d2,fireRange);
+        }
+    }
+    for(int i=0;i<6;i++){
+        vec3 d=practical[i].xyz-p;
+        float r=practical[i].w;
+        float d2=dot(d,d);
+        if(d2<r*r){
+            vec3 l=d*inversesqrt(max(d2,.001));
+            result+=practicalColour[i]*(brdf(base,f0,n,v,l,max(.28,rough))+.073*base)*attenuation(.158+d2,r);
         }
     }
     return result;
@@ -266,6 +278,11 @@ void main(){
         float fresnel=.074+pow5(1.-saturate(dot(ng,v)))*.67;
         vec3 env=skyLight(ray)*visibility;
         c+=min(env,vec3(.86))*fresnel*glass*(1.129-.516*wear.r);
+    }
+    if(finish>=54.&&finish<=61.){
+        float done=mod(floor(received/exp2(finish-54.)),2.);
+        vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
+        c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
     }
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
