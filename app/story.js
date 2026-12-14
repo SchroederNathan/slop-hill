@@ -4,6 +4,7 @@ import {rot,plus} from '../world/build.js'
 
 export const receivers=['Last Stop Diner','St. Irene Clinic','Gull Line tram','Hesper bridge','Fog signal']
 export const notes={
+  24:['One boat each','St. Clair','Write their name on the inside, where the rain can’t get at it. Fold along the dotted line.\n\nWhen you hear they’re safe, take their boat down to the water. There were four hundred here yesterday morning. Look at all the room we’ve made.','Faye'],
   5:['The last order','Last Stop Diner','One grilled cheese, cut in triangles. Cup of coffee. Two slices of pie.\n\nThe little boy left his tin boat in the booth by the window. His mum says they’re only going out as far as the breakwater. Keep it safe until they get back.','June'],
   6:['Watch change','Quay Street','If the fire is still burning, you’re early.\n\nThere’s a voice on the old set in the diner. The clinic gets another piece of it and the tram operator says he hears a third. Nobody can make out the pilot channel.\n\nI’m going to check the water.','Eli'],
   7:['Night rounds','St. Irene Clinic','We counted nineteen dry beds on the roof. Brought the last blankets up in the elevator before the mains went.\n\nIf anyone comes over from the wall, don’t ask how long they’ve been out there. Just give them something warm.','Dr. Vale'],

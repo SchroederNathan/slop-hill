@@ -347,7 +347,7 @@ void main(){
         rough=.267+.367*shelf;
     }
     #else
-    if(finish==70.){
+    if(finish==F_FOREST){
         // Vertex colours encode forest cover, worn footpaths and the
         // conservatory floor. Submetre variation hides the grid along edges.
         vec3 noise=texture(grainMap,p.xz*vec2(.158,.222)).rgb;
@@ -549,7 +549,11 @@ void main(){
         vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
         c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
     }
-    if(finish==70.){
+    if(finish==F_WICK){
+        float wick=time*8.54+p.x*13.45+p.z*7.96;
+        c=vec3(4.88,2.327,.517)*(.882+.113*sin(wick)+.131*sin(wick*3.71));
+    }
+    if(finish==F_ROSE){
         vec3 panel=texture(diffuseMaps,vec3(st,roseIndex)).rgb;
         float inside=step(dot(v,roseAxis),0.);
         float warm=pow(max(0.,dot(-v,sunDir)),73.);

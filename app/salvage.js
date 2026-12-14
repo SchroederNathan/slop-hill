@@ -6,7 +6,7 @@ import {makeGeometry} from './view.js'
 import {fragment} from '../world/fragments.js'
 import {stack} from './assets.js'
 import worldV from './shaders/world.vert?raw'
-import worldF from './shaders/world.frag?raw'
+import worldF from './surface.js'
 import common from './shaders/common.glsl?raw'
 
 function decode(bytes,{n,count,factor,v,i}){

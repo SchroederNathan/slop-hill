@@ -1,6 +1,7 @@
+import {remembrance} from './vigil.js'
 // St Clair was built by the fishermen's guild. Its long axis faces the last
 // light on the bar. The exact plane of the rose is also its solar filter.
-import {X,Z,PI,TAU,tar,steel,random,mat,rot,add,scale,plus} from './build.js'
+import {finishes,X,Z,PI,TAU,tar,steel,random,mat,rot,add,scale,plus} from './build.js'
 import {Frame} from './frame.js'
 import {ashlar,limestone,lead,stone,wet,zinc,timber,soot,piers,lancet,window,gable} from './lancet.js'
 import {wallLamp} from './objects.js'
@@ -9,7 +10,7 @@ export const heading=-Math.atan2(.17,.805)
 export const site=[121.526,0,116.01]
 export const parishPoint=p=>plus(site,rot(p,heading))
 export const rose={p:parishPoint([0,8.876,16.325]),n:rot(Z,heading),radius:3.674}
-const stained={...mat('grime',0xffffff,1,'rose'),layer:70}
+const stained={...mat('grime',0xffffff,1,'rose'),layer:finishes.ROSE}
 const base=.196,half=8.08,end=16.325,peak=16.022,haunch=10.921
 const r0=rose.radius,cy=rose.p[1]
 
@@ -266,5 +267,6 @@ export function parish(w){
   hall(f)
   gableDoors(f)
   ceiling(f)
+  remembrance(f)
 }
 

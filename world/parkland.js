@@ -1,6 +1,6 @@
 // Survey of Windrow Park. North is -Z. Keep the paths on the same pair of
 // triangles used by Exact3, including props and the ends of ramps.
-import {clamp,mat,unit} from './build.js'
+import {finishes,clamp,mat,unit} from './build.js'
 export const terrace=4.276
 const x=-160,z=60,width=100,depth=100,spacing=1
 const stride=width+1
@@ -70,7 +70,7 @@ export function riseAt(u,v){
 export const groundPoint=([x,z])=>[x,riseAt(x,z),z]
 export function parkland(w){
   w.ground=grid
-  const soil={...mat('loam',0xc3bc9e,3.113),layer:70}
+  const soil={...mat('loam',0xc3bc9e,3.113),layer:finishes.FOREST}
   const points=[],n=[],st=[],colour=[]
   for(let j=0;j<=depth;j++)for(let i=0;i<=width;i++){
     const k=j*stride+i,u=x+i,v=z+j,y=samples[k]
