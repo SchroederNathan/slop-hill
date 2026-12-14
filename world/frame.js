@@ -32,7 +32,7 @@ export class Frame {
   prop(id,p,yaw=0,...args){this.w.prop(id,this.at(p),yaw+this.yaw,...args)}
   plant(id,p,s=1,yaw=0){this.w.plant(id,this.at(p),s,yaw+this.yaw)}
   fire(p,s){this.w.fire(this.at(p),s)}
-  signal(number,p,requires){this.w.signal(number,this.at(p),requires)}
+  signal(number,p,...args){this.w.signal(number,this.at(p),...args)}
   detail(...args){this.w.detail(...args)}
 }
 

@@ -8,6 +8,7 @@ use exact_game_spatial::Grid;
 
 mod bounce;
 pub mod host;
+mod radio;
 #[cfg(test)]
 mod tests;
 
@@ -32,6 +33,7 @@ pub struct Signal {
     number: u8,
     point: Vec3,
     requires: u32,
+    frequency: i32,
 }
 
 #[derive(Clone, Default, Data)]
@@ -53,6 +55,7 @@ pub struct Controls {
     turn: f32,
     tilt: f32,
     buttons: u32,
+    dial: i32,
 }
 
 #[derive(Clone, Copy, PartialEq, Data)]
@@ -74,6 +77,7 @@ struct Walker {
     focus: i32,
     event: i32,
     sequence: u32,
+    radio: radio::Radio,
     bob: f32,
     glow: [bounce::Sample; bounce::COUNT],
 }
@@ -168,26 +172,22 @@ impl Game for LowWater {
             .unwrap_or_default();
         let e = w.query::<&Walker>().iter().next().unwrap().0;
         let mut s = *w.require::<Walker>(e);
-        s.yaw += cmd.turn;
-        s.pitch = (s.pitch + cmd.tilt).clamp(-1.54, 1.54);
-        if cmd.buttons & 8 != 0 {
+        let motion = if s.radio.active == 0 {
+            cmd
+        } else {
+            Controls::default()
+        };
+        s.yaw += motion.turn;
+        s.pitch = (s.pitch + motion.tilt).clamp(-1.54, 1.54);
+        if motion.buttons & 8 != 0 {
             s.lamp = !s.lamp;
         }
-        let position = walk(w, e, &mut s, cmd);
+        let position = walk(w, e, &mut s, motion);
         let eye = eyes(position, &s);
         let rotation = camera_rotation(&s);
         let forward = rotation.rotate(-Vec3::Z);
         s.focus = focus(w, eye, forward, &args.signals);
-        if cmd.buttons & 4 != 0 && s.focus >= 0 {
-            let n = s.focus as u8;
-            let signal = args.signals.iter().find(|i| i.number == n).unwrap();
-            let ready = s.progress & signal.requires == signal.requires;
-            s.event = if ready { s.focus } else { s.focus + 32 };
-            if ready {
-                s.progress |= 1 << n;
-            }
-            s.sequence = s.sequence.wrapping_add(1);
-        }
+        radio::operate(&mut s, cmd, &args.signals);
         if s.lamp {
             s.glow = bounce::sample(w, flashlight(), eye, rotation);
         } else {

@@ -21,7 +21,7 @@ pub fn launch(layout: District) -> Sim {
         0x13bc,
         Identity {
             logic: 0x4c4f575741544501,
-            content: 0x102,
+            content: 0x103,
         },
     )
     .unwrap()
@@ -66,13 +66,14 @@ pub extern "C" fn obstacle(
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
-pub extern "C" fn marker(number: u32, x: f32, y: f32, z: f32, requires: u32) {
-    assert!(number < 24);
+pub extern "C" fn marker(number: u32, x: f32, y: f32, z: f32, requires: u32, frequency: i32) {
+    assert!(number < 24 && (frequency == 0 || (870..=1080).contains(&frequency)));
     GAME.with_borrow_mut(|host| {
         host.layout.signals.push(Signal {
             number: number as u8,
             point: Vec3::new(x, y, z),
             requires,
+            frequency,
         })
     });
 }
@@ -98,7 +99,7 @@ pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: 
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
-pub extern "C" fn drive(right: f32, forward: f32, turn: f32, tilt: f32, buttons: u32) {
+pub extern "C" fn drive(right: f32, forward: f32, turn: f32, tilt: f32, buttons: u32, dial: i32) {
     GAME.with_borrow_mut(|host| {
         let game = host.live.as_mut().unwrap();
         step(
@@ -109,6 +110,7 @@ pub extern "C" fn drive(right: f32, forward: f32, turn: f32, tilt: f32, buttons:
                 turn,
                 tilt,
                 buttons,
+                dial,
             },
         );
     });
@@ -186,6 +188,12 @@ pub extern "C" fn present() -> *const f32 {
             let k = 40 + 9 * i;
             frame[k..k + 9].copy_from_slice(&[p.x, p.y, p.z, n.x, n.y, n.z, c.x, c.y, c.z]);
         }
+        frame[121..125].copy_from_slice(&[
+            s.radio.active as f32,
+            s.radio.dial as f32,
+            s.radio.reception(),
+            s.radio.hold(),
+        ]);
         frame.as_ptr()
     })
 }

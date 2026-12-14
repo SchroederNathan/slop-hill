@@ -186,7 +186,7 @@ export class District {
     this.plants.push({id,p,s,yaw})
   }
   fire(p,s=1){this.fires.push({p,s,phase:this.fires.length*13.732})}
-  signal(number,p,requires=0){this.signals.push([number,...p,requires])}
+  signal(number,p,requires=0,channel=0){this.signals.push([number,...p,requires,channel])}
   finish(){
     this.texels=layout(this.charts)
     return this

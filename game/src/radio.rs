@@ -1,0 +1,83 @@
+//! A receiver is part of the fixed-step simulation, including the time needed
+//! for the squelch to open. Frequencies are integral tenths of a MHz.
+use super::*;
+
+const LOW: i32 = 870;
+const HIGH: i32 = 1080;
+const SETTLE: u32 = 48;
+
+#[derive(Clone, Copy, Default, Debug, PartialEq, Data)]
+pub struct Radio {
+    // Zero means hands free. Otherwise one plus the signal number.
+    pub active: u32,
+    pub dial: i32,
+    target: i32,
+    locked: u32,
+}
+
+impl Radio {
+    pub fn reception(&self) -> f32 {
+        if self.active == 0 {
+            return 0.;
+        }
+        let d = (self.target - self.dial).abs() as f32;
+        // A weak broad carrier is audible before the fine tuning peak.
+        (0.36 / (1. + d * d * 0.00034)) + (0.64 / (1. + d * d * 0.037))
+    }
+    pub fn hold(&self) -> f32 {
+        self.locked as f32 / SETTLE as f32
+    }
+    fn tune(&mut self, cmd: Controls) -> Option<i32> {
+        if cmd.buttons & 32 != 0 {
+            *self = Self::default();
+            return None;
+        }
+        self.dial = (self.dial + cmd.dial.clamp(-210, 210)).clamp(LOW, HIGH);
+        if (self.dial - self.target).abs() <= 1 {
+            self.locked += 1;
+        } else {
+            self.locked = 0;
+        }
+        if self.locked >= SETTLE {
+            let received = self.active as i32 - 1;
+            *self = Self::default();
+            return Some(received);
+        }
+        None
+    }
+}
+
+fn receive(s: &mut Walker, number: i32, ready: bool) {
+    s.event = if ready { number } else { number + 32 };
+    if ready {
+        s.progress |= 1 << number;
+    }
+    s.sequence = s.sequence.wrapping_add(1);
+}
+
+pub fn operate(s: &mut Walker, cmd: Controls, signals: &[Signal]) {
+    if s.radio.active != 0 {
+        if let Some(number) = s.radio.tune(cmd) {
+            receive(s, number, true);
+        }
+        return;
+    }
+    if cmd.buttons & 4 == 0 || s.focus < 0 || !s.grounded {
+        return;
+    }
+    let Some(item) = signals.iter().find(|i| i32::from(i.number) == s.focus) else {
+        return;
+    };
+    let ready = s.progress & item.requires == item.requires;
+    if ready && item.frequency != 0 && s.progress & (1 << item.number) == 0 {
+        s.radio = Radio {
+            active: u32::from(item.number) + 1,
+            dial: if item.frequency > 964 { 903 } else { 995 },
+            target: item.frequency,
+            locked: 0,
+        };
+        s.velocity = Vec3::ZERO;
+    } else {
+        receive(s, s.focus, ready);
+    }
+}

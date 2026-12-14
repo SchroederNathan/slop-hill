@@ -81,6 +81,7 @@ fn a_signal_needs_clear_sight_and_its_prerequisite() {
         number: 3,
         point: Vec3::new(0., 1.5, -2.55),
         requires: 1,
+        frequency: 0,
     });
     let game = &mut launch(layout.clone());
     assert_eq!(play(game, 1, 0., 4).state.focus, -1);
@@ -90,4 +91,68 @@ fn a_signal_needs_clear_sight_and_its_prerequisite() {
     layout.progress = 1;
     let q = play(&mut launch(layout), 1, 0., 4);
     assert_eq!((q.state.event, q.state.progress), (3, 9));
+}
+fn receiver() -> Sim {
+    let mut layout = room();
+    layout.signals.push(Signal {
+        number: 2,
+        point: Vec3::new(0., 1.421, -1.42),
+        requires: 0,
+        frequency: 976,
+    });
+    launch(layout)
+}
+fn turn(sim: &mut Sim, amount: i32) {
+    step(
+        sim,
+        Controls {
+            dial: amount,
+            ..Controls::default()
+        },
+    )
+}
+#[test]
+fn tuning_requires_a_steady_signal_and_survives_a_checkpoint() {
+    let mut sim = receiver();
+    let first = play(&mut sim, 1, 0., 4);
+    assert_eq!((first.state.radio.active, first.state.radio.dial), (3, 903));
+    turn(&mut sim, 73);
+    let held = play(&mut sim, 28, 1., 0);
+    assert_eq!(held.position, first.position);
+    assert!(held.state.radio.hold() > 0.5);
+    assert_eq!(held.state.radio.reception(), 1.);
+    turn(&mut sim, -7);
+    assert_eq!(play(&mut sim, 90, 0., 0).state.radio.hold(), 0.);
+    turn(&mut sim, 7);
+    let pending = play(&mut sim, 46, 0., 0);
+    assert_eq!(pending.state.progress, 0);
+    let mut saved = Sim::load::<LowWater>(&sim.save()).unwrap();
+    let q = play(&mut sim, 1, 0., 0);
+    assert_eq!(
+        (q.state.event, q.state.progress, q.state.radio.active),
+        (2, 4, 0)
+    );
+    play(&mut saved, 1, 0., 0);
+    assert_eq!(sim.hash(), saved.hash());
+    let replay = play(&mut sim, 1, 0., 4);
+    assert_eq!((replay.state.sequence, replay.state.radio.active), (2, 0));
+}
+#[test]
+fn leaving_a_receiver_discards_partial_tuning() {
+    let mut sim = receiver();
+    play(&mut sim, 1, 0., 4);
+    turn(&mut sim, i32::MIN);
+    assert_eq!(view(&mut sim).state.radio.dial, 870);
+    turn(&mut sim, i32::MAX);
+    assert_eq!(view(&mut sim).state.radio.dial, 1080);
+    turn(&mut sim, -104);
+    let left = play(&mut sim, 1, 0., 32);
+    assert_eq!(
+        (
+            left.state.radio.active,
+            left.state.progress,
+            left.state.event
+        ),
+        (0, 0, -1)
+    );
 }
