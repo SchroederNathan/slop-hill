@@ -294,7 +294,7 @@ export class Journey {
     const s=this.t-(this.flash??-10)
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
     this.draw()
-    audio.update(f,this.t,view.room,.44+.41*Math.sin(this.t*.067),!!this.call)
+    audio.update(f,this.t,view.room,.44+.41*Math.sin(this.t*.067),!!this.call,view.u.reelAge.value)
     hud.draw(f,this.t,view.camera,input.touch)
   }
   draw(){

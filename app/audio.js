@@ -69,14 +69,14 @@ export class QuayAudio {
         this.tone=this.oscillator(178,this.master)
         this.carrier=this.oscillator(620,this.master)
         this.score=[40.887,41.398,61.327,81.97,122.82,205.74].map(x=>this.oscillator(x,this.bus))
-        const assets=['wind','fire','rain','static','sounds',...Array.from({length:5},(_,i)=>'call'+i)]
+        const assets=['wind','fire','rain','static','sounds','reel','matinee',...Array.from({length:5},(_,i)=>'call'+i)]
         this.ready=Promise.all(assets.map(async name=>{
           try{
             const response=await fetch('/audio/'+name+'.mp3')
             if(!response.ok)throw Error('asset '+name)
             const buf=await ctx.decodeAudioData(await response.arrayBuffer())
             this.buffers[name]=buf
-            if(['wind','fire','static','rain'].includes(name)){
+            if(['wind','fire','static','rain','reel'].includes(name)){
               const curve=pan(ctx,name==='static'?this.master:this.air)
               const level=gain(ctx,curve)
               const source=ctx.createBufferSource()
@@ -160,7 +160,38 @@ export class QuayAudio {
     const dist=Math.hypot(dx,dy,dz)
     return [dist,(Math.cos(f[3])*dx-Math.sin(f[3])*dz)/Math.max(1,dist)]
   }
-  update(f,t,room,weather,voicing){
+  project(f,t,room,level,loop,phase){
+    const ctx=this.ctx,now=ctx.currentTime
+    const [d,panTo]=this.locate(this.world.cinema.lens,f)
+    const on=(f[12]&(1<<14))&&d<27
+    const inside=room.name==='cinema'?1:.178
+    const volumeAt=on?level*inside*clamp(1-d/24):0
+    loop('reel',volumeAt*.462/(1+.471*d),panTo)
+    if(!on){
+      if(this.song){
+        volume(this.song.level.gain,0,now,.082)
+        this.song.src.stop(now+.42)
+        this.song=null
+      }
+      return
+    }
+    if(!this.song&&this.buffers.matinee){
+      const src=ctx.createBufferSource()
+      src.buffer=this.buffers.matinee
+      src.loop=true
+      const stereo=pan(ctx,this.bus)
+      const level=gain(ctx,stereo)
+      src.connect(level)
+      src.start(0,phase%36)
+      this.song={src,level,stereo}
+    }
+    if(this.song){
+      const [distance,where]=this.locate(this.world.cinema.screen,f)
+      volume(this.song.level.gain,.413*volumeAt/(1+.077*distance),now,.19)
+      volume(this.song.stereo.pan,where*.56,now,.07)
+    }
+  }
+  update(f,t,room,weather,voicing,phase=0){
     if(!this.ctx||!this.air)return
     const now=this.ctx.currentTime
     const loop=(id,level,p=0)=>{
@@ -170,6 +201,7 @@ export class QuayAudio {
     }
     const r=this.rng,inside=room.amount,outside=1-inside*.733
     const duck=voicing?.436:1
+    this.project(f,t,room,duck,loop,phase)
     const step=Math.floor(f[6])
     if(step!==this.step&&f[10]&&f[5]>.22){
       const amount=(.47+f[5]*.052)*(1-.51*f[9])*duck

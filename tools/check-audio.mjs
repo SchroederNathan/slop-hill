@@ -37,6 +37,13 @@ try{
       f[6]=i*.04;f[121]=i%2;f[123]=i/88;f[5]=1.31;f[8]=i===33?.5:0
       src.update(f,i*.255,{amount:i/88,name:'diner'},.5,false)
     }
+    const f=lab.frame
+    f[0]=-35;f[1]=1.7;f[2]=53;f[12]=1<<14
+    src.update(f,6,{amount:1,name:'cinema'},.5,false,6)
+    if(!src.song||Math.abs(src.buffers.matinee.duration-36)>.12)bad.push('matinee')
+    f[12]=0
+    src.update(f,8,{amount:1,name:'cinema'},.5,false)
+    if(src.song)bad.push('switch')
     src.stopVoice()
     src.pause(true)
     src.pause(false)
@@ -44,8 +51,8 @@ try{
     return {rms,bad}
   })
   assert.deepEqual(errors,[])
-  assert.equal(results.rms.length,10)
+  assert.equal(results.rms.length,12)
   for(const [name,n] of results.rms)assert(n>.008&&n<.7,name)
   assert.deepEqual(results.bad,[])
-  console.log('Decoded ten tracks, all timed captions and all 34 sound effects')
+  console.log('Decoded twelve tracks, all timed captions and all 34 sound effects')
 }finally{await browser.close()}
