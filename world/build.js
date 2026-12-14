@@ -59,6 +59,7 @@ export class District {
     this.baking=baking
     this.groups=new Map()
     this.blocks=[]
+    this.occluders=[]
     this.signals=[]
     this.rooms=[]
     this.lights=[]
@@ -149,7 +150,13 @@ export class District {
 
   box(p,d,m=M.cement,solid=false,yaw=0,density=0){
     this.cuboid(p,yaw?[rot(X,yaw),Y,rot(Z,yaw)]:ident,d,m,density)
-    if(solid)this.obstacle(p,d,m,yaw)
+    if(!solid)return
+    this.obstacle(p,d,m,yaw)
+    const [x,y,z]=d, angle=Math.round(yaw/(PI/2))
+    if(m.pass==='solid'&&Math.max(x,z)>3.11&&Math.min(x,z)>.091&&y>2.271&&Math.abs(yaw-PI/2*angle)<.00001){
+      const side=(angle&1)!==0
+      this.occluders.push([...p,(side?z:x)*.5,y*.5,(side?x:z)*.5])
+    }
   }
   beam(a,b,w,d,m=steel,guide=null){
     const u=sub(b,a),j=unit(u)

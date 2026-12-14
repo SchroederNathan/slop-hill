@@ -1,3 +1,4 @@
+import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
 import {ocean} from './sea.js'
 import {lightPoint,tide,passage} from '../world/channel.js'
@@ -133,6 +134,8 @@ export class View {
     const solids=this.solids=material(u)
     const enamel=material(u,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
     const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
+    this.occlusion=new Occlusion(world.occluders)
+    this.buildings=[]
     this.objects=[]
     this.leafMeshes=[]
     this.cutout=[]
@@ -140,6 +143,7 @@ export class View {
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
       if(g.pass==='solid')this.rays.add(mesh.geometry)
       if(g.pass==='leaf')this.leafMeshes.push(mesh)
+      this.buildings.push({mesh,bounds:mesh.geometry.boundingBox,range:g.range})
       this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters')
     }
     world.groups.clear()
@@ -219,6 +223,19 @@ export class View {
     this.r.setRenderTarget(dest)
     this.r.render(this.quad,this.ortho)
   }
+  prepare(camera,pass){
+    // Mirrors see surfaces that the main camera does not. Cull each against
+    // its own eye, and keep the sunlight and torch occluders independent.
+    const shadow=pass==='sun'||pass==='torch'
+    const mirror=pass==='mirror'
+    const oc=this.occlusion
+    if(!shadow)oc.from(camera.position,mirror?this.u.mirrorPlane.value+.027:-Infinity)
+    for(const {mesh,bounds,range} of this.buildings){
+      const close=!range||bounds.distanceToPoint(camera.position)<range*(mirror?.704:1)
+      mesh.visible=close&&(shadow||!oc.box(bounds))
+    }
+    this.arrange?.(camera,pass)
+  }
   reflection(dir){
     const {r,u,reflected:c,camera}=this
     c.copy(camera)
@@ -232,6 +249,7 @@ export class View {
     u.waterImage.value=this.dummy
     const visible=this.waterSurface.visible
     this.waterSurface.visible=false
+    this.prepare(c,'mirror')
     r.setRenderTarget(this.mirror)
     r.render(this.scene,c)
     this.waterSurface.visible=visible
@@ -295,7 +313,7 @@ export class View {
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range
-    if(!this.cacheFar||p.distanceTo(this.lastSun)>10)this.arrange?.(camera,true)
+    if(!this.cacheFar||p.distanceTo(this.lastSun)>10)this.prepare(camera,'sun')
     if(!this.cacheFar){
       this.sunMap(this.farSun,u.sunFarVP.value,vec(0,5,-4),253)
       this.cacheFar=true
@@ -304,15 +322,16 @@ export class View {
       this.lastSun.copy(p)
       this.sunMap(this.nearSun,u.sunNearVP.value,p,33)
     }
-    this.arrange?.(camera)
     if(frame[11]){
       const c=this.torchCamera
       c.position.copy(u.flashOrigin.value)
       c.quaternion.copy(camera.quaternion)
       matrixOf(c,u.flashVP.value)
+      this.prepare(c,'torch')
       this.renderDepth(c,this.spot)
     }
     if(o.water)this.reflection(dir)
+    this.prepare(camera,'colour')
     for(const k of ['mist','steps','ao','film'])u[k].value=o[k]
     this.room=roomAt(this.rooms,p)
     const gain=this.room.name==='bridge'?.48:this.room.name==='trolley'?.812:1.436

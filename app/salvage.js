@@ -105,7 +105,10 @@ export function populate(view,world,pack){
   }
   view.u.fireTree.value=view.rays.finish()
   const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
-  view.arrange=(camera,shadow=false)=>{
+  view.arrange=(camera,pass)=>{
+    const shadow=pass==='sun'||pass==='torch'
+    const mirror=pass==='mirror'
+    const oc=view.occlusion
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     planes.setFromProjectionMatrix(vp)
     const p=camera.position
@@ -120,9 +123,14 @@ export function populate(view,world,pack){
         if(d2>max*max)continue
         sphere.center.set(item.x,item.y+size*.32,item.z)
         sphere.radius=size*.96
-        if(!shadow&&!planes.intersectsSphere(sphere))continue
-        const d=(item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2))/(view.mobile?.73:1)
+        if(pass!=='sun'&&!planes.intersectsSphere(sphere))continue
+        if(!shadow&&d2>9.){
+          if(item.bounds?oc.box(item.bounds):oc.hides(item.x,item.y+size*.32,item.z,size,size,size))continue
+        }
+        if(mirror&&size<.14&&d2>10.)continue
+        const d=(mirror?1.847:1.)*(item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2))/(view.mobile?.73:1)
         const tier=pieces||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
+        if(mirror&&d>32+size*39)continue
         const mesh=meshes[tier]
         mesh.setMatrixAt(mesh.count++,item.matrix)
       }
