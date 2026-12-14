@@ -3,7 +3,7 @@
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {bearing,pierPoint,radius,spindle,suspension} from '../world/midway.js'
+import {bearing,pierPoint,radius,hub,suspension} from '../world/midway.js'
 
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 const errors=[]
@@ -39,7 +39,7 @@ try{
     assert(s[126]>0)
     assert(!(s[10]||s[121]))
     assert.equal(s[12],(1<<21)|7)
-    const expected=pierPoint([radius*Math.sin(q),spindle[1]-.139-radius*Math.cos(q)-suspension+1.419,0])
+    const expected=pierPoint([radius*Math.sin(q),hub-radius*Math.cos(q)-suspension+1.419,0])
     assert(Math.hypot(...expected.map((x,i)=>x-s[i]))<.002)
     assert(Math.abs(f.pose[2]-origin[2])<.01)
     console.log(key,s.slice(0,3).map(x=>x.toFixed(2)),q.toFixed(3))

@@ -7,7 +7,7 @@ import {Frame} from './frame.js'
 
 export const midway={left:99.455,right:151.52,edge:-117.814,gate:135.35,opening:9.21,level:.139}
 export const wheelFoot=[124.746,midway.level,-98.616]
-export const bearing=.618
+export const bearing=1.389
 export const radius=19.746,hub=radius+2.68,carCount=24,suspension=2.282
 export const pierPoint=p=>plus(wheelFoot,rot(p,bearing))
 export const spindle=pierPoint([0,hub,0])
