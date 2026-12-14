@@ -22,8 +22,7 @@ const iron=mat('rust',0x59605d,.96)
 export function terrain(w){
   for(let i=-8;i<8;i++)for(let j=-4;j<8;j++){
     const x=i*20,z=j*20
-    let m=asphalt
-    if(z>80||x< -60||x>60)m=M.stone
+    const m=asphalt
     w.rect([x,0,z+20],[20,0,0],[0,0,-20],m,Math.abs(x+10)<32&&z>-40&&z<60?7:Math.max(Math.abs(x),Math.abs(z))>70?1.2:2.2)
     w.obstacle([x+10,-.4,z+10],[20,.8,20],m)
   }

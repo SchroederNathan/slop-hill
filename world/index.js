@@ -1,3 +1,4 @@
+import {avenues} from './avenues.js'
 import {bluff} from './bluff.js'
 import {glassyPoint} from './point.js'
 import {wharf} from './wharf.js'
@@ -30,6 +31,7 @@ export function build(bake=false){
   railway(w)
   access(w)
   const lots=streets(w)
+  avenues(w)
   receivers(w,lots)
   diner(lots.diner)
   clinic(lots.hospital)
