@@ -38,6 +38,10 @@ function instruction(id,p,q,last){
   if(x>104&&x<114&&z>96&&z<106)return 'Bell tower stairs'
   if(x>9&&x<13&&Math.abs(z-15.89)<1.87)return 'Diner entrance'
   if(x>31.68&&x<35.59&&z< -4.6&&z> -10.66)return 'Clinic entrance'
+  if(x< -112&&x> -147&&z>10&&z<34){
+    if(x< -141&&z>15)return 'Gallery stairs'
+    return y>3?'West gallery':'Cold store'
+  }
   if(up||down)return up?'Climb':'Descend'
   if(id===0&&z>19.7&&x>5&&x<10.2)return 'Diner corner'
   if(Math.abs(z-2)<6.15&&y<2)return 'Under the railway'

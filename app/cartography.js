@@ -92,7 +92,7 @@ export function surveySheet(world){
   <g transform="translate(121.53 116) rotate(11.92)" stroke="${ink}" stroke-width=".57"><rect x="-21.3" y="-21" width="42.6" height="42" fill="#acae85"/>
   <path d="M-8 -16H8V16H-8ZM-19 -19H-12V-12H-19Z" fill="url(#hatch)"/></g>
   <g stroke="${ink}" stroke-width=".5" fill="url(#hatch)">${lots.map(footprint).join('')}
-    <rect x="-54.5" y="13" width="22" height="17"/><rect x="119" y="-39" width="24" height="14"/>
+    <rect x="-146" y="11.7" width="32" height="21.6"/><rect x="-54.5" y="13" width="22" height="17"/><rect x="119" y="-39" width="24" height="14"/>
     <rect x="-143" y="-6" width="41" height="7"/><rect x="102" y="-6" width="41" height="7"/>
   </g>
   <g stroke="${ink}" stroke-width=".33" fill="#aa9d81">${stacks.map(footprint).join('')}</g>
@@ -119,7 +119,7 @@ export function surveySheet(world){
     <text class="coast" x="54" y="-1">GULL LINE</text>
     <text class="coast" x="-106" y="144">WINDROW PARK</text>
     <text class="coast" x="119" y="148">ST. CLAIR</text>
-    <text class="coast" x="-121" y="19">WEST SHORE</text>
+    <text class="coast" x="-130" y="41">WEST SHORE</text>
     <text class="coast" x="-78" y="-69">DOCKS</text>
     <text class="coast" x="136" y="-16">MILL</text>
     <text class="coast" x="61" y="86">HIGH STREET</text>

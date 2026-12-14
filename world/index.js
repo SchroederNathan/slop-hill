@@ -1,3 +1,4 @@
+import {depot} from './depot.js'
 import {parish} from './parish.js'
 import {closing} from './portals.js'
 import {highPass} from './highpass.js'
@@ -52,6 +53,7 @@ export function build(bake=false){
   highPass(w)
   closing(w)
   parish(w)
+  depot(w)
   receivers(w,lots)
   diner(lots.diner)
   clinic(lots.hospital)

@@ -1,3 +1,4 @@
+import {shorePoint,mezz} from '../world/depot.js'
 import {atCorner,landing,towerAt} from '../world/peal.js'
 import {parishPoint} from '../world/parish.js'
 import {mainTrail,loop,fork,groundPoint} from '../world/parkland.js'
@@ -36,7 +37,12 @@ const overpass=[[-53.741,0,121.104],[-49.15,.091,121.078],[-20.398,6.569,121.042
   [38.575,6.45,121.008],[69.542,0,121.09],[78.591,0,121.145]]
 const climb=[[0,0,-6.918],[0,.178,-2.657],...Array.from({length:15},(_,i)=>atCorner(i)),[2.641,landing,.161],[1.889,landing,-.389]]
   .map(p=>parishPoint(plus(towerAt,p)))
+const gallery=[[0,0,15.642],[0,0,8.918],[-13.69,0,8.81],[-13.704,0,7.684],[-13.716,mezz,-2.314],
+  [-13.688,mezz,-8.36],[7.136,mezz,-8.374],[10.512,mezz,-8.357],[11.747,mezz,-7.136]].map(shorePoint)
 export const routes={
+  lostProperty:[...gallery,25],
+  leftLuggage:[...gallery].reverse(),
+  coldStore:[[22,0,1.884],[15,0,1.801],[0,0,1.793],[0,0,11.212],[0,0,13.901]].map(shorePoint),
   chimes:[...climb,26],
   bellReturn:[...climb].reverse(),
   overpass,
