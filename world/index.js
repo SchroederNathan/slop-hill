@@ -1,3 +1,4 @@
+import {gantries} from './gantry.js'
 import {viaduct} from './viaduct.js'
 import {avenues} from './avenues.js'
 import {bluff} from './bluff.js'
@@ -27,6 +28,7 @@ export function build(bake=false){
   terrain(w)
   bluff(w)
   wharf(w)
+  gantries(w)
   glassyPoint(w)
   vessel(w)
   railway(w)
