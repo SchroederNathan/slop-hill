@@ -74,10 +74,10 @@ export class View {
     const fp=r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
     this.fp=fp===T.HalfFloatType
     this.scene=new T.Scene()
-    this.camera=new T.PerspectiveCamera(61,1,.046,450)
+    this.camera=new T.PerspectiveCamera(61,1,.046,650)
     this.reflected=this.camera.clone()
     this.torchCamera=new T.PerspectiveCamera(53,1,.078,33)
-    this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,.2,550)
+    this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,.2,775)
     this.shadowCamera.layers.set(1)
     this.torchCamera.layers.set(1)
     this.depthMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
@@ -199,7 +199,7 @@ export class View {
     c.left=c.bottom=-radius
     c.right=c.top=radius
     c.updateProjectionMatrix()
-    c.position.copy(centre).addScaledVector(this.u.sunDir.value,244)
+    c.position.copy(centre).addScaledVector(this.u.sunDir.value,337)
     c.lookAt(centre)
     matrixOf(c,matrix)
     this.renderDepth(c,target)
@@ -267,7 +267,7 @@ export class View {
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range
     if(!this.cacheFar||p.distanceTo(this.lastSun)>10)this.arrange?.(camera,true)
     if(!this.cacheFar){
-      this.sunMap(this.farSun,u.sunFarVP.value,vec(0,4,-42),173)
+      this.sunMap(this.farSun,u.sunFarVP.value,vec(0,5,-4),253)
       this.cacheFar=true
     }
     if(p.distanceTo(this.lastSun)>10){
