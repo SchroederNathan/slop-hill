@@ -10,6 +10,7 @@ try{
   page.on('response',r=>{if(r.status()>=400)console.log('bad response',r.url(),r.status())})
   await page.goto(process.env.BASE||'http://127.0.0.1:5173/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,{},{timeout:50000})
+  await page.addStyleTag({content:'*{transition:none!important}'})
   mkdirSync('.work/shots',{recursive:true})
   const scenarios=JSON.parse(process.argv[2])
   if(process.env.EVAL)await page.evaluate(process.env.EVAL)
@@ -20,7 +21,7 @@ try{
       if(fov){c.fov=fov;c.updateProjectionMatrix()}
       if(sun){v.u.sunDir.value.fromArray(sun).normalize();v.resetShadows()}
       if(options)Object.assign(v.options,options)
-      v.temporal.stable=0
+      v.temporal.stable=v.temporal.index=0
       if(args)m.shot(...args,time,progress)
       else m.draw()
       for(let i=1;i<samples;i++)m.draw()
