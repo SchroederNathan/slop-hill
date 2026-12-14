@@ -1,3 +1,4 @@
+import {tread,count,isle,turn} from '../world/point.js'
 import {start} from '../app/simulation.js'
 import {shipOrigin,heading} from '../world/ship.js'
 import {plus,rot} from '../world/build.js'
@@ -20,7 +21,11 @@ const mainRoute=[start.slice(0,3),[.086,0,21.38],[3.38,0,16.296],door,[14.86,.15
   [34.38,0,-6.35],[34.29,0,-.79],[7.82,0,-.74],egress,[4.819,0,15.841],[.524,0,16.358],
   [-.28,0,27.116],[-6.86,0,28.65],[-9.8,.15,24.026],[stairX,0,24.63],via,track,signalman,2,track,boarding,gangEnd,
   ...bridge,3,deck(-2.097,-66,17.69),4]
+const spiral=Array.from({length:Math.ceil((count+turn-14)/3)},(_,i)=>tread(i*3))
+const stairs=[[88,.13,-150.565],[76,.13,-150.565],[65.7,isle[1],-150.565],[58.47,isle[1],-150.469]]
 export const routes={
+  keeper:[[88,0,-73.381],...stairs,...spiral,19],
+  descend:[...spiral.slice().reverse(),...stairs.slice().reverse()],
   rescue:mainRoute,
   worksPassage:[[-40.733,0,11.709],[-40.826,0,17.859],[-44.286,0,19.308],[-46.587,0,22.516],[-46.571,0,30.134]],
   ironworks:[[-40.633,0,11.686],[-40.731,0,15.427],[-36.618,0,15.032],[-34.466,0,15.154],

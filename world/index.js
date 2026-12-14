@@ -1,3 +1,4 @@
+import {glassyPoint} from './point.js'
 import {wharf} from './wharf.js'
 import {bakery} from './bakery.js'
 import {station} from './station.js'
@@ -22,6 +23,7 @@ export function build(bake=false){
   const w=new District(bake)
   terrain(w)
   wharf(w)
+  glassyPoint(w)
   vessel(w)
   railway(w)
   access(w)

@@ -12,6 +12,7 @@ export const notes={
   10:['The new chart','Hesper forecastle','The buoy we left to port last night is sitting in the branches of an elm tree. It’s still ringing.\n\nI have spent thirty years making charts of this harbour and now the only one worth a damn is a street map.','First mate'],
   11:['Ears to the sea','Coast Radio','The masts carry voices farther in the cold. I’ve left a listening set on each side of the line. If you get a carrier, turn the dial slowly and wait for the two tones to agree.\n\nThe brass switch on the Hesper still has a charge.','Len'],
   12:['A loaf for the road','Cortland Bread','Take what you need. I’ve got one last batch going on the roof, in a stove made from the sign out front.\n\nIf you’re headed west, would you leave a loaf at the tram? The operator hasn’t been home all week.','Jo'],
+  19:['One light in four','Glassy Point','My father could tell which ship was coming by the way the gulls lifted off the wall. The Hesper always made them rise in a little wave, from west to east.\n\nI still see them do it some mornings, even with her sitting halfway up Quay Street.','Agnes, keeper'],
   13:['Gull Iron Works','West yard','The wind has been lifting the rail right off the ties. We bolted down a gangway from the westbound line to the Hesper this morning.\n\nThe old hull sings like a tuning fork when someone walks across.','Nico'],
 }
 export const has=(bits,id)=>!!(bits&(1<<id))

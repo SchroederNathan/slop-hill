@@ -18,7 +18,7 @@ export const pierTip=-105.662
 export const quay=-80
 export const eastCut=cutX+12.1,westCut=cutX-12.1
 export const eastStop=-153.93
-function guard(w,a,b){
+export function guard(w,a,b){
   const v=sub(b,a),n=Math.ceil(len(v)/3.2)
   const p=(j,h=0)=>add(mix(a,b,j/n),Y,h)
   for(let i=0;i<=n;i++){
