@@ -1,5 +1,7 @@
 import * as T from 'three'
 import {random} from '../world/build.js'
+import plumeV from './shaders/plume.vert?raw'
+import plumeF from './shaders/plume.frag?raw'
 import gas from './shaders/combustion.frag?raw'
 
 const fireV=`
@@ -19,7 +21,28 @@ function turbulence(){
   t.needsUpdate=true
   return t
 }
+function puffs(embers){
+  const r=random(1751)
+  const positions=[],params=[],indices=[]
+  const n=embers?62:26
+  for(let i=0;i<n;i++){
+    const q=[i/n,r(),r(),embers?r(.43,1.627):r(.18,.32)]
+    const base=positions.length/3
+    for(const [x,y] of [[-.5,.5],[-.5,-.5],[.5,-.5],[.5,.5]]){
+      positions.push(x,y,0)
+      params.push(...q)
+    }
+    indices.push(base,base+1,base+2,base,base+2,base+3)
+  }
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
+  g.setAttribute('params',new T.Float32BufferAttribute(params,4))
+  g.setIndex(indices)
+  g.boundingSphere=new T.Sphere(new T.Vector3(1.7,3,.75),6.26)
+  return g
+}
 export function firelight(view){
+  const sparks=puffs(true),smoke=puffs(false)
   const field={value:turbulence()}
   const box=new T.BoxGeometry(1.8,2.154,1.36).translate(.22,.913,0)
   for(const f of view.fires){
@@ -33,5 +56,17 @@ export function firelight(view){
     fire.scale.setScalar(f.s)
     fire.renderOrder=202
     view.add(fire,109,false)
+    for(const ember of [false,true]){
+      const mat=new T.ShaderMaterial({
+        vertexShader:plumeV,fragmentShader:plumeF,defines:ember?{EMBER:1}:{},
+        uniforms:{...uniforms,grainMap:view.u.grainMap},depthWrite:false,
+        transparent:true,premultipliedAlpha:true
+      })
+      const mesh=new T.Mesh(ember?sparks:smoke,mat)
+      mesh.position.copy(fire.position)
+      mesh.scale.copy(fire.scale)
+      mesh.renderOrder=ember?204:203
+      view.add(mesh,ember?34:87,false)
+    }
   }
 }

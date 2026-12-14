@@ -10,6 +10,7 @@ uniform float exposure;
 uniform float film;
 uniform float ao;
 uniform float strength;
+uniform vec3 firePos[3];
 vec3 positionAt(vec2 st){
     float d=texture(sceneDepth,st).x;
     vec4 h=invVP*vec4(st*2.-1.,d*2.-1.,1.);
@@ -47,6 +48,19 @@ void main(){
     vec3 p=positionAt(uv);
     float d=length(p-eye);
     vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+    vec3 airRay=normalize(p-eye);
+    vec3 rel=firePos[0]-eye;
+    float along=dot(airRay,rel);
+    if(along>.38&&along<min(17.,d-.08)){
+        vec3 offset=airRay*along-rel;
+        offset.x-=.211*offset.y;
+        float heat=(1.-smoothstep(.08,.593,length(offset.xz)))*smoothstep(-.45,.31,offset.y)
+            *(1.-smoothstep(.43,2.5,offset.y));
+        if(heat>.001){
+            vec2 noise=texture(grainMap,vec2(offset.x+offset.z,offset.y-time*1.024)*.231).rg-.5;
+            uv+=pixel*noise*heat*min(18.,55./along);
+        }
+    }
     vec3 colour=texture(sceneImage,uv).rgb;
     if(film>.0){
         vec2 j=vignetteUV*pixel*(.135+.11*edge)*film;
