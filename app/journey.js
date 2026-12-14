@@ -1,3 +1,4 @@
+import {arrival} from '../world/channel.js'
 import {Controls} from './controls.js'
 import {Checkpoint,savePreferences} from './save.js'
 import {Hud} from './hud.js'
@@ -203,6 +204,7 @@ export class Journey {
     this.showTitle=false
     this.started=true
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
+    this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
     this.input.tune(false)
     this.call=null
     this.endTime=Infinity

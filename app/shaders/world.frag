@@ -19,6 +19,9 @@ uniform float traceFire;
 uniform vec4 practical[6];
 uniform vec3 practicalColour[6];
 uniform float received;
+uniform vec3 radarOrigin;
+uniform vec3 boatPosition;
+uniform vec3 lightPoint;
 uniform vec3 bPosition[9];
 uniform vec3 bNormal[9];
 uniform vec3 bPower[9];
@@ -163,6 +166,30 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
         }
     }
     return result;
+}
+float plot(vec2 p,vec2 target,float angle){
+    vec2 pt=(target-radarOrigin.xz)*vec2(1.,-1.)/183.;
+    float trail=fract((angle-atan(pt.x,pt.y))/(2.*PI));
+    return exp(-length(p-pt)*57.)*(.51+4.2*exp(-trail*7.));
+}
+vec3 radar(vec2 p){
+    float radial=length(p);
+    if(radial>.971)return vec3(.0019,.0027,.0028);
+    float sweep=time*1.173;
+    float a=atan(p.x,p.y);
+    float tail=fract((sweep-a)/(2.*PI));
+    float lines=abs(fract(radial*5.18+.5)-.5);
+    float grid=1.-smoothstep(.0,.019,lines);
+    float axes=1.-smoothstep(.0,.006,min(abs(p.x),abs(p.y)));
+    float ticks=step(.873,radial)*(1.-smoothstep(.012,.08,abs(fract(a*15.278+.5)-.5)));
+    float echo=(.111+.147*hash(floor(p*159.)))*exp(-tail*12.);
+    vec2 at=radarOrigin.xz+p*vec2(183.,-183.);
+    float shore=1.-smoothstep(.0,4.,abs(at.y+80.+sin(at.x*.37)*1.9));
+    float wall=(1.-smoothstep(.0,3.4,abs(at.y+121.5)))*step(12.1,abs(at.x+17.35))*step(abs(at.x),126.);
+    float top=echo*(.33+(shore+wall)*3.13)+.019+grid*.071+ticks*.135+axes*.044;
+    float boat=plot(p,boatPosition.xz,sweep);
+    float point=plot(p,lightPoint.xz,sweep)*mod(floor(received/32768.),2.);
+    return vec3(.078,.613,.327)*(top+boat)+vec3(.971,.664,.159)*point;
 }
 void main(){
     vec3 p=worldPos;
@@ -419,6 +446,7 @@ void main(){
         vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
         c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
     }
+    if(finish==67.)c=radar(st*2.-1.);
     if(finish==62.)c+=vec3(1.376,1.658,1.603);
     if(finish==64.||finish==65.||finish==66.){
         float on=mod(floor(received/32768.),2.);

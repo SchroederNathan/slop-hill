@@ -1,3 +1,4 @@
+import {lightPoint,tide,passage} from '../world/channel.js'
 import {launch} from '../world/launch.js'
 import {projector} from './cinema.js'
 import * as T from 'three'
@@ -102,6 +103,7 @@ export class View {
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
+      radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),pull:0,
       gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
       fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,
@@ -230,6 +232,12 @@ export class View {
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
+    if(!(frame[12]&16))this.rescueAt=null
+    else if(this.rescueAt==null)this.rescueAt=time
+    this.boat=passage(this.rescueAt==null?-1:time-this.rescueAt)
+    u.boatPosition.value.set(this.boat.x,tide,this.boat.z)
+    const age=2.434-frame[125]
+    u.pull.value=frame[125]>0?Math.min(1,age*8)*Math.min(1,frame[125]*2.76):0
     this.updateReel(p,frame,time)
     this.updateFixtures(p,frame,time)
     u.eye.value.copy(p)

@@ -1,3 +1,4 @@
+import {pilothouse} from './pilothouse.js'
 import {gear} from './seamanship.js'
 import {M,mat,PI,TAU,X,Y,Z,tar,steel,add,mix,plus,scale,random,clamp,unit,sub,cross} from './build.js'
 import {Frame,steps} from './frame.js'
@@ -235,6 +236,7 @@ export function vessel(world){
   forecastle(w)
   bridge(w)
   gear(w)
+  pilothouse(world,w)
   for(let i=0;i<2;i++)for(let j=0;j<3;j++)for(let h=0;h<2;h++){
     if(i===0&&j===0&&h===1)continue
     container(w,[-3.29+3.06*j,11.04+2.64*h,-31.13-i*8.84],.012*j,(i+j+h*2)%6)

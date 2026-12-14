@@ -6,6 +6,7 @@ varying vec2 st;
 varying vec2 lightUV;
 varying vec4 paint;
 uniform float time;
+uniform float pull;
 void main(){
     vec3 pos=position;
     vec3 n=normal;
@@ -20,6 +21,10 @@ void main(){
     lightUV=chart;
     paint=ink;
     #ifndef SALVAGE
+      if(ink.a==68.){
+        float travel=smoothstep(19.067,19.223,worldPos.y)*pull;
+        worldPos+=vec3(-.117,-.163,-.148)*travel;
+      }
       if(ink.a==51.){
         float anchoring=sin(uv.x*3.14159265)*sin(uv.y*3.14159265);
         float t=dot(worldPos,vec3(1.41,.62,1.18))-time*1.77;
