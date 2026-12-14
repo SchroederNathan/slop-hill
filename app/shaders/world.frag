@@ -1,6 +1,10 @@
 precision highp sampler2DArray;
 uniform sampler2DArray diffuseMaps;
 uniform sampler2DArray normalMaps;
+#ifdef SALVAGE
+uniform sampler2DArray rockMaps;
+uniform sampler2DArray rockNormals;
+#endif
 uniform sampler2D atlas;
 uniform sampler2D letters;
 uniform vec4 shipMark;
@@ -312,7 +316,32 @@ void main(){
     float dark=1.;
     vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
     float porous=0.;
-    #ifndef SALVAGE
+    #ifdef SALVAGE
+    if(layer==62.||layer==63.||(layer>=83.&&layer<=85.)){
+        // The scans supply the large forms and colour. Layer metrically
+        // tiled granite over their baked UVs for fractured edges up close.
+        vec3 w=abs(ng);
+        w=w*w*w;
+        w/=max(.0001,w.x+w.y+w.z);
+        vec3 q=p*.226;
+        vec3 stone=texture(rockMaps,vec3(q.zy,24.)).rgb*w.x
+                  +texture(rockMaps,vec3(q.xz,25.)).rgb*w.y
+                  +texture(rockMaps,vec3(q.xy,24.)).rgb*w.z;
+        float shelf=.5+.5*smoothstep(-1.,.09,p.y+.4*wear.r);
+        float salt=smoothstep(.623,.832,wear.b+.21*dry);
+        vec3 flecks=texture(rockMaps,vec3(stainUV*.828,25.)).rgb;
+        float grain=dot(flecks,vec3(.71,1.12,.48));
+        vec3 scale=vec3(.701,.917,1.176);
+        base=mix(base,stone*stone*scale, .667)*(.271+.92*grain)*shelf;
+        base*=.81+.37*salt;
+        local=abs(ng.y)>.709?q.xz:abs(ng.x)>abs(ng.z)?q.zy:q.xy;
+        vec2 crack=texture(rockNormals,vec3(local,24.)).rg*2.-1.;
+        vec2 fine=texture(rockNormals,vec3(local*4.34,25.)).rg*2.-1.;
+        slopes=slopes*.378+crack*.794+fine*.65;
+        metallic=0.;
+        rough=.267+.367*shelf;
+    }
+    #else
     if(finish==51.){
         float edge=max(abs(st.x-.5),abs(st.y-.5));
         float seam=smoothstep(.479,.487,edge)+.336*smoothstep(.488,.499,abs(fract(st.x*4.0)-.5));

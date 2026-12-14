@@ -46,7 +46,7 @@ export async function loadProps(mobile,inc){
 
 export function populate(view,world,pack){
   const {data,diffuse,normal}=pack
-  const u={...view.u,diffuseMaps:{value:diffuse},normalMaps:{value:normal}}
+  const u={...view.u,diffuseMaps:{value:diffuse},normalMaps:{value:normal},rockMaps:view.u.diffuseMaps,rockNormals:view.u.normalMaps}
   const props=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:common+worldF,defines:{SALVAGE:1},uniforms:u,side:T.DoubleSide})
   const depth=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:`
     precision highp sampler2DArray;
@@ -92,6 +92,12 @@ export function populate(view,world,pack){
       view.cutout.push({mesh,depth})
       return mesh
     })
+    // For broad outcrops the nearest surface can be over 40 metres closer
+    // than the origin. Select detail from the transformed scanned bounds.
+    if(Math.max(...model.size)>10){
+      meshes[0].geometry.computeBoundingBox()
+      for(const item of items)item.bounds=meshes[0].geometry.boundingBox.clone().applyMatrix4(item.matrix)
+    }
     if(!['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02','fir_tree_01','grass_medium_02'].includes(id)){
       for(const item of items)view.rays.add(meshes[2].geometry,item.matrix)
     }
@@ -110,12 +116,12 @@ export function populate(view,world,pack){
         const size=item.scale*span
         const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
         const d2=dx*dx+dy*dy+dz*dz
-        const max=pieces?Math.min(77,(8+size*105)*(view.mobile?.7:1)):shadow?200:Math.min(255,20+size*38)
+        const max=size>17?431:pieces?Math.min(77,(8+size*105)*(view.mobile?.7:1)):shadow?200:Math.min(255,20+size*38)
         if(d2>max*max)continue
         sphere.center.set(item.x,item.y+size*.32,item.z)
         sphere.radius=size*.96
         if(!shadow&&!planes.intersectsSphere(sphere))continue
-        const d=Math.sqrt(d2)/(view.mobile?.73:1)
+        const d=(item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2))/(view.mobile?.73:1)
         const tier=pieces||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
         const mesh=meshes[tier]
         mesh.setMatrixAt(mesh.count++,item.matrix)
