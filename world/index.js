@@ -1,3 +1,4 @@
+import {closing} from './portals.js'
 import {highPass} from './highpass.js'
 import {winterGarden} from './winter.js'
 import {woodland} from './wood.js'
@@ -48,6 +49,7 @@ export function build(bake=false){
   const lots=streets(w)
   avenues(w)
   highPass(w)
+  closing(w)
   receivers(w,lots)
   diner(lots.diner)
   clinic(lots.hospital)
