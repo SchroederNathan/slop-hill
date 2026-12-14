@@ -329,6 +329,40 @@ for name,msg,fill in [('beacon','GLASSY POINT','#265056'),('mast','SECTOR LIGHT'
     frame(4,2,paper,5)
     text(msg,198,49,min(349,len(msg)*31),48,'normal',white,9)
 
+# Hoists, grain elevators, the old midway and the last pass out of town.
+for key,msg,bg in [
+ ('strand','MERCY  PIER','#773325'),('millgate','EAST   MILL','#39494a'),
+ ('lift','LIFT   06','#814126'),('yard','SHIP  YARD','#185652'),
+ ('clock','HIGH    STREET','#275552'),('parish','ST.   CLAIR','#313533'),
+ ('garden','WINDROW  PARK','#274d32'),('shore','WEST   SHORE','#475055'),
+ ('cottage','LOST   PROPERTY','#8b4431'),('pay','TICKETS','#8c341b'),
+ ('hill','HIGH  PASS','#30584a'),('south','SOUTH  EXIT','#214949')]:
+    canvas(key,356,84,bg)
+    frame(4,2,paper,3)
+    text(msg,178,42,min(309,len(msg)*29),43,'strong',paper,14)
+for key,msg in [('port','MORROW   DOCKS'),('grain','NORTH   GRAIN'),('loading','COLD   STORAGE'),
+                ('can','MARINE    No. 2'),('rations','SUPPLY   DEPOT')]:
+    canvas(key,558,94)
+    text(msg,279,46,544,76,'strong',white,23)
+canvas('rosette',218,218)
+mark(109,108,102,white,sea)
+canvas('tideup',236,248,sea)
+frame(4,4)
+d.polygon([(34,92),(117,21),(202,92),(152,92),(152,159),(84,159),(84,92)],white)
+text('HIGH   GROUND',118,205,197,33,'strong',white,12)
+canvas('quaypass',344,184,'#286451')
+frame(4,2)
+text('PASS   CLOSED',173,61,297,58,'strong',paper,9)
+rule(22,103,321,103,2)
+text('RETURN   TO   TOWN',172,138,267,28,'normal',gold,13)
+canvas('listening',378,222,paper)
+frame(6,3,coal,3)
+text('LOST AT SEA',186,43,322,48,'strong',coal,6)
+rule(21,86,350,86,2,coal)
+columns(23,99,337,86,4,2)
+text('ASK AT THE PIER OFFICE',183,197,254,12,'code',rust)
+
+
 # A MaxRects pass keeps the chart and the small frequency cards together.
 def layout(prints,size):
     space=[(0,0,size,size)]
@@ -359,6 +393,10 @@ def layout(prints,size):
 # Atlas. Copy two rows of edge texels into the gutter for mipmapped signs.
 S=4096
 out=Image.new('RGBA',(S,S))
+# The long fascia plates still carry 63 to 80 texels per metre at this
+# size. Give the saved space to documents that can be examined closely.
+for key,*_ in shops:
+    prints[key]=prints[key].resize((1008,85),Image.Resampling.LANCZOS)
 coordinates=layout(prints,S)
 items={}
 for key,data in sorted(prints.items(),key=lambda pair:-pair[1].height):
