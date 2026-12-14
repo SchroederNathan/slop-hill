@@ -42,6 +42,7 @@ function instruction(id,p,q,last){
     if(x< -141&&z>15)return 'Gallery stairs'
     return y>3?'West gallery':'Cold store'
   }
+  if(x< -119&&x> -141&&z>40&&z<67)return 'Herring Row'
   if(up||down)return up?'Climb':'Descend'
   if(id===0&&z>19.7&&x>5&&x<10.2)return 'Diner corner'
   if(Math.abs(z-2)<6.15&&y<2)return 'Under the railway'

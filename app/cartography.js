@@ -93,6 +93,7 @@ export function surveySheet(world){
   <path d="M-8 -16H8V16H-8ZM-19 -19H-12V-12H-19Z" fill="url(#hatch)"/></g>
   <g stroke="${ink}" stroke-width=".5" fill="url(#hatch)">${lots.map(footprint).join('')}
     <rect x="-146" y="11.7" width="32" height="21.6"/><rect x="-54.5" y="13" width="22" height="17"/><rect x="119" y="-39" width="24" height="14"/>
+    <rect x="-139.1" y="42.24" width="6.29" height="22.64"/><rect x="-127.19" y="42.24" width="6.29" height="22.64"/>
     <rect x="-143" y="-6" width="41" height="7"/><rect x="102" y="-6" width="41" height="7"/>
   </g>
   <g stroke="${ink}" stroke-width=".33" fill="#aa9d81">${stacks.map(footprint).join('')}</g>
@@ -129,6 +130,7 @@ export function surveySheet(world){
     <text x="42" y="-24.7">CLINIC</text><text x="18" y="25.9">DINER</text>
     <text x="-39" y="43">ORPHEUM</text><text x="133" y="39">MARKET ST</text>
     <text x="-20" y="-90">LANDING 3</text><text x="4" y="139">TUNNELS</text>
+    <text x="-130" y="71.7">HERRING ROW</text>
     </g>
     <text x="2" y="155.3">50 M</text>
     <path d="M-23 158v3h50v-3M-13 158v3M-3 158v3M7 158v3M17 158v3" fill="none" stroke="${ink}" stroke-width=".77"/>
