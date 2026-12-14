@@ -78,6 +78,7 @@ struct Walker {
     event: i32,
     sequence: u32,
     radio: radio::Radio,
+    horn_delay: u32,
     bob: f32,
     glow: [bounce::Sample; bounce::COUNT],
 }

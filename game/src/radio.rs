@@ -56,6 +56,7 @@ fn receive(s: &mut Walker, number: i32, ready: bool) {
 }
 
 pub fn operate(s: &mut Walker, cmd: Controls, signals: &[Signal]) {
+    s.horn_delay = s.horn_delay.saturating_sub(1);
     if s.radio.active != 0 {
         if let Some(number) = s.radio.tune(cmd) {
             receive(s, number, true);
@@ -69,6 +70,22 @@ pub fn operate(s: &mut Walker, cmd: Controls, signals: &[Signal]) {
         return;
     };
     let ready = s.progress & item.requires == item.requires;
+    // Two distinct pulls with time for the fog signal to decay in between.
+    // The first pull and a completed rescue both survive a reload.
+    if item.number == 4 && ready {
+        if s.horn_delay > 0 {
+            return;
+        }
+        s.horn_delay = 146;
+        if s.progress & (1 << 16) == 0 {
+            s.progress |= 1 << 16;
+            s.event = 68;
+            s.sequence = s.sequence.wrapping_add(1);
+        } else {
+            receive(s, 4, true);
+        }
+        return;
+    }
     if ready && item.frequency != 0 && s.progress & (1 << item.number) == 0 {
         s.radio = Radio {
             active: u32::from(item.number) + 1,

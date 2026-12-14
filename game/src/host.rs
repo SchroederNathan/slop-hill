@@ -188,11 +188,12 @@ pub extern "C" fn present() -> *const f32 {
             let k = 40 + 9 * i;
             frame[k..k + 9].copy_from_slice(&[p.x, p.y, p.z, n.x, n.y, n.z, c.x, c.y, c.z]);
         }
-        frame[121..125].copy_from_slice(&[
+        frame[121..126].copy_from_slice(&[
             s.radio.active as f32,
             s.radio.dial as f32,
             s.radio.reception(),
             s.radio.hold(),
+            s.horn_delay as f32 / 60.,
         ]);
         frame.as_ptr()
     })

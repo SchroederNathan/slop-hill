@@ -156,3 +156,25 @@ fn leaving_a_receiver_discards_partial_tuning() {
         (0, 0, -1)
     );
 }
+#[test]
+fn horn_needs_two_distinct_pulls_after_the_pilot_call() {
+    let mut district = room();
+    district.signals.push(Signal {
+        number: 4,
+        point: Vec3::new(0., 1.5, -1.4),
+        requires: 15,
+        frequency: 0,
+    });
+    assert_eq!(
+        play(&mut launch(district.clone()), 1, 0., 4).state.event,
+        36
+    );
+    district.progress = 15;
+    let mut sim = launch(district);
+    let one = play(&mut sim, 1, 0., 4);
+    assert_eq!((one.state.event, one.state.progress & 31), (68, 15));
+    assert_eq!(play(&mut sim, 144, 0., 4).state.sequence, 1);
+    play(&mut sim, 5, 0., 0);
+    let two = play(&mut sim, 1, 0., 4);
+    assert_eq!((two.state.event, two.state.progress & 31), (4, 31));
+}
