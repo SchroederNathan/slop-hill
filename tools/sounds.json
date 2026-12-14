@@ -1,0 +1,86 @@
+{
+  "windy-ambient-noise": {
+    "by": "Some Weirdo",
+    "files": {
+      "windy-ambient-noise0.ogg": "https://opengameart.org/sites/default/files/windy_ambiance_0.ogg"
+    }
+  },
+  "rain-long-thunder": {
+    "by": "WuxiaScrub",
+    "files": {
+      "rain-long-thunder0.ogg": "https://opengameart.org/sites/default/files/rain-thunder.ogg"
+    }
+  },
+  "rain-gutter-loop": {
+    "by": "Ogrebane",
+    "files": {
+      "rain-gutter-loop0.mp3": "https://opengameart.org/sites/default/files/rain-gutter-loop_0.mp3"
+    }
+  },
+  "tree-creaking": {
+    "by": "AntumDeluge",
+    "files": {
+      "tree-creaking1.flac": "https://opengameart.org/sites/default/files/tree_creak.flac"
+    }
+  },
+  "solo-seagull-sound-effects": {
+    "by": "Rango Mango",
+    "files": {
+      "solo-seagull-sound-effects1.wav": "https://opengameart.org/sites/default/files/Seagull%20Ambient%202.wav",
+      "solo-seagull-sound-effects5.wav": "https://opengameart.org/sites/default/files/Seagull%20Ambient%206.wav",
+      "solo-seagull-sound-effects8.wav": "https://opengameart.org/sites/default/files/Seagull%20Big%20Ambient.wav",
+      "solo-seagull-sound-effects14.wav": "https://opengameart.org/sites/default/files/Seagull%20Big%20Hit.wav"
+    }
+  },
+  "water-waves": {
+    "by": "qubodup",
+    "files": {
+      "water-waves0.flac": "https://opengameart.org/sites/default/files/wave_01_cc0-11505__transitking__wavesound.flac",
+      "water-waves2.flac": "https://opengameart.org/sites/default/files/wave_03_cc0-11505__transitking__wavesound.flac"
+    }
+  },
+  "fireplace-sound-loop": {
+    "by": "PagDev",
+    "files": {
+      "fireplace-sound-loop0.wav": "https://opengameart.org/sites/default/files/fire.wav"
+    }
+  },
+  "metal-footsteps-on-concrete": {
+    "by": "Thimras",
+    "files": {
+      "metal-footsteps-on-concrete0.7z": "https://opengameart.org/sites/default/files/metal_steps_48k24b.7z"
+    }
+  },
+  "metal-clang-sounds": {
+    "by": "bart",
+    "files": {
+      "metal-clang-sounds0.zip": "https://opengameart.org/sites/default/files/clangs.zip"
+    }
+  },
+  "radio-noise-1": {
+    "by": "Kresiek The Furry",
+    "files": {
+      "radio-noise-10.wav": "https://opengameart.org/sites/default/files/radio_noise_loop.wav"
+    }
+  },
+  "small-metal-clasp-open-close-switching": {
+    "by": "sinny",
+    "files": {
+      "small-metal-clasp-open-close-switching0.mp3": "https://opengameart.org/sites/default/files/small_metal_clasp.mp3"
+    }
+  },
+  "fantozzis-footsteps-grasssand-stone": {
+    "by": "qubodup",
+    "files": {
+      "fantozzis-footsteps-grasssand-stone0.7z": "https://opengameart.org/sites/default/files/Fantozzi-footsteps.7z"
+    }
+  },
+  "water-splash-and-sand-footsteps": {
+    "by": "Peludo",
+    "files": {
+      "water-splash-and-sand-footsteps0.wav": "https://opengameart.org/sites/default/files/splash1_0.wav",
+      "water-splash-and-sand-footsteps1.wav": "https://opengameart.org/sites/default/files/splash2_0.wav",
+      "water-splash-and-sand-footsteps3.mp3": "https://opengameart.org/sites/default/files/sand_footsteps_0.mp3"
+    }
+  }
+}
