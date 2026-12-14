@@ -1,3 +1,4 @@
+import {atCorner,landing,towerAt} from '../world/peal.js'
 import {parishPoint} from '../world/parish.js'
 import {mainTrail,loop,fork,groundPoint} from '../world/parkland.js'
 import {pierPoint} from '../world/midway.js'
@@ -33,7 +34,11 @@ const highPath=[[-117.85,0,-22.449],[-117.85,2.58,-32],[-89.1,2.58,-32],[-89.1,5
   [-89.1,5.16,-57.13],[-89.1,2.58,-71.337],[-89.1,0,-79.274]]
 const overpass=[[-53.741,0,121.104],[-49.15,.091,121.078],[-20.398,6.569,121.042],[35.12,6.569,121.009],
   [38.575,6.45,121.008],[69.542,0,121.09],[78.591,0,121.145]]
+const climb=[[0,0,-6.918],[0,.178,-2.657],...Array.from({length:15},(_,i)=>atCorner(i)),[2.641,landing,.161],[1.889,landing,-.389]]
+  .map(p=>parishPoint(plus(towerAt,p)))
 export const routes={
+  chimes:[...climb,26],
+  bellReturn:[...climb].reverse(),
   overpass,
   boats:[parishPoint([0,0,-24.276]),...[[0,.196,-16.417],[0,.196,-14.429],[-3.453,.196,-14.112]].map(parishPoint),24],
   parish:[[0,0,-24.273],[0,.193,-16.688],[0,.196,-13.768],[0,.196,-2.684],[0,.196,8.616]].map(parishPoint),

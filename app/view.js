@@ -1,4 +1,5 @@
 import {observationWheel} from './wheel.js'
+import {peal} from './bell.js'
 import {rose} from '../world/parish.js'
 import {grades,layers} from '../world/build.js'
 import {Occlusion} from './occlusion.js'
@@ -168,6 +169,7 @@ export class View {
     this.quad.frustumCulled=false
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
     observationWheel(this,makeGeometry,shadow)
+    peal(this,world,makeGeometry)
     ocean(this)
     firelight(this)
     this.resetShadows()
@@ -285,6 +287,7 @@ export class View {
     u.boatPosition.value.set(this.boat.x,tide,this.boat.z)
     const age=2.434-frame[125]
     u.pull.value=frame[125]>0?Math.min(1,age*8)*Math.min(1,frame[125]*2.76):0
+    this.swingBell(time)
     this.updateWheel(frame[127]||0)
     this.updateSea(p,dir,time)
     const floating=u.boatPosition.value

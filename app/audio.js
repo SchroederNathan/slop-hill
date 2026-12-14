@@ -1,4 +1,5 @@
 import clips from './sounds.js'
+import {strikes} from './bell.js'
 import {clamp,random} from '../world/build.js'
 
 const volume=(gain,to,at,fade=.12)=>gain.setTargetAtTime(to,at,fade)
@@ -122,6 +123,20 @@ export class QuayAudio {
     o.gain.exponentialRampToValueAtTime(.00001,t+duration)
     osc.start(t)
     osc.stop(t+duration+.05)
+  }
+  bell(){
+    // The hum, prime, minor third, quint and nominal have slightly split
+    // partials. Faster-decaying upper modes give each strike its edge.
+    this.fx('creak',.376,.937)
+    for(const [k,delay] of strikes.entries()){
+      const weight=[1,.53,.247,.091][k]
+      this.fx('metal2',weight*.25,.632,k%2?.47:-.47,delay)
+      for(const [ratio,amount,duration] of [
+        [.497,.121,13.6],[.501,.079,12.8],[1,.143,9.5],[1.007,.071,10.2],
+        [1.192,.143,8.21],[1.499,.072,6.6],[2.008,.119,5.77],[2.537,.056,4.43],
+        [2.98,.043,3.35],[3.19,.081,2.97],[4.113,.037,1.45],[5.38,.046,.86],
+      ])this.ping(296.72*ratio,amount*weight,duration,delay,.9997)
+    }
   }
   fx(name,amount=1,rate=1,panning=0,delay=0){
     const buf=this.buffers.sounds,ctx=this.ctx

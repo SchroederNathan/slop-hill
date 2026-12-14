@@ -205,6 +205,7 @@ export class Journey {
     this.started=true
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
+    this.view.bellAt=-Infinity
     this.input.tune(false)
     this.call=null
     this.endTime=Infinity
@@ -224,6 +225,13 @@ export class Journey {
   event(id,was){
     const {audio,hud,t}=this
     this.checkpoint()
+    if(id===26){
+      if(t-this.view.bellAt>3.33){
+        this.view.bellAt=t
+        audio.bell()
+      }
+      return
+    }
     if(id===68||id===4){
       audio.fx('signal',.866,1,.08)
       if(id===68){

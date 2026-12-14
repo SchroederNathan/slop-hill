@@ -1,3 +1,4 @@
+import {bellTower} from './peal.js'
 import {remembrance} from './vigil.js'
 // St Clair was built by the fishermen's guild. Its long axis faces the last
 // light on the bar. The exact plane of the rose is also its solar filter.
@@ -268,5 +269,6 @@ export function parish(w){
   gableDoors(f)
   ceiling(f)
   remembrance(f)
+  bellTower(w,f)
 }
 
