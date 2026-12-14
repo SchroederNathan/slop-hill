@@ -27,9 +27,12 @@ if(pane.length!==256*256*3)throw Error('Invalid Mariners rose')
 writeSync(out,pane)
 ints(grid.dims);floats(grid.start);floats(grid.spacing)
 // The amber receiver lamps change at runtime and must not tint the bake.
-const lights=w.lights.filter(l=>l.station<0)
+const lights=w.lights
 ints([lights.length])
-for(const l of lights)floats([...l.p,...l.colour,l.radius*l.radius])
+for(const l of lights){
+  floats([...l.p,...l.colour,l.radius*l.radius])
+  ints([l.station])
+}
 for(const c of w.charts){
   ints([c.x,c.y,c.w,c.h])
   floats([...c.a,...c.u,...c.v,...c.n])
@@ -42,9 +45,11 @@ const run=(cmd,...args)=>execFileSync(cmd,args,{stdio:'inherit'})
 run('clang++','-std=c++20','-O3','-ffast-math','-pthread','tools/tracer.cpp','-o','.work/tracer')
 run('.work/tracer',String(samples),String(probes),String(threads),String(bounces))
 mkdirSync('public/light',{recursive:true})
+run('.work/py/bin/python','tools/pools.py',String(lights.length))
+if(!samples)process.exit(0)
 const [x,y,z]=grid.dims
 const pack=(name,sx,sy)=>run('.work/py/bin/python','-c',
   "from PIL import Image;Image.frombytes('RGBA',("+sx+","+sy+"),open('.work/"+name+".rgba','rb').read()).save('public/light/"+name+".png',optimize=True)")
 pack('atlas',ATLAS,ATLAS)
 pack('probes',x,y*z)
-writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,texels:w.texels,charts:w.charts.length,lamps:lights.length,triangles:geometry,scans:shells.length/12,grid}))
+writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,texels:w.texels,charts:w.charts.length,lamps:lights.filter(l=>l.station<0).length,pointShadows:lights.length,triangles:geometry,scans:shells.length/12,grid}))

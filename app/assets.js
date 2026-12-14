@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {layers} from '../world/build.js'
+import pools from '../world/pools.js'
 
 async function bitmap(url){
   const res=await fetch(url)
@@ -27,8 +28,10 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
     const ctx=canvas.getContext('2d',{willReadFrequently:true})
     while(i<keys.length){
       const n=i++
-      const image=await bitmap('/'+dir+'/'+keys[n]+suffix+'.webp')
+      const depths=typeof keys[n]==='string'&&keys[n].endsWith('.png')
+      const image=await bitmap(depths?'/light/'+keys[n]:'/'+dir+'/'+keys[n]+suffix+'.webp')
       ctx.clearRect(0,0,size,size)
+      ctx.imageSmoothingEnabled=!depths
       ctx.drawImage(image,0,0,size,size)
       data.set(ctx.getImageData(0,0,size,size).data,n*pixels)
       image.close()
@@ -51,9 +54,9 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
 
 export async function materials(mobile,progress){
   let done=0
-  function advance(){progress(++done/(2*layers.length+8))}
+  function advance(){progress(++done/(2*layers.length+8+pools.length))}
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range]=await Promise.all([
-    stack(mobile?512:1024,'',advance,[...layers,'mariners']),stack(mobile?256:512,'-n',advance),
+    stack(mobile?512:1024,'',advance,[...layers,'mariners',...pools]),stack(mobile?256:512,'-n',advance),
     ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp'].map(async(path,i)=>{
       const t=await picture('/'+path,i<2||i>=4)
       if(i===4)t.anisotropy=4

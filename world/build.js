@@ -155,7 +155,8 @@ export class District {
     const u=sub(b,a),v=sub(d||c,a)
     const n=unit(cross(u,v))
     if(this.baking){
-      if(this.rays&&m.pass==='solid'&&len(u)*len(v)>.008){
+      // The octahedral lamp maps resolve objects as small as cup handles.
+      if(this.rays&&m.pass==='solid'&&len(u)*len(v)>.00109){
         this.triangles.push(...a,...b,...c,...m.albedo)
         if(d)this.triangles.push(...a,...c,...d,...m.albedo)
       }

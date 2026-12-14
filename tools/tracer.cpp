@@ -280,6 +280,31 @@ template<class F>void parallel(int jobs,int threads,F work){
     });
     for(auto& t:pool)t.join();
 }
+
+// Project an entire sphere onto a square. Put the negative Y pole in the
+// middle to maximise resolution on the surfaces below overhead fixtures.
+// Store a square-root distance so nearby objects get extra precision.
+void fixtureShadows(const vector<Light>& lamps,int threads){
+    constexpr int side=256;
+    vector<uint8_t> depth(side*side*lamps.size());
+    parallel(int(lamps.size())*side,threads,[&](int row){
+        const auto& light=lamps[row/side];
+        float radius=sqrtf(light.range2);
+        for(int col=0;col<side;col++){
+            float x=2.f*(col+.5f)/side-1.f,z=2.f*(row%side+.5f)/side-1.f;
+            float y=abs(x)+abs(z)-1.f;
+            V dir{x-copysignf(max(0.f,y),x),y,z-copysignf(max(0.f,y),z)};
+            dir=norm(dir);
+            // Avoid including the filament and its glass in the blocker.
+            float near=.111f,end=radius-near;
+            scene.ray(light.pos+dir*near,dir,end);
+            float value=clamp((end+near)/radius,0.f,1.f);
+            depth[row*side+col]=uint8_t(255.f*sqrtf(value)+.5f);
+        }
+    });
+    ofstream(".work/bulbs.raw",ios::binary).write((char*)depth.data(),depth.size());
+    cout<<"Projected "<<lamps.size()<<" lamps with "<<depth.size()<<" shadow rays"<<endl;
+}
 int main(int argc,char**argv){
     if(argc!=5)return 2;
     auto zero=chrono::steady_clock::now();
@@ -296,7 +321,12 @@ int main(int argc,char**argv){
     get(px);get(py);get(pz);get(start);get(spacing);
     int lights;
     get(lights);
-    for(int i=0;i<lights;i++){Light l;get(l);place(l);}
+    vector<Light> sources(lights);
+    for(auto& l:sources){
+        int station;
+        get(l);get(station);
+        if(station<0)place(l);
+    }
     vector<Chart> faces(nfaces);
     for(auto& q:faces)get(q);
     scene.tri.resize(count);
@@ -305,6 +335,8 @@ int main(int argc,char**argv){
     scene.nodes.reserve(count);
     scene.build(0,count);
     cout<<"Tracing "<<count<<" triangles, "<<lights<<" lamps, "<<nfaces<<" charts, "<<samples<<" samples, "<<bounces<<" bounces"<<endl;
+    fixtureShadows(sources,threads);
+    if(!samples)return 0;
     vector<Pixel> atlas(size*size);
     vector<Irradiance> field(size*size);
     vector<pair<int,int>> rows;
