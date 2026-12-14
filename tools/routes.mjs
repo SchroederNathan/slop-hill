@@ -26,7 +26,11 @@ const spiral=Array.from({length:Math.ceil((count+turn-14)/3)},(_,i)=>tread(i*3))
 const stairs=[[88,.13,-150.565],[76,.13,-150.565],[65.7,isle[1],-150.565],[58.47,isle[1],-150.469]]
 const stationPath=s=>[[landingX(s),0,stepsFoot-2.033],[landingX(s),stationY,-2.667],
   [terminalX(s)+9.53*s,stationY,-2.628]]
+const highPath=[[-117.85,0,-22.449],[-117.85,2.58,-32],[-89.1,2.58,-32],[-89.1,5.16,-42.644],
+  [-89.1,5.16,-57.13],[-89.1,2.58,-71.337],[-89.1,0,-79.274]]
 export const routes={
+  containers:highPath,
+  wharfToStation:highPath.slice().reverse(),
   westYard:[...stationPath(-1),20,[-129.42,trackHeight,4.378],[-43.573,trackHeight,5.811],[-29.722,trackHeight,5.82],signalman,2],
   eastYard:[...stationPath(1),[131.01,trackHeight,4.442],[16.7,trackHeight,4.303]],
   keeper:[[88,0,-73.381],...stairs,...spiral,19],
