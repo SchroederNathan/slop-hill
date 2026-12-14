@@ -1,0 +1,290 @@
+// Static diffuse path tracing in common units with the forward shader.
+// A white Lambertian facing the unobstructed sun contributes one before grading.
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
+#include <iostream>
+#include <limits>
+#include <thread>
+#include <vector>
+using namespace std;
+struct V {
+    float x=0,y=0,z=0;
+    float operator[](int i) const {return i==0?x:(i==1?y:z);}
+    V operator+(V v) const{return {x+v.x,y+v.y,z+v.z};}
+    V operator-(V v) const{return {x-v.x,y-v.y,z-v.z};}
+    V operator*(V v) const{return {x*v.x,y*v.y,z*v.z};}
+    V operator*(float a) const{return {x*a,y*a,z*a};}
+    V minv(V v) const{return {min(x,v.x),min(y,v.y),min(z,v.z)};}
+    V maxv(V v) const{return {max(x,v.x),max(y,v.y),max(z,v.z)};}
+    float high() const{return max(x,max(y,z));}
+    float low() const{return min(x,min(y,z));}
+};
+float dot(V a,V b){return a.x*b.x+a.y*b.y+a.z*b.z;}
+V cross(V a,V b){return {a.y*b.z-a.z*b.y,a.z*b.x-a.x*b.z,a.x*b.y-a.y*b.x};}
+V norm(V a){return a*(1.f/sqrtf(max(1.e-20f,dot(a,a))));}
+
+struct RNG{
+    uint32_t state;
+    float next(){
+        uint32_t x=(state=state*747796405u+2891336453u);
+        x=((x>>((x>>28u)+4u))^x)*277803737u;
+        return (((x>>22u)^x)>>8u)*0x1p-24f;
+    }
+};
+struct Box{
+    V lo{1e15f,1e15f,1e15f},hi{-1e15f,-1e15f,-1e15f};
+    void insert(V a){lo=lo.minv(a);hi=hi.maxv(a);}
+    void merge(Box b){lo=lo.minv(b.lo);hi=hi.maxv(b.hi);}
+    float area() const{ V r=hi-lo;return r.x*r.y+r.y*r.z+r.z*r.x;}
+    bool intersects(V p,V inv,float end) const {
+        V a=(lo-p)*inv,b=(hi-p)*inv;
+        return max(.0002f,a.minv(b).high())<=min(end,a.maxv(b).low());
+    }
+};
+struct Tri {
+    V p,a,b,colour;
+    V centroid()const{return p+(a+b)*(1.f/3.f);}
+    Box bounds()const{Box q;q.insert(p);q.insert(p+a);q.insert(p+b);return q;}
+};
+struct Node {Box box; int left=0,right=0,offset=0,n=0,axis=0;};
+struct Bin {Box b;int n=0;};
+struct Tree{
+    vector<Node> nodes;
+    vector<Tri> tri;
+    int build(int first,int n,int depth=0){
+        int me=int(nodes.size());
+        nodes.emplace_back();
+        Box bounds,centre;
+        auto start=tri.begin()+first;
+        for(int j=0;j<n;j++){
+            bounds.merge(start[j].bounds());
+            centre.insert(start[j].centroid());
+        }
+        nodes[me].box=bounds;
+        if (n>5 && depth<55) {
+            // Binned surface area heuristic, favouring compact leaves over count.
+            constexpr int K=12;
+            int axis=-1;
+            float position=0,score=bounds.area()*n;
+            for(int k=0;k<3;k++){
+                float extent=centre.hi[k]-centre.lo[k];
+                if(extent<.00001f)continue;
+                array<Bin,K> bins;
+                for(int j=0;j<n;j++){
+                    Tri& t=start[j];
+                    int i=clamp(int((t.centroid()[k]-centre.lo[k])*K/extent),0,K-1);
+                    bins[i].n++;bins[i].b.merge(t.bounds());
+                }
+                Bin left,right;
+                float costs[K-1]={};
+                for(int j=0;j<K-1;j++){
+                    left.b.merge(bins[j].b);left.n+=bins[j].n;
+                    costs[j]=left.n?left.n*left.b.area():0;
+                }
+                for(int j=K-1;j>0;j--){
+                    right.b.merge(bins[j].b);right.n+=bins[j].n;
+                    float cost=costs[j-1]+(right.n?right.n*right.b.area():0);
+                    if(cost<score&&costs[j-1]>0&&right.n){
+                        axis=k;position=centre.lo[k]+extent*j/K;score=cost;
+                    }
+                }
+            }
+            if(axis!=-1){
+                int split=int(partition(start,start+n,[=](const Tri& t){return t.centroid()[axis]<position;})-start);
+                if(split>0&&split<n){
+                    int l=build(first,split,depth+1),r=build(first+split,n-split,depth+1);
+                    nodes[me].left=l;nodes[me].right=r;nodes[me].axis=axis;
+                    return me;
+                }
+            }
+        }
+        nodes[me].offset=first;
+        nodes[me].n=n;
+        return me;
+    }
+    template<bool any=false>
+    const Tri* ray(V p,V d,float& closest)const{
+        V inv{1.f/(d.x==0?1.e-16f:d.x),1.f/(d.y==0?1.e-16f:d.y),1.f/(d.z==0?1.e-16f:d.z)};
+        const Tri* result=nullptr;
+        int stack[64],top=1;
+        stack[0]=0;
+        while(top){
+            const Node& n=nodes[stack[--top]];
+            if(!n.box.intersects(p,inv,closest))continue;
+            if(!n.n){
+                bool reverse=d[n.axis]<0;
+                stack[top++]=reverse?n.left:n.right;
+                stack[top++]=reverse?n.right:n.left;
+                continue;
+            }
+            for(int i=n.offset;i<n.offset+n.n;i++){
+                const Tri& t=tri[i];
+                V h=cross(d,t.b);
+                float det=dot(t.a,h);
+                if(abs(det)<1.e-9f)continue;
+                float f=1.f/det;
+                V s=p-t.p;
+                float u=f*dot(s,h);
+                if(u<0||u>1)continue;
+                V q=cross(s,t.a);
+                float v=f*dot(d,q);
+                if(v<0||u+v>1)continue;
+                float dist=f*dot(t.b,q);
+                if(dist<.00022f||dist>=closest)continue;
+                if constexpr(any)return &t;
+                closest=dist;
+                result=&t;
+            }
+        }
+        return result;
+    }
+} scene;
+
+struct Frame {
+    V x,y,z;
+    explicit Frame(V n):z(n){
+        x=norm(cross(n,abs(n.y)<.95f?V{0,1,0}:V{0,0,1}));
+        y=cross(n,x);
+    }
+    V hemisphere(float u,float v)const {
+        float angle=6.28318530718f*v,r=sqrtf(u);
+        return x*(r*cosf(angle))+y*(r*sinf(angle))+z*sqrtf(1-u);
+    }
+};
+struct Irradiance {
+    V indirect;
+    float sky=0;
+    Irradiance operator+(Irradiance a)const{return {indirect+a.indirect,sky+a.sky};}
+    Irradiance operator*(float k)const{return {indirect*k,sky*k};}
+};
+V sun,emission;
+constexpr V sky{.098f,.137f,.174f};
+int bounces;
+Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
+    RNG rng{seed};
+    Irradiance sum;
+    Frame tangent(normal);
+    float offset=rng.next();
+    for(int j=0;j<samples;j++){
+        float u=(j+rng.next())/samples;
+        float phi=j*.61803398875f+offset;
+        V d=tangent.hemisphere(u,phi-floorf(phi)),p=origin;
+        if(sphere&&(j&1))d=d*(-1.f);
+        V throughput{1,1,1};
+        for(int k=0;k<=bounces;k++){
+            float dist=1000.f;
+            const Tri *s=scene.ray(p,d,dist);
+            if(!s){
+                float dome=.38f+.62f*max(0.f,d.y);
+                if(k==0)sum.sky+=dome;
+                else sum.indirect=sum.indirect+throughput*sky*dome;
+                break;
+            }
+            if(k==bounces)break;
+            V n=norm(cross(s->a,s->b));
+            if(dot(n,d)>0)n=n*(-1.f);
+            p=p+d*dist+n*.002f;
+            throughput=throughput*s->colour;
+            float weight=dot(n,sun);
+            if(weight>0){
+                float end=1000.f;
+                if(!scene.ray<true>(p,sun,end))sum.indirect=sum.indirect+throughput*emission*weight;
+            }
+            if(k>0){
+                float survival=clamp(throughput.high()*3.f,.1f,.8f);
+                if(rng.next()>=survival)break;
+                throughput=throughput*(1.f/survival);
+            }
+            d=Frame(n).hemisphere(rng.next(),rng.next());
+        }
+    }
+    return sum*(1.f/samples);
+}
+struct Chart{int x,y,w,h;V corner,u,v,n;};
+struct Pixel{uint8_t r,g,b,a;};
+Pixel pack(Irradiance q){
+    auto byte=[](float f){return uint8_t(255*sqrtf(clamp(f,0.f,1.f))+.5f);};
+    V i=q.indirect*2.f;
+    return {byte(i.x),byte(i.y),byte(i.z),byte(q.sky)};
+}
+template<class F>void parallel(int jobs,int threads,F work){
+    atomic<int> next{0};
+    vector<thread> pool;
+    for(int i=0;i<threads;i++)pool.emplace_back([&]{
+        for(;;){int j=next.fetch_add(1);if(j>=jobs)break;work(j);}
+    });
+    for(auto& t:pool)t.join();
+}
+int main(int argc,char**argv){
+    if(argc!=5)return 2;
+    auto zero=chrono::steady_clock::now();
+    int samples=stoi(argv[1]),nprobe=stoi(argv[2]),threads=stoi(argv[3]);
+    bounces=stoi(argv[4]);
+    ifstream file(".work/bake.bin",ios::binary);
+    file.exceptions(ios::failbit|ios::badbit);
+    static_assert(sizeof(Chart)==64 && sizeof(Tri)==48);
+    auto get=[&](auto& v){file.read((char*)&v,sizeof(v));};
+    int size,count,nfaces,px,py,pz;
+    V start,spacing;
+    get(size);get(count);get(nfaces);get(sun);get(emission);
+    get(px);get(py);get(pz);get(start);get(spacing);
+    vector<Chart> faces(nfaces);
+    for(auto& q:faces)get(q);
+    scene.tri.resize(count);
+    file.read((char*)scene.tri.data(),count*sizeof(Tri));
+    for(auto& t:scene.tri){t.a=t.a-t.p;t.b=t.b-t.p;}
+    scene.nodes.reserve(count);
+    scene.build(0,count);
+    cout<<"Tracing "<<count<<" triangles, "<<nfaces<<" charts, "<<samples<<" samples, "<<bounces<<" bounces"<<endl;
+    vector<Pixel> atlas(size*size);
+    vector<Irradiance> field(size*size);
+    vector<pair<int,int>> rows;
+    for(int j=0;j<nfaces;j++)for(int y=0;y<faces[j].h;y++)rows.emplace_back(j,y);
+    atomic<int> done{0};
+    parallel(int(rows.size()),threads,[&](int i){
+        auto [j,y]=rows[i];
+        auto q=faces[j];
+        for(int x=0;x<q.w;x++){
+            V p=q.corner+q.u*((x+.5f)/q.w)+q.v*((y+.5f)/q.h)+q.n*.004f;
+            int index=q.x+x+size*(q.y+y);
+            field[index]=trace(p,q.n,samples,index,false);
+        }
+        if(++done%3500==0)cout<<done<<" / "<<rows.size()<<" chart rows"<<endl;
+    });
+    // Filter within each surface only. Retain contact edges even on the draft bake.
+    parallel(nfaces,threads,[&](int j){
+        Chart q=faces[j];
+        auto at=[&](int x,int y){return field[q.x+clamp(x,0,q.w-1)+size*(q.y+clamp(y,0,q.h-1))];};
+        for(int y=-2;y<q.h+2;y++)for(int x=-2;x<q.w+2;x++){
+            auto a=at(x,y);
+            Irradiance colour;
+            float total=0;
+            for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){
+                auto b=at(x+i,y+j);
+                V d=b.indirect-a.indirect;
+                float err=(b.sky-a.sky)*(b.sky-a.sky)+9*dot(d,d);
+                float k=expf(-.57f*(i*i+j*j)-min(100.f,err*(samples<128?22.f:62.f)));
+                colour=colour+b*k;total+=k;
+            }
+            atlas[q.x+x+size*(q.y+y)]=pack(colour*(1.f/total));
+        }
+    });
+    ofstream(".work/atlas.rgba",ios::binary).write((char*)atlas.data(),atlas.size()*4);
+    cout<<"Tracing "<<px*py*pz<<" free-space probes at "<<nprobe<<" samples"<<endl;
+    vector<Pixel> probes(px*py*pz);
+    parallel(py*pz,threads,[&](int row){
+        for(int x=0;x<px;x++){
+            V p=start+V{float(x),float(row/pz),float(row%pz)}*spacing;
+            int id=x+px*row;
+            probes[id]=pack(trace(p,{0,1,0},nprobe,id+79,true));
+        }
+    });
+    ofstream(".work/probes.rgba",ios::binary).write((char*)probes.data(),probes.size()*4);
+    cout<<"Completed in "<<chrono::duration<float>(chrono::steady_clock::now()-zero).count()<<" s"<<endl;
+}

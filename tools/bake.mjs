@@ -1,0 +1,35 @@
+import {writeFileSync,readFileSync,mkdirSync,openSync,writeSync,closeSync} from 'node:fs'
+import {execFileSync} from 'node:child_process'
+import {build} from '../world/index.js'
+import {ATLAS} from '../world/build.js'
+import {grid} from '../world/lighting.js'
+
+const [samples=32,probes=18,threads=6,bounces=3]=process.argv.slice(2).map(Number)
+const w=build(true)
+const {instance:{exports:g}}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
+g.spawn(0,0,0,0,0,0)
+const ptr=g.present(), frame=new Float32Array(g.memory.buffer,ptr,128)
+const out=openSync('.work/bake.bin','w')
+const ints=a=>writeSync(out,new Int32Array(a))
+const floats=a=>writeSync(out,new Float32Array(a))
+ints([ATLAS,w.triangles.length/12,w.charts.length])
+floats(frame.slice(20,23))
+floats(frame.slice(24,27))
+ints(grid.dims);floats(grid.start);floats(grid.spacing)
+for(const c of w.charts){
+  ints([c.x,c.y,c.w,c.h])
+  floats([...c.a,...c.u,...c.v,...c.n])
+}
+floats(w.triangles)
+closeSync(out)
+console.log(w.texels,'surface texels')
+const run=(cmd,...args)=>execFileSync(cmd,args,{stdio:'inherit'})
+run('clang++','-std=c++20','-O3','-ffast-math','-pthread','tools/tracer.cpp','-o','.work/tracer')
+run('.work/tracer',String(samples),String(probes),String(threads),String(bounces))
+mkdirSync('public/light',{recursive:true})
+const [x,y,z]=grid.dims
+const pack=(name,sx,sy)=>run('.work/py/bin/python','-c',
+  "from PIL import Image;Image.frombytes('RGBA',("+sx+","+sy+"),open('.work/"+name+".rgba','rb').read()).save('public/light/"+name+".png',optimize=True)")
+pack('atlas',ATLAS,ATLAS)
+pack('probes',x,y*z)
+writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,texels:w.texels,charts:w.charts.length,triangles:w.triangles.length/12,grid}))
