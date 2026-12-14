@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {MeshoptDecoder as decoder} from 'meshoptimizer/decoder'
-import catalogue from '../world/catalogue.js'
+import catalogue,{images} from '../world/catalogue.js'
 import {makeGeometry} from './view.js'
 import {fragment} from '../world/fragments.js'
 import {stack} from './assets.js'
@@ -36,7 +36,7 @@ function decode(bytes,{n,count,factor,v,i}){
 }
 
 export async function loadProps(mobile,inc){
-  const names=Array.from({length:40},(_,i)=>i)
+  const names=Array.from({length:images},(_,i)=>i)
   const [raw,diffuse,normal]=await Promise.all([
     fetch('/salvage/models.bin').then(r=>r.arrayBuffer()),
     stack(mobile?256:512,'',inc,names,'salvage'),stack(256,'-n',inc,names,'salvage'),decoder.ready,

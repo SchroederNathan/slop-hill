@@ -105,6 +105,34 @@ Surface photography, object scans and skies
   https://polyhaven.com/a/tree_small_02
   https://polyhaven.com/a/jacaranda_tree
   https://polyhaven.com/a/dead_tree_trunk_02
+  https://polyhaven.com/a/street_lamp_02
+  https://polyhaven.com/a/lifebuoy
+  https://polyhaven.com/a/ocean_buoy
+  https://polyhaven.com/a/korean_public_payphone_01
+  https://polyhaven.com/a/CashRegister_01
+  https://polyhaven.com/a/filmstrip_projector_8mm
+  https://polyhaven.com/a/metal_tool_chest
+  https://polyhaven.com/a/drawer_cabinet
+  https://polyhaven.com/a/vintage_crutches_01
+  https://polyhaven.com/a/medical_box
+  https://polyhaven.com/a/rubber_boots
+  https://polyhaven.com/a/barrel_03
+  https://polyhaven.com/a/SchoolChair_01
+  https://polyhaven.com/a/plastic_crate_01
+  https://polyhaven.com/a/portable_searchlight
+  https://polyhaven.com/a/binoculars
+  https://polyhaven.com/a/industrial_storage_cart
+  https://polyhaven.com/a/can_rusted
+  https://polyhaven.com/a/ladder_sectioned_01
+  https://polyhaven.com/a/old_drill_press
+  https://polyhaven.com/a/hand_truck
+  https://polyhaven.com/a/coast_rocks_03
+  https://polyhaven.com/a/coast_line_02
+  https://polyhaven.com/a/root_cluster_01
+  https://polyhaven.com/a/life_jacket
+  https://polyhaven.com/a/vintage_oil_lamp
+  https://polyhaven.com/a/vintage_spacecraft_instrument
+  https://polyhaven.com/a/wall_clock
 
 Type
   Barlow Condensed, Caveat, Space Mono, Libre Baskerville, Lobster,

@@ -1,7 +1,7 @@
 """Flatten the locally downloaded glTFs into metric primitives for simplification."""
 from pathlib import Path
-from sources import props,cache
-import json
+from sources import props,extra,cache
+import json,sys
 import numpy as np
 from scipy.spatial.transform import Rotation
 from PIL import Image
@@ -22,7 +22,8 @@ def texture(k,g,index):
     if not base: return None
     source=cache/k/file(g,base)
     if source in layers: return layers[source]
-    layer=len(layers)
+    # Layers 33 through 39 are reserved for botanical cutouts.
+    layer=len(layers)+(7 if k in extra else 0)
     layers[source]=layer
     def resized(p):
         return Image.open(p).convert('RGB').resize((512,512),Image.Resampling.LANCZOS)
@@ -63,6 +64,7 @@ def read_prop(k):
         if k=='vintage_suitcase' and '_02' in name:return
         if k=='fern_02' and number!=0:return
         if k=='nettle_plant' and number!=4:return
+        if k=='rubber_boots' and 'dirt' not in name:return
         local=np.eye(4)
         local[:3,3]=node.get('translation',[0,0,0])
         local[:3,:3]=Rotation.from_quat(node.get('rotation',[0,0,0,1])).as_matrix()*node.get('scale',[1,1,1])
@@ -113,6 +115,13 @@ def read_prop(k):
     items[k]={'size':size.tolist(),'parts':record}
 
 if __name__=='__main__':
-    for k in props:read_prop(k)
+    if '--extra' in sys.argv:
+        items=json.loads((work/'parts.json').read_text())
+        layers={Path(path):i for i,path in enumerate(json.loads((work/'layers.json').read_text()))}
+    else:
+        for k in props:read_prop(k)
+        (work/'layers.json').write_text(json.dumps([str(p) for p in layers]))
+    assert len(layers)==33
+    for k in extra:read_prop(k)
     (work/'parts.json').write_text(json.dumps(items))
-    (work/'layers.json').write_text(json.dumps([str(p) for p in layers]))
+    (work/'layer-count').write_text(str(len(layers)+7))

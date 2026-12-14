@@ -21,6 +21,12 @@ vintage_radio_transceiver metal_jerrycan metal_office_desk wheelchair_01 vintage
 fire_hydrant power_box_01 exterior_aircon_unit old_bed_frame sofa_03 steel_frame_shelves_01
 painted_wooden_bench hanging_industrial_lamp fern_02 nettle_plant shrub_01
 tree_small_02 jacaranda_tree dead_tree_trunk_02'''.split()
+extra='''street_lamp_02 lifebuoy ocean_buoy korean_public_payphone_01 CashRegister_01
+filmstrip_projector_8mm metal_tool_chest drawer_cabinet vintage_crutches_01 medical_box
+rubber_boots barrel_03 SchoolChair_01 plastic_crate_01 portable_searchlight
+binoculars industrial_storage_cart can_rusted ladder_sectioned_01 old_drill_press
+hand_truck coast_rocks_03 coast_line_02 root_cluster_01 life_jacket
+vintage_oil_lamp vintage_spacecraft_instrument wall_clock'''.split()
 sky = 'farm_field_puresky'
 
 def fetch(url, path, md5=None):
@@ -60,7 +66,7 @@ def get(name):
     print(name,flush=True)
 
 if __name__ == '__main__':
-    keys=sys.argv[1:] or list(surfaces.values())+[sky]+props
+    keys=sys.argv[1:] or list(surfaces.values())+[sky]+props+extra
     with ThreadPoolExecutor(4) as pool:
         jobs=[(k,pool.submit(get,k)) for k in keys]
         for k,job in jobs:

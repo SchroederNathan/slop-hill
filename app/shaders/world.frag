@@ -289,7 +289,7 @@ void main(){
     vec3 f0=mix(vec3(.038),base,metallic);
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p);
     #ifdef SALVAGE
-    if((layer>=25.&&layer<=27.)||layer>=33.){
+    if((layer>=25.&&layer<=27.)||(layer>=33.&&layer<40.)){
         vec3 colour=base*vec3(1.14,1.18,.91);
         float spread=.5+.5*dot(ng,sunDir);
         float lit=sunTap(p+sunDir*.056);

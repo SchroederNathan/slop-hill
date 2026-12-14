@@ -1,6 +1,7 @@
 import {WebGLRenderer} from 'three'
 import {loadProps,populate} from './salvage.js'
 import {build} from '../world/index.js'
+import {images} from '../world/catalogue.js'
 import {View} from './view.js'
 import {materials} from './assets.js'
 import {loadGame} from './simulation.js'
@@ -71,7 +72,7 @@ async function main(){
   await next()
   const world=build()
   let surfaces=0,props=0
-  const update=()=>progress(.067+.508*surfaces+.32*props/80)
+  const update=()=>progress(.067+.508*surfaces+.32*props/(2*images))
   const [sim,tex,pack]=await Promise.all([loadGame(world),
     materials(mobile,n=>{surfaces=n;update()}),
     loadProps(mobile,()=>{props++;update()})])

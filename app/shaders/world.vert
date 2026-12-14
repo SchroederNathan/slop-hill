@@ -20,7 +20,7 @@ void main(){
     lightUV=chart;
     paint=ink;
     #ifdef SALVAGE
-      if(ink.a>=33.){
+      if(ink.a>=33.&&ink.a<40.){
         vec3 p=worldPos;
         float turf=step(36.5,ink.a);
         float gust=.049*sin(p.x*.79+p.z*.474+time*1.18)+.014*sin(p.y*2.67+p.z*1.98+time*2.917);
