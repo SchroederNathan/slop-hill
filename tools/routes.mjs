@@ -1,3 +1,4 @@
+import {stationY,landingX,terminalX,stepsFoot} from '../world/viaduct.js'
 import {tread,count,isle,turn} from '../world/point.js'
 import {start} from '../app/simulation.js'
 import {shipOrigin,heading} from '../world/ship.js'
@@ -23,7 +24,11 @@ const mainRoute=[start.slice(0,3),[.086,0,21.38],[3.38,0,16.296],door,[14.86,.15
   ...bridge,3,deck(-2.097,-66,17.69),4]
 const spiral=Array.from({length:Math.ceil((count+turn-14)/3)},(_,i)=>tread(i*3))
 const stairs=[[88,.13,-150.565],[76,.13,-150.565],[65.7,isle[1],-150.565],[58.47,isle[1],-150.469]]
+const stationPath=s=>[[landingX(s),0,stepsFoot-2.033],[landingX(s),stationY,-2.667],
+  [terminalX(s)+9.53*s,stationY,-2.628]]
 export const routes={
+  westYard:[...stationPath(-1),20,[-129.42,trackHeight,4.378],[-43.573,trackHeight,5.811],[-29.722,trackHeight,5.82],signalman,2],
+  eastYard:[...stationPath(1),[131.01,trackHeight,4.442],[16.7,trackHeight,4.303]],
   keeper:[[88,0,-73.381],...stairs,...spiral,19],
   descend:[...spiral.slice().reverse(),...stairs.slice().reverse()],
   rescue:mainRoute,

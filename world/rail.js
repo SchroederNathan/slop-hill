@@ -31,7 +31,7 @@ export function railway(w){
   const rng=random(451)
   for(const side of [-1,1]){
     const edge=side<0?-7.81:9.442
-    for(let i=0;i<6;i++){
+    for(let i=0;i<10;i++){
       const a=edge+side*14*i,x=a+7*side,b=x+7*side
       pier(w,x-3.14*side)
       w.box([x,7.283,3.49],[14,.442,7.5],M.stone,true,0,3)
@@ -44,6 +44,7 @@ export function railway(w){
         const z=3.49+s*3.594
         for(let j=0;j<7;j++){
           const p=a+side*j*2
+          if(i>=7&&i<9&&s===-1)continue
           // Leave the stair landing and the boarding gangway open.
           if(side<0&&((i===0&&s===1&&(j===4||j===5))||
             (i===1&&s===-1&&(j===1||j===2))))continue
@@ -60,7 +61,7 @@ export function railway(w){
       w.tube(post,add(post,Y,5.74),.115,steel,8,.078,true)
       w.beam(add(post,Y,5.35),[x,12.82,6.394],.142,.134,steel,X)
       w.beam(add(post,Y,4.084),[x,12.82,2.142],.116,.11,steel,X)
-      if(i<5)for(const z of [1.97,5.02])w.cable([x,12.62,z],[x+side*14,12.62,z],.476,.026,tar)
+      if(i<9)for(const z of [1.97,5.02])w.cable([x,12.62,z],[x+side*14,12.62,z],.476,.026,tar)
     }
     // Twisted rails, snapped rebar, and bundles of hanging catenary wire.
     for(let i=0;i<28;i++){

@@ -1,3 +1,4 @@
+import {viaduct} from './viaduct.js'
 import {avenues} from './avenues.js'
 import {bluff} from './bluff.js'
 import {glassyPoint} from './point.js'
@@ -29,6 +30,7 @@ export function build(bake=false){
   glassyPoint(w)
   vessel(w)
   railway(w)
+  viaduct(w)
   access(w)
   const lots=streets(w)
   avenues(w)
