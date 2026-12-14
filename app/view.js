@@ -1,0 +1,262 @@
+import * as T from 'three'
+import {grid} from '../world/lighting.js'
+import common from './shaders/common.glsl?raw'
+import worldV from './shaders/world.vert?raw'
+import worldF from './shaders/world.frag?raw'
+import screenV from './shaders/screen.vert?raw'
+import fogF from './shaders/fog.frag?raw'
+import finalF from './shaders/finish.frag?raw'
+import bloomF from './shaders/bloom.frag?raw'
+
+const vec=(...a)=>new T.Vector3(...a), matrix=()=>new T.Matrix4()
+const vectors=n=>Array.from({length:n},()=>vec())
+function uniforms(fields){
+  return Object.fromEntries(Object.entries(fields).map(([k,value])=>[k,{value}]))
+}
+function target(type,depth=false){
+  const out=new T.WebGLRenderTarget(1,1,{type,depthBuffer:depth})
+  if(depth)out.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
+  return out
+}
+function shadow(size){
+  const out=new T.WebGLRenderTarget(size,size,{format:T.RedFormat})
+  const d=out.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
+  d.compareFunction=T.LessEqualCompare
+  d.minFilter=d.magFilter=T.LinearFilter
+  return out
+}
+function matrixOf(camera,m){
+  camera.updateMatrixWorld()
+  return m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+}
+function material(u,params={}){
+  return new T.ShaderMaterial({
+    vertexShader:worldV,fragmentShader:common+worldF,
+    uniforms:u,side:T.DoubleSide,...params
+  })
+}
+function makeGeometry(g){
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(g.p,3))
+  geo.setAttribute('normal',new T.Float32BufferAttribute(g.n,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2))
+  geo.setAttribute('chart',new T.Float32BufferAttribute(g.lm,2))
+  geo.setAttribute('ink',new T.Uint8BufferAttribute(g.ink,4))
+  geo.setIndex(g.idx)
+  geo.computeBoundingBox()
+  geo.computeBoundingSphere()
+  return geo
+}
+const skyV=`
+varying vec3 dir;
+void main(){
+  dir=position;
+  gl_Position=(projectionMatrix*vec4(mat3(viewMatrix)*position,1.)).xyww;
+}`
+const skyF=`
+varying vec3 dir;
+void main(){ gl_FragColor=vec4(skyLight(normalize(dir)),1.); }`
+
+export class View {
+  constructor(renderer,world,assets,initial,mobile){
+    const r=this.r=renderer
+    this.mobile=mobile
+    r.info.autoReset=false
+    const fp=r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
+    this.fp=fp===T.HalfFloatType
+    this.scene=new T.Scene()
+    this.camera=new T.PerspectiveCamera(67,1,.046,450)
+    this.reflected=this.camera.clone()
+    this.torchCamera=new T.PerspectiveCamera(53,1,.078,33)
+    this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,.2,550)
+    this.shadowCamera.layers.set(1)
+    this.torchCamera.layers.set(1)
+    this.depthMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
+    const nearSize=mobile?2048:4096,farSize=mobile?1536:3072
+    this.nearSun=shadow(nearSize)
+    this.farSun=shadow(farSize)
+    this.spot=shadow(mobile?640:1024)
+    r.initRenderTarget(this.spot)
+    this.lastSun=vec(1e5,0,1e5)
+    this.image=target(fp,true)
+    this.mirror=target(fp,true)
+    this.haze=target(fp)
+    this.bloom1=target(fp)
+    this.bloom2=target(fp)
+    this.dummy=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1)
+    this.dummy.needsUpdate=true
+    this.fires=world.fires
+    this.options={mist:.72,exposure:4.7,bounce:true,water:true,ao:1,film:1,bloom:.118,steps:mobile?10:20}
+    this.u=uniforms({
+      ...assets, time:0, eye:vec(), invVP:matrix(),
+      sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
+      gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
+      gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,
+      firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
+      sunNearVP:matrix(),sunFarVP:matrix(),nearSun:this.nearSun.depthTexture,farSun:this.farSun.depthTexture,
+      sunPixel:new T.Vector2(1/nearSize,1/farSize),
+      flashVP:matrix(),flashDir:vec(),flashOrigin:vec(),flashColour:vec(),flashMap:this.spot.depthTexture,
+      flashCone:vec(initial[37],initial[38],initial[36]),flashOn:0,lightning:0,
+      bPosition:vectors(9),bNormal:vectors(9),bPower:vectors(9),
+      waterImage:this.dummy,sceneImage:this.image.texture,sceneDepth:this.image.depthTexture,
+      air:this.haze.texture,bloomTex:this.bloom2.texture,
+      pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,
+    })
+    const u=this.u
+    const solids=material(u)
+    const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
+    this.objects=[]
+    for(const g of world.groups.values()){
+      const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:solids)
+      this.add(mesh,g.range,g.pass==='solid')
+    }
+    world.groups.clear()
+    world.charts.length=0
+    const sky=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({
+      uniforms:u,side:T.BackSide,depthWrite:false,vertexShader:skyV,fragmentShader:common+skyF,
+    }))
+    sky.frustumCulled=false
+    sky.renderOrder=100
+    this.scene.add(sky)
+    const post=(frag,vars=u)=>new T.ShaderMaterial({
+      vertexShader:screenV,fragmentShader:frag,uniforms:vars,depthTest:false,depthWrite:false,
+    })
+    this.fog=post(common+fogF)
+    this.final=post(common+finalF)
+    this.blur=post(bloomF,uniforms({src:null,axis:new T.Vector2(),threshold:.21}))
+    this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
+    this.quad.frustumCulled=false
+    this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
+    this.resetShadows()
+  }
+  add(mesh,range=0,cast=true){
+    if(cast)mesh.layers.enable(1)
+    this.scene.add(mesh)
+    if(range){
+      mesh.updateMatrixWorld()
+      const bounds=new T.Box3().setFromObject(mesh)
+      this.objects.push({mesh,range,bounds})
+    }
+  }
+  resetShadows(){
+    this.cacheFar=false
+    this.lastSun.set(1e5,0,1e5)
+  }
+  resize(w,h,ratio='high'){
+    const caps={eco:820000,high:2470000,ultra:4900000,native:Infinity}
+    const screenScale=Math.min(devicePixelRatio,Math.sqrt((caps[ratio]||caps.high)/(w*h)))
+    const x=Math.max(2,Math.round(w*screenScale)),y=Math.max(2,Math.round(h*screenScale))
+    this.width=x;this.height=y
+    this.r.setSize(x,y,false)
+    this.camera.aspect=w/h
+    this.camera.updateProjectionMatrix()
+    this.image.setSize(x,y)
+    const low=ratio==='eco',high=ratio==='native'||ratio==='ultra'
+    this.options.steps=low?10:high?28:20
+    this.haze.setSize(Math.ceil(x/(low?3:2)),Math.ceil(y/(low?3:2)))
+    const div=low?3:high?1.55:2
+    this.mirror.setSize(Math.ceil(x/div),Math.ceil(y/div))
+    this.bloom1.setSize(Math.ceil(x/4),Math.ceil(y/4))
+    this.bloom2.setSize(Math.ceil(x/4),Math.ceil(y/4))
+    this.u.pixel.value.set(1/x,1/y)
+  }
+  renderDepth(cam,out){
+    const {r,scene}=this
+    scene.overrideMaterial=this.depthMaterial
+    r.setRenderTarget(out)
+    r.render(scene,cam)
+    scene.overrideMaterial=null
+  }
+  sunMap(target,matrix,centre,radius){
+    const c=this.shadowCamera
+    c.left=c.bottom=-radius
+    c.right=c.top=radius
+    c.updateProjectionMatrix()
+    c.position.copy(centre).addScaledVector(this.u.sunDir.value,244)
+    c.lookAt(centre)
+    matrixOf(c,matrix)
+    this.renderDepth(c,target)
+  }
+  screen(m,dest){
+    this.quad.material=m
+    this.r.setRenderTarget(dest)
+    this.r.render(this.quad,this.ortho)
+  }
+  reflection(dir){
+    const {r,u,reflected:c,camera}=this
+    c.copy(camera)
+    c.position.y*=-1
+    c.up.set(0,-1,0).applyQuaternion(camera.quaternion)
+    c.up.y*=-1
+    c.up.negate()
+    c.lookAt(c.position.x+dir.x,c.position.y-dir.y,c.position.z+dir.z)
+    matrixOf(c,u.mirrorVP.value)
+    u.mirrorPass.value=1
+    u.waterImage.value=this.dummy
+    r.setRenderTarget(this.mirror)
+    r.render(this.scene,c)
+    u.waterImage.value=this.mirror.texture
+    u.mirrorPass.value=0
+  }
+  render(frame,time){
+    const {camera,r,u,options:o}=this
+    r.info.reset()
+    camera.updateMatrixWorld()
+    const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
+    u.time.value=time
+    u.eye.value.copy(p)
+    u.invVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
+    u.gi.value=o.bounce?1:0
+    u.waterOn.value=o.water?1:0
+    u.flashOn.value=frame[11]
+    u.flashDir.value.copy(dir)
+    u.flashOrigin.value.copy(p).add(vec(.139,-.132,-.065).applyQuaternion(camera.quaternion))
+    u.flashColour.value.fromArray(frame,32).multiplyScalar(frame[35]/frame[23])
+    for(let i=0;i<9;i++){
+      u.bPosition.value[i].fromArray(frame,40+9*i)
+      u.bNormal.value[i].fromArray(frame,43+9*i)
+      u.bPower.value[i].fromArray(frame,46+9*i).multiplyScalar(1/frame[23])
+    }
+    const nearFires=this.fires.slice().sort((a,b)=>vec(...a.p).distanceToSquared(p)-vec(...b.p).distanceToSquared(p))
+    for(let i=0;i<3;i++){
+      const fire=nearFires[i]
+      if(!fire){u.firePos.value[i].setScalar(1e4);continue}
+      const t=time+i
+      const jiggle=.93+.075*Math.sin(t*9)+.065*Math.sin(t*16+.5)+.054*Math.sin(t*31)
+      u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
+      u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*frame[27]/frame[23])
+    }
+    for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range
+    if(!this.cacheFar){
+      this.sunMap(this.farSun,u.sunFarVP.value,vec(0,4,-42),173)
+      this.cacheFar=true
+    }
+    if(p.distanceTo(this.lastSun)>10){
+      this.lastSun.copy(p)
+      this.sunMap(this.nearSun,u.sunNearVP.value,p,33)
+    }
+    if(frame[11]){
+      const c=this.torchCamera
+      c.position.copy(u.flashOrigin.value)
+      c.quaternion.copy(camera.quaternion)
+      matrixOf(c,u.flashVP.value)
+      this.renderDepth(c,this.spot)
+    }
+    if(o.water)this.reflection(dir)
+    for(const k of ['mist','exposure','steps','ao','film'])u[k].value=o[k]
+    u.strength.value=o.bloom
+    r.setRenderTarget(this.image)
+    r.render(this.scene,camera)
+    this.screen(this.fog,this.haze)
+    const b=this.blur.uniforms
+    b.src.value=this.image.texture
+    b.threshold.value=.23
+    b.axis.value.set(1.35/this.bloom1.width,0)
+    this.screen(this.blur,this.bloom1)
+    b.src.value=this.bloom1.texture
+    b.axis.value.set(0,1.35/this.bloom1.height)
+    b.threshold.value=0
+    this.screen(this.blur,this.bloom2)
+    this.screen(this.final,null)
+  }
+}

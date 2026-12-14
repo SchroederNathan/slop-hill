@@ -1,0 +1,71 @@
+varying vec2 tc;
+uniform sampler2D sceneDepth;
+uniform sampler2D sceneImage;
+uniform sampler2D bloomTex;
+uniform sampler2D air;
+uniform mat4 invVP;
+uniform vec3 eye;
+uniform vec2 pixel;
+uniform float exposure;
+uniform float film;
+uniform float ao;
+uniform float strength;
+vec3 positionAt(vec2 st){
+    float d=texture(sceneDepth,st).x;
+    vec4 h=invVP*vec4(st*2.-1.,d*2.-1.,1.);
+    return h.xyz/h.w;
+}
+float occlusion(vec3 p,vec2 uv,vec3 n,float d){
+    float theta=hash(gl_FragCoord.xy)*6.283;
+    vec2 offset=vec2(cos(theta),sin(theta));
+    vec2 radius=pixel*min(122.,.392/(pixel.y*d));
+    float total=0.;
+    for(int i=0;i<12;i++){
+        float k=(float(i)+1.)*.08333;
+        vec3 delta=positionAt(uv+radius*offset*k*k)-p;
+        float q=dot(delta,delta);
+        float facing=saturate((dot(n,delta)-.0075)*inversesqrt(q+.00001)-.046);
+        total+=facing*max(0.,1.-q*2.2);
+        offset=mat2(-.7374,.6755,-.6755,-.7374)*offset;
+    }
+    return max(.28,1.-total*.192*ao);
+}
+vec3 tone(vec3 c){
+    c=max(c,vec3(0.));
+    vec3 x=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
+    float lum=dot(x,vec3(.2126,.7152,.0722));
+    x=mix(vec3(lum),x,.90);
+    x*=mix(vec3(.934,1.016,1.06),vec3(1.05,1.01,.952),smoothstep(.028,.83,lum));
+    x+=vec3(.0015,.0025,.003);
+    return pow(clamp(x,0.,1.),vec3(.454545));
+}
+void main(){
+    vec2 uv=tc;
+    vec2 vignetteUV=uv*2.-1.;
+    float r2=dot(vignetteUV,vignetteUV);
+    float edge=r2*r2;
+    vec3 p=positionAt(uv);
+    float d=length(p-eye);
+    vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+    vec3 colour=texture(sceneImage,uv).rgb;
+    if(film>.0){
+        vec2 j=vignetteUV*pixel*(.22+.32*edge)*film;
+        colour.r=texture(sceneImage,uv+j).r;
+        colour.b=texture(sceneImage,uv-j).b;
+    }
+    if(d<42.&&ao>.01)colour*=mix(occlusion(p,uv,n,d),1.,smoothstep(27.,42.,d));
+    vec4 haze=texture(air,uv);
+    colour=colour*haze.a+haze.rgb;
+    colour+=strength*texture(bloomTex,uv).rgb;
+    // Slight veiling glare near the actual sun, occluded by architecture.
+    vec3 dir=normalize(p-eye);
+    float align=max(0.,dot(dir,sunDir));
+    if(align>.85){
+        float visibility=sunTap(eye+dir*.08);
+        colour+=sunTint*visibility*(.006*pow(align,18.)+.05*pow(align,104.));
+    }
+    colour=tone(colour*exposure*(1.-min(.58,film*(.117*r2+.106*edge))));
+    float noise=hash(gl_FragCoord.xy+floor(time*24.)*vec2(11.11,41.72))-.5;
+    colour+=noise*.024*film;
+    gl_FragColor=vec4(colour,1.);
+}

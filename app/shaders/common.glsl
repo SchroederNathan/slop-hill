@@ -1,0 +1,80 @@
+precision highp sampler2DShadow;
+uniform vec3 sunDir;
+uniform vec3 sunTint;
+uniform sampler2D sky;
+uniform sampler2D grainMap;
+uniform sampler2DShadow nearSun;
+uniform sampler2DShadow farSun;
+uniform mat4 sunNearVP;
+uniform mat4 sunFarVP;
+uniform vec2 sunPixel;
+uniform float time;
+uniform vec3 flashDir;
+uniform vec3 flashOrigin;
+uniform vec3 flashColour;
+uniform vec3 flashCone;
+uniform sampler2DShadow flashMap;
+uniform mat4 flashVP;
+uniform float flashOn;
+uniform float lightning;
+uniform float mirrorPass;
+const float PI = 3.14159265;
+float saturate(float a) { return clamp(a,0.,1.); }
+float max3(vec3 c){return max(c.r,max(c.g,c.b));}
+float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
+float pow5(float v){float a=v*v;return a*a*v;}
+
+vec3 skyLight(vec3 d) {
+    float h=asin(clamp(d.y,-1.,1.));
+    float u=atan(d.z*sunDir.x-d.x*sunDir.z,d.x*sunDir.x+d.z*sunDir.z)/6.2831853+.5;
+    float v=.5-.5*max(0.,h)/(1.57079633+0.0);
+    // The panorama's sun is lower than the light. Move only the sky above the local horizon.
+    v+=.108*min(1.,max(0.,h/.44));
+    vec3 c=textureLod(sky,vec2(u,clamp(v,.0,.485)),0.).rgb;
+    c=(exp2(c*10.)-1.)*.25;
+    float sun=max(dot(d,sunDir),0.);
+    vec3 air=vec3(.33,.378,.421)+sunTint*.158;
+    c=mix(air,c*vec3(.45,.38,.314),smoothstep(-.08,.18,d.y));
+    return c+sunTint*(.9*pow(sun,50.)+1.4*pow(sun,490.)+14.*smoothstep(.99991,.99999,sun))+lightning;
+}
+vec3 projectTo(mat4 vp,vec3 p){
+    vec4 s=vp*vec4(p,1.);
+    return s.xyz/s.w*.5+.5;
+}
+float border(vec3 p){
+    return max3(abs(p-.5))*2.;
+}
+float sunTap(vec3 p) {
+    vec3 a=projectTo(sunNearVP,p);
+    if(border(a)<.998)return texture(nearSun,a);
+    vec3 b=projectTo(sunFarVP,p);
+    return border(b)<.998?texture(farSun,b):1.;
+}
+float directShadow(vec3 p,vec3 ng) {
+    float ndl=abs(dot(ng,sunDir));
+    vec3 offset=ng*(.012+.014*(1.-ndl))+sunDir*.013;
+    vec3 a=projectTo(sunNearVP,p+offset);
+    float edge=smoothstep(.84,.998,border(a));
+    float result=0.;
+    if(edge<1.){
+        vec2 r=sunPixel.x*vec2(.834,.372);
+        result=.25*(texture(nearSun,a+vec3(r,0))+texture(nearSun,a-vec3(r,0))
+               +texture(nearSun,a+vec3(-r.y,r.x,0))+texture(nearSun,a+vec3(r.y,-r.x,0)));
+    }
+    if(edge>0.){
+        vec3 b=projectTo(sunFarVP,p+offset*4.);
+        float farValue=border(b)<.998?texture(farSun,b):1.;
+        result=mix(result,farValue,edge);
+    }
+    return result;
+}
+float torchShadow(vec3 p){
+    vec3 a=projectTo(flashVP,p);
+    if(border(a)>1.)return 0.;
+    return texture(flashMap,a-vec3(0,0,.00022));
+}
+float attenuation(float d2,float range){
+    float x=d2/(range*range);
+    float k=max(0.,1.-x*x);
+    return k*k/max(d2,.0001);
+}

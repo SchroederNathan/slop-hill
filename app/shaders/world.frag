@@ -1,0 +1,173 @@
+precision highp sampler2DArray;
+uniform sampler2DArray diffuseMaps;
+uniform sampler2DArray normalMaps;
+uniform sampler2D atlas;
+uniform sampler2D probes;
+uniform vec3 gridDims;
+uniform vec3 gridStart;
+uniform vec3 gridStep;
+uniform mat4 mirrorVP;
+uniform sampler2D waterImage;
+uniform vec3 firePos[3];
+uniform vec3 fireColour[3];
+uniform float fireRange;
+uniform vec3 bPosition[9];
+uniform vec3 bNormal[9];
+uniform vec3 bPower[9];
+uniform float gi;
+uniform float waterOn;
+varying vec3 worldPos;
+varying vec3 geom;
+varying vec2 st;
+varying vec2 lightUV;
+varying vec4 paint;
+
+vec4 irradiance(vec3 p,vec3 ng) {
+    if(lightUV.x>0.) return textureLod(atlas,lightUV,0.);
+    vec3 cell=clamp((p+ng*.42-gridStart)/gridStep,vec3(0.),gridDims-1.);
+    vec2 a=(cell.xz+.5)/gridDims.xz;
+    float y=floor(cell.y);
+    vec2 q=vec2(a.x,(a.y+y)/gridDims.y);
+    vec4 v=mix(textureLod(probes,q,0.),textureLod(probes,q+vec2(0.,1./gridDims.y),0.),fract(cell.y));
+    v.a*=sqrt(max(.2,1.+ng.y*.7));
+    v.a=mix(v.a,.55,smoothstep(15.,21.,p.y));
+    return v;
+}
+vec3 perturb(vec3 ng,vec3 p,vec2 uv,vec2 xy){
+    vec3 a=dFdx(p),b=dFdy(p);
+    vec2 s=dFdx(uv),t=dFdy(uv);
+    vec3 T=cross(b,ng)*s.x+cross(ng,a)*t.x;
+    vec3 B=cross(b,ng)*s.y+cross(ng,a)*t.y;
+    float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1.e-16));
+    return normalize(ng*sqrt(max(.1,1.-dot(xy,xy)))+(T*xy.x+B*xy.y)*k);
+}
+vec3 brdf(vec3 base,vec3 f0,vec3 n,vec3 v,vec3 l,float r){
+    float nl=saturate(dot(n,l)),nv=max(.04,dot(n,v));
+    vec3 h=normalize(v+l);
+    float nh=saturate(dot(n,h)),vh=saturate(dot(v,h));
+    float a=r*r, a2=a*a;
+    float dd=1.+nh*nh*(a2-1.);
+    float D=a2/max(.000001,dd*dd);
+    float k=(r+1.)*(r+1.)*.125;
+    float vis=.25/(mix(nv,1.,k)*mix(nl,1.,k));
+    vec3 F=f0+(1.-f0)*pow5(1.-vh);
+    return nl*((1.-F)*base+D*F*vis);
+}
+vec3 torchBounce(vec3 p,vec3 n){
+    vec3 c=vec3(0.);
+    for(int i=0;i<9;i++){
+        vec3 d=bPosition[i]-p;
+        float d2=dot(d,d);
+        if(d2<25.){
+            vec3 l=d*inversesqrt(max(.00001,d2));
+            c+=bPower[i]*(saturate(dot(n,l))*saturate(dot(bNormal[i],-l))*(1.-smoothstep(8.,25.,d2))/(.25+d2));
+        }
+    }
+    return c;
+}
+vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
+    vec4 ir=irradiance(p,ng);
+    ir*=ir;
+    vec3 skylight=vec3(.098,.137,.174)*ir.a;
+    vec3 incident=skylight+ir.rgb*.72*gi+vec3(.00078)+lightning*.34*ir.a;
+    vec3 result=(base+f0*.21)*incident;
+    float nl=dot(ng,sunDir);
+    if(nl>-.045){
+        float sh=directShadow(p,ng);
+        result+=sh*sunTint*brdf(base,f0,n,v,sunDir,rough)*smoothstep(-.05,.055,nl);
+    }
+    if(flashOn>.5){
+        vec3 d=flashOrigin-p;
+        float d2=dot(d,d);
+        vec3 l=d*inversesqrt(max(d2,.0001));
+        float alignment=dot(-l,flashDir);
+        if(alignment>flashCone.x&&d2<flashCone.z*flashCone.z){
+            float cone=smoothstep(flashCone.x,flashCone.y,alignment);
+            float hotspot=.48+.52*smoothstep(.984,.9997,alignment);
+            float beam=attenuation(max(.28,d2),flashCone.z)*cone*hotspot;
+            result+=brdf(base,f0,n,v,l,rough)*flashColour*beam*torchShadow(p+ng*.012);
+        }
+        result+=gi*base*torchBounce(p,n);
+    }
+    for(int i=0;i<3;i++){
+        vec3 d=firePos[i]-p;
+        float d2=dot(d,d);
+        if(d2<fireRange*fireRange){
+            vec3 l=d*inversesqrt(max(d2,.006));
+            result+=fireColour[i]*brdf(base,f0,n,v,l,rough)*attenuation(.21+d2,fireRange);
+        }
+    }
+    return result;
+}
+void main(){
+    vec3 p=worldPos;
+    if(mirrorPass>.5&&p.y<.016)discard;
+    vec3 ng=normalize(geom)*(gl_FrontFacing?1.:-1.);
+    vec3 eye=cameraPosition-p;
+    float distanceToEye=length(eye);
+    vec3 v=eye/distanceToEye;
+    float layer=floor(paint.a+.5);
+    vec2 local=st;
+    vec3 d=texture(diffuseMaps,vec3(local,layer)).rgb;
+    vec3 maps=texture(normalMaps,vec3(local,layer)).rgb;
+    vec3 tint=paint.rgb/255.;
+    vec2 stainUV=vec2(p.x+p.z*.86,p.y-p.z*.68+p.x*.11);
+    vec3 wear=texture(grainMap,stainUV*.107).rgb;
+    float dry=texture(grainMap,stainUV*.713).y;
+    vec3 base=pow(d*tint,vec3(2.2));
+    float rough=clamp(maps.b*.79+.13,.14,.95);
+    float metallic=float(layer==5.||layer==6.||layer==17.||layer==20.)*.5;
+    float orient=abs(ng.y);
+    float dark=1.;
+    vec2 slopes=maps.rg*2.-1.;
+    // Dirt settles near the flood line. A separate elongated field drives runoff.
+    if(orient<.35){
+        float h=p.y+.16*wear.b+.047*dry;
+        float seep=texture(grainMap,vec2((p.x+p.z)*.53,p.y*.057)).r;
+        float leak=smoothstep(.38,.83,seep+dry*.155);
+        dark*=1.-.33*leak;
+        float tide=1.-smoothstep(1.07,1.37,h);
+        float trace=1.-smoothstep(.0,.095,abs(h-1.285));
+        base*=mix(vec3(1.),vec3(.48,.65,.54),tide);
+        dark*=1.-.42*trace;
+        dark*=mix(.48,1.,smoothstep(.06,.45,h));
+        rough-=.135*leak+.12*tide;
+    }
+    float water=0.;
+    if(ng.y>.84&&p.y<.021&&p.y>-.075){
+        vec3 damp=texture(grainMap,p.xz*.084).rgb;
+        float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5);
+        float wet=smoothstep(.265,.512,wetness);
+        water=smoothstep(.515,.553,wetness)*waterOn;
+        base*=1.-.54*wet;
+        rough=mix(rough,.325,wet);
+        rough=mix(rough,.105,water);
+        vec2 ripple=texture(grainMap,p.xz*.27+vec2(-time*.009,time*.004)).rg-.5;
+        slopes=mix(slopes,ripple*.039,water);
+    }
+    base*=dark*mix(.68,1.16,wear.r)*mix(.83,1.09,dry);
+    vec3 n=perturb(ng,p,local,slopes*.94);
+    vec3 f0=mix(vec3(.038),base,metallic);
+    vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p);
+    float facing=max(0.,dot(n,v));
+    float fres=pow5(1.-facing);
+    if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
+        vec2 q=projectTo(mirrorVP,p).xy;
+        vec2 warp=n.xz*vec2(.045,.085);
+        vec3 reflection=texture(waterImage,clamp(q+warp,vec2(.003),vec2(.997))).rgb;
+        float coverage=water+.22*(1.-water)*(1.-smoothstep(.29,.8,rough));
+        float strength=(.058+.91*fres)*coverage;
+        c=mix(c,reflection,strength);
+    }
+    #ifdef WINDOW
+        vec3 refl=skyLight(reflect(-v,n));
+        float grime=smoothstep(.35,.92,wear.g*.74+dry*.51);
+        c=mix(c*.7+.013,refl,.061+.71*fres);
+        gl_FragColor=vec4(c,.044+.48*grime+.48*fres);
+    #else
+        gl_FragColor=vec4(c,1.);
+    #endif
+    if(mirrorPass>.5){
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.22,.255,.28),1.-exp(-.005*distanceToEye));
+    }
+}
