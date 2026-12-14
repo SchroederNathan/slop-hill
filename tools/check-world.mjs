@@ -5,6 +5,11 @@ import {ATLAS} from '../world/build.js'
 const model=build(), bake=build(true)
 assert.deepEqual(model.blocks,bake.blocks)
 assert.deepEqual(model.signals,bake.signals)
+assert.deepEqual(model.lights,bake.lights)
+for(const {s,p,yaw,roll,tilt} of model.pieces){
+  assert(s.every(n=>n>0))
+  assert([...p,...s,yaw,roll,tilt].every(Number.isFinite))
+}
 assert(model.blocks.length>100)
 assert(model.texels>200000)
 const plots=w=>w.charts.map(({batch,index,...p})=>p)
@@ -24,4 +29,4 @@ for(const c of model.charts){
   assert(c.x>=2&&c.y>=2&&c.x+c.w+2<=ATLAS&&c.y+c.h+2<=ATLAS)
   for(let y=c.y-2;y<c.y+c.h+2;y++)for(let x=c.x-2;x<c.x+c.w+2;x++)assert(!occupied[y*ATLAS+x]++)
 }
-console.log({triangles,colliders:model.blocks.length,charts:model.charts.length,texels:model.texels,atlas:ATLAS})
+console.log({triangles,fragments:model.pieces.length,colliders:model.blocks.length,charts:model.charts.length,texels:model.texels,atlas:ATLAS})

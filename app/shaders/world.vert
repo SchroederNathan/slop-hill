@@ -11,7 +11,8 @@ void main(){
     vec3 n=normal;
     #ifdef USE_INSTANCING
         pos=(instanceMatrix*vec4(pos,1.)).xyz;
-        n=mat3(instanceMatrix)*n;
+        mat3 linear=mat3(instanceMatrix);
+        n=linear*(n/vec3(dot(linear[0],linear[0]),dot(linear[1],linear[1]),dot(linear[2],linear[2])));
     #endif
     worldPos=(modelMatrix*vec4(pos,1.)).xyz;
     geom=normalize(mat3(modelMatrix)*n);

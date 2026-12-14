@@ -40,7 +40,7 @@ function material(u,params={}){
     uniforms:u,side:T.DoubleSide,...params
   })
 }
-function makeGeometry(g){
+export function makeGeometry(g){
   const geo=new T.BufferGeometry()
   geo.setAttribute('position',new T.Float32BufferAttribute(g.p,3))
   geo.setAttribute('normal',new T.Float32BufferAttribute(g.n,3))
@@ -112,7 +112,7 @@ export class View {
     const u=this.u
     fixtures(this,world)
     this.temporal=new Temporal(this)
-    const solids=material(u)
+    const solids=this.solids=material(u)
     const enamel=material(u,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
     const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
     this.objects=[]

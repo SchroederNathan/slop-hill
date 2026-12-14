@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {MeshoptDecoder as decoder} from 'meshoptimizer/decoder'
 import catalogue from '../world/catalogue.js'
+import {makeGeometry} from './view.js'
+import {fragment} from '../world/fragments.js'
 import {stack} from './assets.js'
 import worldV from './shaders/world.vert?raw'
 import worldF from './shaders/world.frag?raw'
@@ -61,8 +63,8 @@ export function populate(view,world,pack){
     view.cutout.push({mesh,depth})
   }
   const sets=new Map(),groups=[]
-  for(const {id,p,yaw,s,roll=0,tilt=0} of [...world.props,...world.plants]){
-    if(!catalogue[id])throw Error('Missing model '+id)
+  for(const {id,p,yaw,s,roll=0,tilt=0} of [...world.props,...world.plants,...world.pieces]){
+    if(typeof id!=='number'&&!catalogue[id])throw Error('Missing model '+id)
     const matrix=new T.Matrix4().compose(new T.Vector3(...p),
       new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,roll,'YXZ')),
       Array.isArray(s)?new T.Vector3(...s):new T.Vector3(s,s,s))
@@ -70,6 +72,15 @@ export function populate(view,world,pack){
     sets.get(id).push({matrix,x:p[0],y:p[1],z:p[2],scale:Array.isArray(s)?Math.max(...s):s})
   }
   for(const [id,items] of sets){
+    if(typeof id==='number'){
+      const mesh=new T.InstancedMesh(makeGeometry(fragment(id)),view.solids,items.length)
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      mesh.frustumCulled=false
+      mesh.count=0
+      view.add(mesh,0,true)
+      groups.push({items,meshes:[mesh],span:1})
+      continue
+    }
     const model=catalogue[id]
     const meshes=model.lods.map(lod=>{
       const geo=decode(data,lod)
@@ -89,18 +100,19 @@ export function populate(view,world,pack){
     planes.setFromProjectionMatrix(vp)
     const p=camera.position
     for(const {items,meshes,span} of groups){
+      const pieces=meshes.length===1
       for(const mesh of meshes)mesh.count=0
       for(const item of items){
         const size=item.scale*span
         const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
         const d2=dx*dx+dy*dy+dz*dz
-        const max=shadow?200:Math.min(255,20+size*38)
+        const max=pieces?Math.min(77,(8+size*105)*(view.mobile?.7:1)):shadow?200:Math.min(255,20+size*38)
         if(d2>max*max)continue
         sphere.center.set(item.x,item.y+size*.32,item.z)
         sphere.radius=size*.96
         if(!shadow&&!planes.intersectsSphere(sphere))continue
         const d=Math.sqrt(d2)/(view.mobile?.73:1)
-        const tier=d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
+        const tier=pieces||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
         const mesh=meshes[tier]
         mesh.setMatrixAt(mesh.count++,item.matrix)
       }
