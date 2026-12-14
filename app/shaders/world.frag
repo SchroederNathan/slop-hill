@@ -462,6 +462,16 @@ void main(){
         slopes=mix(slopes,ripple*.057,water);
     }
     base*=dark*mix(.68,1.16,wear.r)*mix(.83,1.09,dry);
+    if(finish==F_TIN||finish==F_BRASS){
+        // Stamped tin and its winding key were kept above the waterline.
+        // Small local scratches stay put as the tray moves out over the sea.
+        float scuff=texture(grainMap,st*3.719).b;
+        float chip=smoothstep(.654,.817,scuff*.49+.51*maps.b);
+        base=mix(pow(tint,vec3(2.2)),vec3(.39,.337,.265),chip)*(.68+.62*d.r);
+        metallic=finish==F_BRASS?.892:.286+.622*chip;
+        rough=.158+.27*scuff;
+        slopes*=.136;
+    }
     vec3 n=perturb(ng,p,local,slopes*.94);
     vec3 f0=mix(vec3(.038),base,metallic);
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p);

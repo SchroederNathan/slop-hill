@@ -1,4 +1,5 @@
 import {observationWheel} from './wheel.js'
+import {messenger} from './messenger.js'
 import {peal} from './bell.js'
 import {rose} from '../world/parish.js'
 import {grades,layers} from '../world/build.js'
@@ -171,6 +172,7 @@ export class View {
     observationWheel(this,makeGeometry,shadow)
     peal(this,world,makeGeometry)
     ocean(this)
+    messenger(this,world,makeGeometry)
     firelight(this)
     this.resetShadows()
   }
@@ -290,6 +292,7 @@ export class View {
     this.swingBell(time)
     this.updateWheel(frame[127]||0)
     this.updateSea(p,dir,time)
+    this.updateLine(frame[12],time,p)
     const floating=u.boatPosition.value
     u.boatCast.value=p.distanceToSquared(floating)<170*170?1:0
     if(u.boatCast.value){

@@ -72,10 +72,10 @@ export class Hud {
     text(this.location.lastElementChild,Math.ceil(distance)+' m')
     text(this.symbol,title+'  ·  '+Math.ceil(target.leg)+' m')
   }
-  draw(f,time,camera,touch){
-    const bits=f[12],tuning=f[121]>0,focus=f[13],riding=!!f[126],interact=focus>=0&&!tuning&&!riding
+  draw(f,time,camera,touch,conversation=false){
+    const bits=f[12],tuning=f[121]>0,focus=f[13],riding=!!f[126],interact=focus>=0&&!tuning&&!riding&&!conversation
     this.tuner.render(f,time,touch)
-    this.aim.hidden=tuning||riding
+    this.aim.hidden=tuning||riding||conversation
     this.aim.classList.toggle('active',interact)
     show(this.hint,interact||f[126]>1.8&&f[126]<6.54)
     if(riding)text(this.action,'Finish ride')

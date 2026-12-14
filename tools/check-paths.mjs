@@ -13,7 +13,7 @@ const feet=f=>[f[0],f[16],f[2]]
 const fmt=p=>p.map(v=>+v.toFixed(3)).join(',')
 const run=!!+process.env.RUN
 const checks=Object.keys(approach).map(id=>[-1,+id])
-checks.push([0,1],[1,2],[2,3],[3,4],[4,0],[19,26],[26,23],[23,21],[21,19],[20,22],[10,13],[26,19],[3,24],[19,23],[23,20],[20,9],[2,10],[24,26])
+checks.push([0,1],[1,2],[2,3],[3,4],[4,17],[17,18],[4,18],[4,0],[19,26],[26,23],[23,21],[21,19],[20,22],[10,13],[26,19],[3,24],[19,23],[23,20],[20,9],[2,10],[24,26])
 if(process.env.ALL){
   for(const a of Object.keys(approach))for(const b of Object.keys(approach)){
     if(a!==b&&!checks.some(([u,v])=>u===+a&&v===+b))checks.push([+a,+b])
@@ -26,7 +26,7 @@ for(let [origin,id] of checks){
   if(process.argv[2]&&!code.endsWith('→'+process.argv[2])&&process.argv[2]!==code)continue
   count++
   const p=origin<0?start.slice(0,3):approach[origin]
-  let f=sim.spawn([...p,0,0])
+  let f=sim.spawn([...p,0,0],id===18?31|(1<<17):0)
   const path=nav.path(p,approach[id])
   assert(path,code+' disconnected')
   let stuck=false,metres=0

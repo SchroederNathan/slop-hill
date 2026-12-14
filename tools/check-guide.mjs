@@ -13,7 +13,7 @@ const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-
 const sim=simulation(instance.exports,world),pilot=new Pilot(world)
 const fmt=p=>p.map(v=>+v.toFixed(2)).join(',')
 const pairs=Object.keys(approach).map(id=>[-1,+id])
-pairs.push([0,1],[1,2],[2,3],[3,4],[4,0],[19,26],[26,23],[23,21],[21,19],[20,22],[10,13],[3,24],[19,23],[20,9],[2,10],[24,26])
+pairs.push([0,1],[1,2],[2,3],[3,4],[4,17],[17,18],[4,18],[4,0],[19,26],[26,23],[23,21],[21,19],[20,22],[10,13],[3,24],[19,23],[20,9],[2,10],[24,26])
 if(process.env.ALL){
   for(const a of Object.keys(approach))for(const b of Object.keys(approach)){
     if(a!==b&&!pairs.some(([u,v])=>u===+a&&v===+b))pairs.push([+a,+b])
@@ -24,7 +24,7 @@ for(const [a,id] of pairs){
   const code=a+'→'+id
   if(process.argv[2]&&code!==process.argv[2])continue
   const p=approach[a]||start.slice(0,3)
-  let f=sim.spawn([...p,0,0])
+  let f=sim.spawn([...p,0,0],id===18?31|(1<<17):0)
   pilot.reset()
   const cap=1500+Math.ceil(pilot.bearing(f,id).distance*36)
   let i=0,best=Infinity,stale=0

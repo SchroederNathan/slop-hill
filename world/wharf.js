@@ -1,3 +1,4 @@
+import {hook,drop} from './keepsake.js'
 import {midway} from './midway.js'
 import {M,mat,steel,tar,PI,TAU,X,Y,Z,add,plus,mix,scale,sub,rot,len,random} from './build.js'
 import {Frame,steps} from './frame.js'
@@ -41,6 +42,8 @@ function oldPiles(w,x,z,r,n,axis=0){
   }
 }
 function landing(w){
+  w.signal(18,add(hook,Y,.127-drop),(1<<17)|(1<<4))
+  w.obstacle(add(hook,[0,-1.12,.568],1),[.165,2.424,.171],steel)
   const a=new Frame(w,[jetty,0,quay])
   const r=random(2247),length=quay-pierTip
   // The gangway joins the apron at street height. The collider runs as

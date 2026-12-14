@@ -33,7 +33,7 @@ function markup(world,frame){
       <path id="plotted" stroke="#fff4cf" stroke-width="4.5" vector-effect="non-scaling-stroke"/>
       <path class="trail" stroke="${red}" stroke-width="2.46" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
     </g>
-    <g id="stops">${world.signals.filter(a=>a[0]<=2||a[0]===selected||stops.includes(a[0])).sort((a,b)=>b[0]-a[0]).map(a=>mark(a,bits)).join('')}</g>
+    <g id="stops">${world.signals.filter(a=>a[0]<=2||a[0]===selected||a[0]===17&&has(bits,4)&&!has(bits,17)||a[0]===18&&has(bits,4)||stops.includes(a[0])).sort((a,b)=>b[0]-a[0]).map(a=>mark(a,bits)).join('')}</g>
     <g id="arrival" pointer-events="none"><g class="marker">
       <circle stroke="${paper}" stroke-width="2.16" r="9.08" fill="none"/>
       <circle stroke="${red}" stroke-width="1.32" r="9.08" fill="none"/>
@@ -207,6 +207,10 @@ export function logbook(world,frame,tracked,touch,follow,read){
     const status=has(bits,id)?id===4?'Sent':'Received':!ready(id)?'No signal':focus===id?'Tracking':'Track'
     row(targets,id,`${id+1} &nbsp; ${title}`,status)
   }
+  if(has(bits,4)){
+    if(!has(bits,17))row(targets,17,'Ben’s tin boat',focus===17?'Tracking':'Track')
+    row(targets,18,'Landing 3',has(bits,18)?'Returned':focus===18?'Tracking':'Track')
+  }
   places.replaceChildren()
   for(const id of stops)row(places,id,landmark[id]||nameOf(id),focus===id?'Tracking':has(bits,id)?'Return':'Track')
   papers.replaceChildren()
@@ -224,7 +228,7 @@ export function logbook(world,frame,tracked,touch,follow,read){
     }
   }
   for(const b of tabs)b.onclick=()=>index(b.dataset.tab)
-  index(focus<0||stops.includes(focus)?'places':focus<5?'targets':'papers')
+  index(focus<0||stops.includes(focus)?'places':focus<5||focus===17||focus===18?'targets':'papers')
   plot(focus)
   $('#bindings').textContent=touch?'Drag to pan. Pinch to zoom. Tap a point to plot a route. Use the antenna while walking to check your bearing.':
     'Drag or use arrows to pan  ·  Scroll or +/− to zoom  ·  Home to find yourself  ·  R for a bearing  ·  M to close'

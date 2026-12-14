@@ -205,7 +205,7 @@ export class Journey {
     this.started=true
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
-    this.view.bellAt=-Infinity
+    this.view.bellAt=this.view.returnAt=-Infinity
     this.input.tune(false)
     this.call=null
     this.endTime=Infinity
@@ -226,6 +226,31 @@ export class Journey {
     const {audio,hud,t}=this
     this.checkpoint()
     if(id===hud.picked)hud.picked=-1
+    if(id===17){
+      audio.fx('switch',.42,1.48)
+      audio.ping(523.25,.036,1.13,.12)
+      audio.ping(659.26,.044,1.21,.33)
+      hud.say(rescued(was)?'Anthea is at Landing 3.':'Ben’s tin boat  ·  Stowed',t,4.4)
+      hud.bearing(t,14)
+      return
+    }
+    if(id===18){
+      if(this.call?.id===5)return
+      const replay=has(was,18)
+      if(!replay){
+        this.view.returnAt=t
+        audio.depart()
+      }
+      this.transmission(5,replay?.12:1.55)
+      hud.taskTime=0
+      return
+    }
+    if(id===50){
+      hud.say('His tin boat is still in the window booth at the Last Stop.',t,5.9)
+      hud.picked=-1
+      hud.bearing(t,17)
+      return
+    }
     if(id===26){
       if(t-this.view.bellAt>3.33){
         this.view.bellAt=t
@@ -282,6 +307,7 @@ export class Journey {
     hud.speech(id,s,this.settings.subtitles||!audio.available)
     if(s>voices[id].duration){
       this.call=null
+      if(id===5)hud.say('Both boats home  ·  Landing 3',t,5.77)
       if(id!==4)hud.bearing(t,13)
     }
   }
@@ -309,6 +335,9 @@ export class Journey {
     this.broadcast()
     if(this.t>=this.endTime&&playing()){
       this.endTime=Infinity
+      $('#homeward').textContent=has(f[12],17)?'Take Ben’s wind-up boat to the messenger line on Landing 3.':
+        'A tin boat still sits in the diner window. Take it to Ben at Landing 3.'
+      hud.bearing(this.t,17)
       $('#tally').textContent=`4 transmissions  ·  ${noteCount(f[12])} of ${Object.keys(notes).length} notes`
       this.open('ending')
     }
@@ -322,7 +351,7 @@ export class Journey {
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
     this.draw()
     audio.update(f,this.t,view.room,.44+.41*Math.sin(this.t*.067),!!this.call,view.u.reelAge.value)
-    hud.draw(f,this.t,view.camera,input.touch)
+    hud.draw(f,this.t,view.camera,input.touch,this.call?.id===5)
   }
   draw(){
     const {frame:f,t,view}=this

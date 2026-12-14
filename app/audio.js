@@ -150,6 +150,15 @@ export class QuayAudio {
     src.start(ctx.currentTime+delay,offset,length)
     return src
   }
+  depart(){
+    this.fx('switch',.63,1.15)
+    this.fx('creak',.403,1.278,0,.53)
+    for(let j=0;j<13;j++){
+      const u=j/12,at=.54+Math.acos(1-2*u)*1.277
+      this.fx('metal'+j%6,.032+.06*Math.sin(u*Math.PI),1.17+.19*Math.sin(8*u),.07,at)
+    }
+    this.fx('clang0',.137,1.443,-.107,4.56)
+  }
   stopVoice(){
     this.token++
     this.voice?.stop()

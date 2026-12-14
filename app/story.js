@@ -19,10 +19,12 @@ export const has=(bits,id)=>!!(bits&(1<<id))
 export const heard=bits=>+has(bits,0)+has(bits,1)+has(bits,2)
 export const rescued=bits=>has(bits,4)
 export const noteCount=bits=>Object.keys(notes).filter(k=>has(bits,k)).length
-export const objective=bits=>rescued(bits)?'Explore Morrow Quay':has(bits,3)?'Sound the foghorn twice':heard(bits)===3?'Reach the bridge of the Hesper':'Trace the distress call'
-export const current=bits=>[0,1,2,3,4].find(id=>!has(bits,id))??-1
+export const objective=bits=>rescued(bits)?has(bits,18)?'Explore Morrow Quay':has(bits,17)?'Return the boat to Ben':'Find Ben’s tin boat':has(bits,3)?'Sound the foghorn twice':heard(bits)===3?'Reach the bridge of the Hesper':'Trace the distress call'
+export const current=bits=>[0,1,2,3,4,17,18].find(id=>!has(bits,id))??-1
 export function interaction(id,bits){
   if(id<0)return ''
+  if(id===17)return 'Take Ben’s tin boat'
+  if(id===18)return has(bits,18)?'Listen to Anthea':has(bits,17)?'Send the boat to Ben':'Check the messenger line'
   if(id===26)return 'Ring the parish bell'
   if(id===21)return 'Ride the Ferris wheel'
   if(id===14)return has(bits,14)?'Stop the film':'Start the projector'
@@ -33,6 +35,6 @@ export function interaction(id,bits){
   return has(bits,id)?'Replay transmission':'Tune receiver'
 }
 
-const sights={14:'Orpheum projector',15:'Glassy Point beacon',21:'Mercy Pier wheel',26:'St. Clair belfry'}
+const sights={14:'Orpheum projector',15:'Glassy Point beacon',17:'Window booth',18:'Landing 3',21:'Mercy Pier wheel',26:'St. Clair belfry'}
 export const nameOf=id=>receivers[id]||sights[id]||notes[id]?.[1]
 export const active=(bits,selected)=>selected>=0?selected:current(bits)
