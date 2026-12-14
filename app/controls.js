@@ -149,6 +149,7 @@ export class Controls {
     if(document.pointerLockElement===this.view)document.exitPointerLock()
   }
   clear(){
+    this.follow=null
     this.releaseStick()
     this.keys.clear()
     this.turn=this.tilt=this.dial=this.buttons=this.held=0
@@ -163,6 +164,12 @@ export class Controls {
     this.mobile(this.touch)
   }
   drive(sim){
+    if(this.follow){
+      if(this.turn||this.tilt||this.buttons||this.forward||this.right||this.keys.size)this.follow=null
+      const delta=this.follow?.()
+      if(delta)[this.turn,this.tilt]=delta
+      else this.follow=null
+    }
     const down=k=>+this.keys.has(k)
     const right=down('KeyD')-down('KeyA'),h=down('ArrowRight')-down('ArrowLeft')
     if(this.tuning){

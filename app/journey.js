@@ -1,5 +1,5 @@
 import {arrival} from '../world/channel.js'
-import {ticks} from './tally.js'
+import {ticks,followFloat} from './tally.js'
 import {Controls} from './controls.js'
 import {Checkpoint,savePreferences} from './save.js'
 import {Hud} from './hud.js'
@@ -266,6 +266,8 @@ export class Journey {
     if(id===29){
       if(!has(was,29)){
         this.view.windAt=t
+        hud.taskTime=hud.guideTime=hud.helpTime=0
+        if(this.settings.sway)this.input.follow=followFloat(this.frame)
         audio.fx('creak',.57,.642)
         for(const [i,at] of ticks.entries())audio.fx('metal'+i%6,.077,1.569+.122*Math.sin(i),0,at)
         audio.fx('clang0',.173,.913,0,3.396)
