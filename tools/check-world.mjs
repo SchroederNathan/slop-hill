@@ -22,6 +22,8 @@ for(const [id,g] of model.groups){
   const n=g.p.length/3
   assert(n===g.n.length/3&&n===g.lm.length/2&&n===g.ink.length/4&&n===g.uv.length/2)
   assert(g.idx.every(i=>i>=0&&i<n))
+  assert.equal(g.counts.at(-1),g.idx.length)
+  assert(g.counts.every((v,i,a)=>v%3===0&&(!i||v>=a[i-1])))
   triangles+=g.idx.length/3
 }
 const occupied=new Uint8Array(ATLAS**2)

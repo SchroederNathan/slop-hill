@@ -1,3 +1,4 @@
+import {grades} from '../world/build.js'
 import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
 import {ocean} from './sea.js'
@@ -143,7 +144,7 @@ export class View {
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
       if(g.pass==='solid')this.rays.add(mesh.geometry)
       if(g.pass==='leaf')this.leafMeshes.push(mesh)
-      this.buildings.push({mesh,bounds:mesh.geometry.boundingBox,range:g.range})
+      this.buildings.push({mesh,bounds:mesh.geometry.boundingBox,range:g.range,counts:g.counts})
       this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters')
     }
     world.groups.clear()
@@ -230,9 +231,16 @@ export class View {
     const mirror=pass==='mirror'
     const oc=this.occlusion
     if(!shadow)oc.from(camera.position,mirror?this.u.mirrorPlane.value+.027:-Infinity)
-    for(const {mesh,bounds,range} of this.buildings){
-      const close=!range||bounds.distanceToPoint(camera.position)<range*(mirror?.704:1)
+    const scale=mirror?2.05/this.mirror.height:shadow?.00134:1.05/this.height
+    for(const {mesh,bounds,range,counts} of this.buildings){
+      const d=bounds.distanceToPoint(camera.position)
+      const close=!range||d<range*(mirror?.704:1)
       mesh.visible=close&&(shadow||!oc.box(bounds))
+      if(!mesh.visible)continue
+      const limit=d*scale
+      let k=grades.length-1
+      while(k>0&&limit>grades[k])k--
+      mesh.geometry.setDrawRange(0,counts[k])
     }
     this.arrange?.(camera,pass)
   }

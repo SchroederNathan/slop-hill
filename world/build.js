@@ -72,15 +72,38 @@ function reserve(g,n){
   g.ink=grow(g.ink,Uint8Array,4)
   g.lm=grow(g.lm,Uint16Array,2)
   g.idx=grow(g.idx,Uint32Array,2)
+  g.lod=grow(g.lod,Uint8Array,1)
   g.capacity=size
+}
+// Drop complete small solids at a distance instead of opening holes in a
+// larger shape. One index buffer and six prefix lengths serve all the views.
+export const grades=[Infinity,.22,.126,.072,.041,.023]
+function grade(diameter){
+  if(diameter>.22)return 0
+  if(diameter>.126)return 1
+  if(diameter>.072)return 2
+  if(diameter>.041)return 3
+  return diameter>.023?4:5
 }
 function trim(g){
   const n=g.vertices
   g.p=g.p.subarray(0,n*3);g.n=g.n.subarray(0,n*3)
   g.ink=g.ink.subarray(0,n*4);g.uv=g.uv.subarray(0,n*2)
   g.lm=g.lm.subarray(0,n*2)
-  g.idx=g.idx.subarray(0,g.elements)
-  if(n<65535)g.idx=new Uint16Array(g.idx)
+  const idx=n<65535?new Uint16Array(g.elements):new Uint32Array(g.elements)
+  const ends=new Uint32Array(grades.length)
+  for(let i=0;i<g.elements;i+=3)ends[g.lod[i/3]]+=3
+  const next=new Uint32Array(ends.length)
+  for(let i=1;i<ends.length;i++){
+    next[i]=ends[i-1]
+    ends[i]+=ends[i-1]
+  }
+  for(let j=0;j<g.elements;j+=3){
+    const k=g.lod[j/3],i=next[k]
+    idx[i]=g.idx[j];idx[i+1]=g.idx[j+1];idx[i+2]=g.idx[j+2]
+    next[k]+=3
+  }
+  g.idx=idx;g.counts=ends;g.lod=null
 }
 const ident=[X,Y,Z]
 
@@ -101,6 +124,7 @@ export class District {
     this.charts=[]
     this.triangles=[]
     this.range=0
+    this.grade=0
     this.rays=true
   }
 
@@ -157,6 +181,8 @@ export class District {
       g.uv[k*2+1]=uv?uv[j][1]:dot(p,t)*scaleUV
     }
     g.vertices+=points.length
+    g.lod[g.elements/3]=this.grade
+    if(d)g.lod[g.elements/3+1]=this.grade
     g.idx[g.elements++]=i;g.idx[g.elements++]=i+1;g.idx[g.elements++]=i+2
     if(d){
       g.idx[g.elements++]=i;g.idx[g.elements++]=i+2;g.idx[g.elements++]=i+3
@@ -176,12 +202,17 @@ export class District {
     const corner=add(p,plus(plus(x,y),z),-.5)
     const large=(a,b)=>Math.min(a,b)>.245?density:0
     const [w,h,d]=dimensions
+    const longest=Math.max(w,h,d)
+    const size=w+h+d-longest-Math.min(w,h,d)
+    const before=this.grade
+    this.grade=grade(size*(longest>2?1.62:1))
     this.rect(plus(corner,z),x,y,m,large(w,h))
     this.rect(plus(corner,x),scale(x,-1),y,m,large(w,h))
     this.rect(corner,z,y,m,large(d,h))
     this.rect(plus(plus(corner,x),z),scale(z,-1),y,m,large(d,h))
     this.rect(plus(plus(corner,y),z),x,scale(z,-1),m,large(w,d))
     this.rect(corner,x,z,m,large(w,d))
+    this.grade=before
   }
 
   box(p,d,m=M.cement,solid=false,yaw=0,density=0){
@@ -204,6 +235,8 @@ export class District {
     let prev=t
     const length=len(sub(b,a))/m.span
     const perimeter=TAU*r/m.span
+    const before=this.grade
+    this.grade=grade(Math.max(r,r2)*(length*m.span>1.8?3.52:2.0))
     for(let i=1;i<=sides;i++){
       const angle=TAU*i/sides
       const next=add(scale(t,Math.cos(angle)),s,Math.sin(angle))
@@ -213,6 +246,7 @@ export class District {
       if(cap){this.face(a,q,p,null,m);this.face(b,k,j,null,m)}
       prev=next
     }
+    this.grade=before
   }
   cable(a,b,sag,r,m=tar,count=12){
     let p=a
