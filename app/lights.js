@@ -1,34 +1,47 @@
-import * as T from 'three'
+// Each 4 metre cube owns the finite lights intersecting it. The table lives in
+// the unused prefix of the same float texture as the fire BVHs. Mirrors and the
+// main camera therefore agree on every source, even across a room threshold.
+export const lightGrid={origin:[-168,-12,-176],dims:[84,13,86],step:4}
+const {origin,dims,step}=lightGrid
+const volume=dims[0]*dims[1]*dims[2]
+export const base=Math.ceil(volume/4)
+export const limit=32
 
-// Pick local sources by distance to their illuminated volume. A flickering
-// pilot light on the radio case changes from amber to green after reception.
-export function fixtures(view,world){
-  const lamps=world.lights.map(l=>({...l,pos:new T.Vector3(...l.p),d:0}))
-  const positions=Array.from({length:6},()=>new T.Vector4())
-  const power=positions.map(()=>new T.Vector3())
-  view.u.practical={value:positions}
-  view.u.practicalColour={value:power}
-  view.u.received={value:0}
-  view.updateFixtures=(eye,frame,time)=>{
-    view.u.received.value=frame[12]&0xffff
-    for(const l of lamps)l.d=l.pos.distanceTo(eye)-l.radius
-    lamps.sort((a,b)=>a.d-b.d)
-    for(let i=0;i<6;i++){
-      const l=lamps[i],p=positions[i],c=power[i]
-      if(!l||l.d>38){p.set(0,0,0,0);continue}
-      p.set(l.pos.x,l.pos.y,l.pos.z,l.radius)
-      c.fromArray(l.colour)
-      if(l.station===-2){
-        const phase=time*7.938+l.p[0]*5.826+l.p[2]*1.991
-        c.multiplyScalar(.918+.086*Math.sin(phase)+.069*Math.sin(2.43*phase))
-      }else if(l.station===27){
-        if(frame[12]&(1<<27))c.set(.262,.71,.40)
-      }else if(l.station===14){
-        c.multiplyScalar(view.u.reelGlow?.value??0)
-      }else if(l.station>=0){
-        if(frame[12]&(1<<l.station))c.set(.011,.057,.041)
-        else c.multiplyScalar(.813+.327*Math.sin(time*4.86))
-      }else c.multiplyScalar(.985+.015*Math.sin(l.p[0]+time*15.53))
+export function lighting(lamps){
+  const bins=new Array(volume)
+  const data=new Array(4*base).fill(0)
+  for(let i=0;i<lamps.length;i++){
+    const {p,radius,colour,station}=lamps[i]
+    data.push(...p,radius,...colour,station)
+    const min=p.map((a,k)=>Math.floor((a-radius-origin[k])/step))
+    const max=p.map((a,k)=>Math.floor((a+radius-origin[k])/step))
+    if(min.some(v=>v<0)||max.some((v,k)=>v>=dims[k]))throw Error('Light outside cluster volume '+i)
+    const d2=(j,k)=>Math.max(0,Math.abs(origin[k]+(j+.5)*step-p[k])-.5*step)**2
+    for(let z=min[2];z<=max[2];z++)for(let y=min[1];y<=max[1];y++)for(let x=min[0];x<=max[0];x++){
+      if(d2(x,0)+d2(y,1)+d2(z,2)>radius*radius)continue
+      const cell=x+dims[0]*(y+dims[1]*z)
+      const bin=bins[cell]??=[]
+      bin.push(i)
     }
   }
+  for(let i=0;i<volume;i++){
+    const ids=bins[i]
+    if(!ids)continue
+    // A float exactly represents all 24 bits. Six low bits are the length.
+    if(ids.length>limit||data.length>=1<<20)throw Error('Light cluster overflow')
+    data[i]=data.length*16+ids.length
+    data.push(...ids)
+    while(data.length%4)data.push(-1)
+  }
+  return data
+}
+
+export function lightDefines(){
+  return [
+    '#define GRID_ORIGIN vec3('+origin.map(x=>x+'.')+')',
+    '#define GRID_SHAPE ivec3('+dims+')',
+    '#define CELL_WIDTH '+step+'.',
+    '#define FIRST_LAMP '+base,
+    '#define MAX_LAMPS '+limit,
+  ]
 }

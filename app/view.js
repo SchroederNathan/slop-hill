@@ -13,7 +13,7 @@ import {launch} from '../world/launch.js'
 import {projector} from './cinema.js'
 import * as T from 'three'
 import {roomAt} from './space.js'
-import {fixtures} from './lights.js'
+import {lighting} from './lights.js'
 import {firelight} from './fire.js'
 import {FireRays} from './fire-rays.js'
 import {Temporal} from './temporal.js'
@@ -108,7 +108,7 @@ export class View {
     this.adaption=1
     this.fires=world.fires
     this.options={temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
-    this.rays=new FireRays(this.fires)
+    this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
@@ -131,7 +131,7 @@ export class View {
     coastline(this,assets.range)
     this.launchHull=makeGeometry(launch().groups.values().next().value)
     projector(this,world.cinema,this.launchHull,makeGeometry)
-    fixtures(this,world)
+    u.received={value:0}
     this.temporal=new Temporal(this)
     const solids=this.solids=material(u)
     const enamel=material(u,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
@@ -294,7 +294,7 @@ export class View {
     this.updateLuggage(frame,p)
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
-    this.updateFixtures(p,frame,time)
+    u.received.value=frame[12]&0xffff
     u.eye.value.copy(p)
     u.invVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
     u.gi.value=o.bounce?1:0

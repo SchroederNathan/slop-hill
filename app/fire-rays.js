@@ -56,7 +56,8 @@ function insert(tree,geometry,matrix){
 }
 
 export class FireRays {
-  constructor(fires){
+  constructor(fires,prefix=[]){
+    this.prefix=prefix
     this.trees=fires.map(f=>({f,tris:[],ball:new T.Sphere(new T.Vector3(...f.p),radius)}))
   }
   add(g,matrix=null){
@@ -68,7 +69,7 @@ export class FireRays {
     }
   }
   finish(){
-    const data=[]
+    const data=this.prefix
     this.count=0
     for(const {f,tris} of this.trees){
       this.count+=tris.length
@@ -82,6 +83,7 @@ export class FireRays {
     map.minFilter=map.magFilter=T.NearestFilter
     map.needsUpdate=true
     this.trees.length=0
+    this.prefix=null
     return map
   }
 }

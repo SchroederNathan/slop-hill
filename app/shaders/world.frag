@@ -22,8 +22,7 @@ uniform float fireRange;
 uniform sampler2D fireTree;
 uniform vec3 fireRoot;
 uniform float traceFire;
-uniform vec4 practical[6];
-uniform vec3 practicalColour[6];
+uniform float reelGlow;
 uniform float received;
 uniform vec3 radarOrigin;
 uniform vec3 bPosition[9];
@@ -127,6 +126,28 @@ float fireVisibility(int i,vec3 p,vec3 ng,vec3 d,float d2){
     bool blocked=obstructed(int(fireRoot[i]),from,ray);
     return blocked?mix(.184,1.,smoothstep(22.,42.,d2)):1.;
 }
+// The cell header and four indices share a texel. Empty cells cost one fetch
+// regardless of the number of lights in the city or distance to the camera.
+int lampCell(vec3 p){
+    ivec3 q=ivec3(floor((p-GRID_ORIGIN)/CELL_WIDTH));
+    if(any(lessThan(q,ivec3(0)))||any(greaterThanEqual(q,GRID_SHAPE)))return 0;
+    int cell=q.x+GRID_SHAPE.x*(q.y+GRID_SHAPE.y*q.z);
+    return int(treeAt(cell>>2)[cell&3]);
+}
+vec3 emissiveColour(vec4 power,vec3 lamp){
+    float s=power.w;
+    if(s==-2.){
+        float t=time*7.938+lamp.x*5.826+lamp.z*1.991;
+        return power.rgb*(.918+.086*sin(t)+.069*sin(2.43*t));
+    }
+    if(s==27.)return mix(power.rgb,vec3(.262,.71,.40),drive);
+    if(s==14.)return power.rgb*reelGlow;
+    if(s>=0.){
+        if(mod(floor(received/exp2(s)),2.)>.5)return vec3(.011,.057,.041);
+        return power.rgb*(.813+.327*sin(time*4.86));
+    }
+    return power.rgb*(.985+.015*sin(lamp.x+time*15.53));
+}
 vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
     vec4 ir=irradiance(p,ng);
     ir*=ir;
@@ -170,13 +191,20 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
             result+=fireColour[i]*brdf(base,f0,n,v,l,rough)*attenuation(.21+d2,fireRange)*visibility;
         }
     }
-    for(int i=0;i<6;i++){
-        vec3 d=practical[i].xyz-p;
-        float r=practical[i].w;
+    int header=lampCell(p);
+    vec4 indices=vec4(0.);
+    for(int i=0;i<MAX_LAMPS;i++){
+        if(i>=(header&63))break;
+        if((i&3)==0)indices=treeAt((header>>6)+(i>>2));
+        int id=int(indices[i&3]);
+        vec4 lamp=treeAt(FIRST_LAMP+id*2);
+        vec3 d=lamp.xyz-p;
+        float r=lamp.w;
         float d2=dot(d,d);
         if(d2<r*r){
             vec3 l=d*inversesqrt(max(d2,.001));
-            result+=practicalColour[i]*(brdf(base,f0,n,v,l,max(.28,rough))+.073*base)*attenuation(.158+d2,r);
+            vec3 light=emissiveColour(treeAt(FIRST_LAMP+id*2+1),lamp.xyz);
+            result+=light*(brdf(base,f0,n,v,l,max(.28,rough))+.073*base)*attenuation(.158+d2,r);
         }
     }
     return result;
