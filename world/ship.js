@@ -169,6 +169,8 @@ const darkHull=mat('rust',0x606a70)
 const paints=[0x943828,0x2c626c,0xe79834,0x9c9680,0x264c6b,0x626d42]
 export function container(w,p,yaw,col=0,blocked=true){
   const c=new Frame(w,p,yaw),paint=mat('roofing',paints[col%paints.length],2.12)
+  const id=Math.floor(Math.abs(p[0]*73+p[2]*397+p[1]*59))
+  const label=['logistics','bayfleet','saltworks',null,'logistics','bayfleet',null][id%7]
   c.box([0,1.29,0],[2.39,2.58,6.06],paint,blocked,0,2)
   for(const side of [-1,1]){
     for(const s of [-1,1])c.box([side*1.176,1.307,s*3.023],[.138,2.63,.147],M.rust)
@@ -178,7 +180,11 @@ export function container(w,p,yaw,col=0,blocked=true){
       c.tube([x,.083,side*3.101],[x,2.489,side*3.101],.033,grey,6)
       for(const y of [.45,1.97]) c.box([x,y,side*3.11],[.117,.08,.101],steel)
     }
-    c.sign('logistics',[1.203*side,1.634,.13],3.41,1.07,side*PI/2,'paint')
+    if(label)c.sign(label,[1.203*side,1.598,.115],label==='saltworks'?2.642:3.41,label==='logistics'?1.07:.71,side*PI/2,'paint')
+    if(id%3!==1)c.sign('serial'+id%4,[1.205*side,2.072,-2.311*side],.882,.516,side*PI/2,'paint')
+    c.sign('serial'+id%4,[side*.571,1.981,side*3.081],.574,.346,side>0?0:PI,'paint')
+    if(id%5===1||col===0)c.sign('cautionbox',[-side*.592,.781,side*3.081],.373,.263,side>0?0:PI)
+
   }
 }
 function bridge(w){

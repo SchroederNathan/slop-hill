@@ -363,6 +363,24 @@ columns(23,99,337,86,4,2)
 text('ASK AT THE PIER OFFICE',183,197,254,12,'code',rust)
 
 
+# Tare markings, dispatch codes and two further shipping lines.
+for i,(id,kg) in enumerate([('MQU 370641 2','2460'),('NGL 211358 9','2214'),('CTE 142092 4','2350'),('BYT 631267 0','2120')]):
+    canvas('serial'+str(i),195,112)
+    text(id,96,16,183,22,'code',paper,1)
+    rule(5,36,190,36,2)
+    for j,(key,value) in enumerate([('MAX','30480'),('TARE',kg),('CU.M.','33.2')]):
+        text(key,37,53+j*21,56,14,'code',paper)
+        text(value,145,53+j*21,87,14,'code',paper)
+canvas('saltworks',424,89)
+text('BRINE',211,45,406,80,'slab',white,35)
+canvas('bayfleet',445,92)
+mark(46,46,43,paper,sea)
+text('BAYTRANS',268,45,331,61,'strong',paper,18)
+canvas('cautionbox',132,92,'#e7b041')
+frame(3,3,coal,1)
+text('CAUTION',66,24,117,26,'strong',coal,2)
+text('HIGH CUBE',66,62,116,22,'strong',coal,9)
+
 # A MaxRects pass keeps the chart and the small frequency cards together.
 def layout(prints,size):
     space=[(0,0,size,size)]
