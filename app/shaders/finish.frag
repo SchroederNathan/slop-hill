@@ -65,7 +65,5 @@ void main(){
         colour+=sunTint*visibility*(.006*pow(align,18.)+.05*pow(align,104.));
     }
     colour=tone(colour*exposure*(1.-min(.58,film*(.117*r2+.106*edge))));
-    float noise=hash(gl_FragCoord.xy+floor(time*24.)*vec2(11.11,41.72))-.5;
-    colour+=noise*.017*film;
     gl_FragColor=vec4(colour,1.);
 }

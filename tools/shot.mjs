@@ -18,6 +18,7 @@ try{
     const r=m.view.r,gl=r.getContext()
     if(args.length>=5)m.shot(...args.slice(0,6).map(Number))
     else m.draw()
+    for(let i=1;i<9;i++)m.draw()
     return {renderer:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
       info:r.info.render,size:[m.view.width,m.view.height],position:m.frame.slice(0,5),ms:performance.now()}
   },args)

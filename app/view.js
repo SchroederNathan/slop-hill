@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {Temporal} from './temporal.js'
 import {grid} from '../world/lighting.js'
 import common from './shaders/common.glsl?raw'
 import worldV from './shaders/world.vert?raw'
@@ -86,7 +87,7 @@ export class View {
     this.dummy=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1)
     this.dummy.needsUpdate=true
     this.fires=world.fires
-    this.options={mist:.48,exposure:2.67,bounce:true,water:true,ao:1,film:1,bloom:.095,steps:mobile?10:20}
+    this.options={temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.u=uniforms({
       ...assets, time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
@@ -103,6 +104,7 @@ export class View {
       pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,
     })
     const u=this.u
+    this.temporal=new Temporal(this)
     const solids=material(u)
     const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
     this.objects=[]
@@ -154,6 +156,7 @@ export class View {
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
     this.image.setSize(x,y)
+    this.temporal.resize(x,y)
     const low=ratio==='eco',high=ratio==='native'||ratio==='ultra'
     this.options.steps=low?10:high?28:20
     this.haze.setSize(Math.ceil(x/(low?3:2)),Math.ceil(y/(low?3:2)))
@@ -206,6 +209,7 @@ export class View {
   render(frame,time){
     const {camera,r,u,options:o}=this
     r.info.reset()
+    this.temporal.begin(this)
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
@@ -264,6 +268,7 @@ export class View {
     b.axis.value.set(0,1.35/this.bloom1.height)
     b.threshold.value=0
     this.screen(this.blur,this.bloom2)
-    this.screen(this.final,null)
+    this.screen(this.final,this.temporal.input)
+    this.temporal.finish(this)
   }
 }
