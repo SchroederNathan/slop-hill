@@ -231,7 +231,7 @@ impl Game for LowWater {
         } else {
             let at = walk(w, e, &mut s, motion, sources);
             let forward = rotation.rotate(-Vec3::Z);
-            s.focus = focus(w, eyes(at, &s), forward, &args.signals, sources);
+            s.focus = focus(w, eyes(at, &s), forward, &args.signals, sources, s.progress);
             let sequence = s.sequence;
             radio::operate(&mut s, cmd, &args.signals);
             if sequence != s.sequence && s.event == 21 && args.wheel.radius > 0. {
@@ -335,10 +335,24 @@ fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls, sources: &[&dyn
     p
 }
 
-fn focus(w: &mut World, eye: Vec3, dir: Vec3, signals: &[Signal], sources: &[&dyn Source]) -> i32 {
+fn focus(
+    w: &mut World,
+    eye: Vec3,
+    dir: Vec3,
+    signals: &[Signal],
+    sources: &[&dyn Source],
+    progress: u32,
+) -> i32 {
     let mut best = -1;
     let mut score = -1.;
     for item in signals {
+        // The wind-up boat is a physical object. It leaves the booth once,
+        // and a messenger line can only be used with a ferry alongside.
+        if (item.number == 17 && progress & (1 << 17) != 0)
+            || (item.number == 18 && progress & (1 << 4) == 0)
+        {
+            continue;
+        }
         let delta = item.point - eye;
         let d = delta.length();
         if d > 2.85 {

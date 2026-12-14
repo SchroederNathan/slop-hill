@@ -291,3 +291,34 @@ fn terrain_is_the_same_surface_for_feet_and_reflected_light() {
     );
     assert!((before.centre.y - (3. - before.centre.z) * 0.19).abs() < 0.065);
 }
+
+#[test]
+fn keepsake_can_be_found_early_and_returned_only_once_the_ferry_is_in_port() {
+    let mut booth = room();
+    booth.signals.push(Signal {
+        number: 17,
+        point: Vec3::new(0., 1., -1.3),
+        requires: 0,
+        frequency: 0,
+    });
+    let mut sim = launch(booth);
+    let picked = play(&mut sim, 1, 0., 4).state;
+    assert_eq!((picked.event, picked.progress), (17, 1 << 17));
+    let mut loaded = Sim::load::<LowWater>(&sim.save()).unwrap();
+    assert_eq!(play(&mut loaded, 2, 0., 4).state.focus, -1);
+    let mut landing = room();
+    landing.signals.push(Signal {
+        number: 18,
+        point: Vec3::new(0., 1.4, -1.3),
+        requires: (1 << 17) | (1 << 4),
+        frequency: 0,
+    });
+    landing.progress = picked.progress;
+    assert_eq!(play(&mut launch(landing.clone()), 1, 0., 4).state.focus, -1);
+    landing.progress = 31;
+    assert_eq!(play(&mut launch(landing.clone()), 1, 0., 4).state.event, 50);
+    landing.progress |= picked.progress;
+    let end = play(&mut launch(landing), 1, 0., 4).state;
+    assert_eq!(end.event, 18);
+    assert_eq!(end.progress, 31 | (1 << 17) | (1 << 18));
+}
