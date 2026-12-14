@@ -28,6 +28,7 @@ export function interaction(id,bits){
   if(id===17)return 'Take Ben’s tin boat'
   if(id===18)return has(bits,18)?'Listen to Anthea':has(bits,17)?'Send the boat to Ben':'Check the messenger line'
   if(id===27)return has(bits,27)?'Stop the luggage line':'Start the luggage line'
+  if(id===29)return has(bits,29)?'Check the tally':rescued(bits)?'Raise Anthea’s float':'Check Anthea’s float'
   if(id===26)return 'Ring the parish bell'
   if(id===21)return 'Ride the Ferris wheel'
   if(id===14)return has(bits,14)?'Stop the film':'Start the projector'
@@ -38,6 +39,6 @@ export function interaction(id,bits){
   return has(bits,id)?'Replay transmission':'Tune receiver'
 }
 
-const sights={14:'Orpheum projector',15:'Glassy Point beacon',17:'Window booth',18:'Landing 3',21:'Mercy Pier wheel',26:'St. Clair belfry',27:'Luggage line'}
+const sights={14:'Orpheum projector',15:'Glassy Point beacon',17:'Window booth',18:'Landing 3',21:'Mercy Pier wheel',26:'St. Clair belfry',27:'Luggage line',29:'Harbour tally'}
 export const nameOf=id=>receivers[id]||sights[id]||notes[id]?.[1]
 export const active=(bits,selected)=>selected>=0?selected:current(bits)

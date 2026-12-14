@@ -1,4 +1,5 @@
 import {goodsLine} from './luggage.js'
+import {tally} from './tally.js'
 import {movingShadows} from './moving-shadows.js'
 import {observationWheel} from './wheel.js'
 import {messenger} from './messenger.js'
@@ -168,6 +169,7 @@ export class View {
     observationWheel(this,makeGeometry,shadow)
     peal(this,world,makeGeometry)
     goodsLine(this,makeGeometry)
+    tally(this,makeGeometry)
     movingShadows(this,world,shadow)
     ocean(this)
     messenger(this,world,makeGeometry)
@@ -292,6 +294,7 @@ export class View {
     this.updateSea(p,dir,time)
     this.updateLine(frame[12],time,p)
     this.updateLuggage(frame,p)
+    this.updateTally(frame[12],time,p)
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff

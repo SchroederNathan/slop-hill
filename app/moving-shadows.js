@@ -51,5 +51,6 @@ export function movingShadows(view,world,shadow){
     draw(0,u.boatPosition.value,11.4,26,170,p,time)
     draw(1,bell,5.1,11,78,p,time-view.bellAt<26?time:-1)
     draw(2,goods,12,22,63,p,view.bagStamp)
+    draw(3,view.tallyCentre,5.14,15,47,p,time)
   }
 }

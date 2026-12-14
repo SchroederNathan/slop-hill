@@ -1,4 +1,5 @@
 import {arrival} from '../world/channel.js'
+import {ticks} from './tally.js'
 import {Controls} from './controls.js'
 import {Checkpoint,savePreferences} from './save.js'
 import {Hud} from './hud.js'
@@ -205,7 +206,7 @@ export class Journey {
     this.started=true
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
-    this.view.bellAt=this.view.returnAt=-Infinity
+    this.view.windAt=this.view.bellAt=this.view.returnAt=-Infinity
     this.input.tune(false)
     this.call=null
     this.endTime=Infinity
@@ -255,6 +256,22 @@ export class Journey {
       audio.fx('switch',.843,.864)
       audio.fx('clang0',.266,.557,0,.234)
       hud.helpTime=hud.guideTime=hud.taskTime=0
+      return
+    }
+    if(id===61){
+      hud.picked=-1
+      hud.say('Anthea’s still beyond the reef. Leave the blue float down.',t,4.3)
+      return
+    }
+    if(id===29){
+      if(!has(was,29)){
+        this.view.windAt=t
+        audio.fx('creak',.57,.642)
+        for(const [i,at] of ticks.entries())audio.fx('metal'+i%6,.077,1.569+.122*Math.sin(i),0,at)
+        audio.fx('clang0',.173,.913,0,3.396)
+        for(let j=0;j<3;j++)audio.ping(392*[1,1.499,2][j],.061,2.23,3.541+.157*j)
+      }
+      hud.say('Seven boats out. Seven boats home.',t,5.477)
       return
     }
     if(id===26){

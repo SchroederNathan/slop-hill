@@ -10,6 +10,7 @@ import {scatter} from './fragments.js'
 import {drum} from './beacons.js'
 import {car} from './motor.js'
 import {mound} from './damage.js'
+import {countingRail} from './tally.js'
 
 const teal=mat('plate',0x547b79,1.518)
 const girder=mat('rust',0x885b3f,1.527)
@@ -76,7 +77,7 @@ function gate(w,back){
     string(f,[-span,4.136,-.132],[span,4.138,-.095],.56,21)
   }else{
     drape(f,[-2.781,4.673,.059],0,3.673,1.249,random(714))
-    net(f,[-4.519,4.186,.012],[-1.882,4.211,-.04],2.51,1.572,.389,192)
+    net(f,[-4.519,4.186,.212],[-2.144,4.211,.279],2.51,1.572,.389,192)
   }
 }
 
@@ -276,7 +277,7 @@ function aisles(w){
     }
   }
   furniture(w,'CoffeeCart_01',[-124.871,edge,62.36],-1.394,1.373)
-  furniture(w,'plastic_monobloc_chair_01',[-126.13,edge,63.904],-1.903)
+  furniture(w,'plastic_monobloc_chair_01',[-123.555,edge,62.291],-1.903)
   furniture(w,'metal_trash_can',[-123.116,edge,63.888],.145)
   w.prop('trashbag',[-123.739,edge,64.401],1.128,1.015)
   scatter(w,[-129.581,0,57.948],[2.651,7.156],423,.119,random(1184),[10,4,7,9])
@@ -286,5 +287,6 @@ export function market(w){
   w.rooms.push({name:'stalls',p:[-130,1.618,53.474],half:[8.671,3.039,11.299],yaw:0,shelter:.583})
   gate(w,false)
   gate(w,true)
+  countingRail(w)
   aisles(w)
 }
