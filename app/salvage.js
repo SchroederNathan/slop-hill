@@ -1,0 +1,114 @@
+import * as T from 'three'
+import {MeshoptDecoder as decoder} from 'meshoptimizer/decoder'
+import catalogue from '../world/catalogue.js'
+import {stack} from './assets.js'
+import worldV from './shaders/world.vert?raw'
+import worldF from './shaders/world.frag?raw'
+import common from './shaders/common.glsl?raw'
+
+function decode(bytes,{n,count,factor,v,i}){
+  const range=([a,b])=>bytes.subarray(a,a+b)
+  const raw=new Uint8Array(n*16),idx=new Uint32Array(count)
+  decoder.decodeVertexBuffer(raw,n,16,range(v))
+  decoder.decodeIndexBuffer(new Uint8Array(idx.buffer),count,4,range(i))
+  const signed=new Int8Array(raw.buffer),short=new Int16Array(raw.buffer)
+  const pos=new Float32Array(n*3),normals=new Int8Array(n*3),st=new Float32Array(n*2)
+  const ink=new Uint8Array(n*4)
+  for(let j=0;j<n;j++){
+    for(let axis=0;axis<3;axis++){
+      pos[j*3+axis]=short[j*8+axis]/factor
+      normals[j*3+axis]=signed[j*16+6+axis]
+      ink[j*4+axis]=255
+    }
+    ink[j*4+3]=raw[j*16+9]
+    st[j*2]=short[j*8+5]/4096;st[j*2+1]=short[j*8+6]/4096
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.BufferAttribute(pos,3))
+  geo.setAttribute('normal',new T.BufferAttribute(normals,3,true))
+  geo.setAttribute('ink',new T.BufferAttribute(ink,4))
+  geo.setAttribute('uv',new T.BufferAttribute(st,2))
+  geo.setAttribute('chart',new T.BufferAttribute(new Float32Array(n*2),2))
+  geo.setIndex(new T.BufferAttribute(idx,1))
+  return geo
+}
+
+export async function loadProps(mobile,inc){
+  const names=Array.from({length:40},(_,i)=>i)
+  const [raw,diffuse,normal]=await Promise.all([
+    fetch('/salvage/models.bin').then(r=>r.arrayBuffer()),
+    stack(mobile?256:512,'',inc,names,'salvage'),stack(256,'-n',inc,names,'salvage'),decoder.ready,
+  ])
+  return {data:new Uint8Array(raw),diffuse,normal}
+}
+
+export function populate(view,world,pack){
+  const {data,diffuse,normal}=pack
+  const u={...view.u,diffuseMaps:{value:diffuse},normalMaps:{value:normal}}
+  const props=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:common+worldF,defines:{SALVAGE:1},uniforms:u,side:T.DoubleSide})
+  const depth=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:`
+    precision highp sampler2DArray;
+    uniform sampler2DArray diffuseMaps;
+    varying vec2 st;
+    varying vec4 paint;
+    void main(){
+      if (texture(diffuseMaps,vec3(st,floor(paint.w+.5))).a<.35)discard;
+      gl_FragColor=vec4(1.);
+    }`,defines:{SALVAGE:1},uniforms:u,side:T.DoubleSide,colorWrite:false})
+  depth.allowOverride=false
+  for(const mesh of view.leafMeshes){
+    mesh.material=props
+    view.cutout.push({mesh,depth})
+  }
+  const sets=new Map(),groups=[]
+  for(const {id,p,yaw,s,roll=0,tilt=0} of [...world.props,...world.plants]){
+    if(!catalogue[id])throw Error('Missing model '+id)
+    const matrix=new T.Matrix4().compose(new T.Vector3(...p),
+      new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,roll,'YXZ')),
+      Array.isArray(s)?new T.Vector3(...s):new T.Vector3(s,s,s))
+    if(!sets.has(id))sets.set(id,[])
+    sets.get(id).push({matrix,x:p[0],y:p[1],z:p[2],scale:Array.isArray(s)?Math.max(...s):s})
+  }
+  for(const [id,items] of sets){
+    const model=catalogue[id]
+    const meshes=model.lods.map(lod=>{
+      const geo=decode(data,lod)
+      const mesh=new T.InstancedMesh(geo,props,items.length)
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      mesh.frustumCulled=false
+      mesh.count=0
+      view.add(mesh,0,true)
+      view.cutout.push({mesh,depth})
+      return mesh
+    })
+    groups.push({items,meshes,span:Math.max(...model.size)})
+  }
+  const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
+  view.arrange=(camera,shadow=false)=>{
+    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    planes.setFromProjectionMatrix(vp)
+    const p=camera.position
+    for(const {items,meshes,span} of groups){
+      for(const mesh of meshes)mesh.count=0
+      for(const item of items){
+        const size=item.scale*span
+        const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
+        const d2=dx*dx+dy*dy+dz*dz
+        const max=shadow?200:Math.min(255,20+size*38)
+        if(d2>max*max)continue
+        sphere.center.set(item.x,item.y+size*.32,item.z)
+        sphere.radius=size*.96
+        if(!shadow&&!planes.intersectsSphere(sphere))continue
+        const d=Math.sqrt(d2)/(view.mobile?.73:1)
+        const tier=d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
+        const mesh=meshes[tier]
+        mesh.setMatrixAt(mesh.count++,item.matrix)
+      }
+      for(const mesh of meshes){
+        mesh.visible=mesh.count>0
+        if(mesh.count)mesh.instanceMatrix.needsUpdate=true
+      }
+    }
+  }
+  return {props,depth}
+}

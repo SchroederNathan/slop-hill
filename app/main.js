@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {loadProps,populate} from './salvage.js'
 import {build} from '../world/index.js'
 import {View} from './view.js'
 import {materials} from './assets.js'
@@ -10,9 +11,12 @@ async function main(){
   const mobile=matchMedia('(pointer:coarse)').matches
   const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
   const world=build()
-  const [sim,tex]=await Promise.all([loadGame(world),materials(mobile,n=>loading.innerText='Morrow Quay     '+Math.round(n*100)+'%')])
+  const [sim,tex,pack]=await Promise.all([loadGame(world),
+    materials(mobile,n=>loading.innerText='Morrow Quay     '+Math.round(n*100)+'%'),
+    loadProps(mobile,()=>{})])
   let frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile)
+  populate(view,world,pack)
   const camera=view.camera
   const resize=()=>view.resize(innerWidth,innerHeight,mobile?'eco':'high')
   resize()

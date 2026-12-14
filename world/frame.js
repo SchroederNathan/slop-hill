@@ -8,6 +8,7 @@ export class Frame {
     this.p=p
     this.yaw=yaw
   }
+  get baking(){return this.w.baking}
   at(p){return plus(this.p,rot(p,this.yaw))}
   face(a,b,c,d,m,density=0,uv=null,ns=null){
     this.w.face(this.at(a),this.at(b),this.at(c),d&&this.at(d),m,density,uv,ns&&ns.map(n=>rot(n,this.yaw)))

@@ -17,17 +17,18 @@ export async function picture(url,repeat=false){
   return t
 }
 
-async function stack(size,suffix,progress){
+export async function stack(size,suffix,progress,keys=layers,dir="surface"){
   const pixels=size*size*4
-  const data=new Uint8Array(pixels*layers.length)
+  const data=new Uint8Array(pixels*keys.length)
   let i=0
   async function fill(){
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=size
     const ctx=canvas.getContext('2d',{willReadFrequently:true})
-    while(i<layers.length){
+    while(i<keys.length){
       const n=i++
-      const image=await bitmap('/surface/'+layers[n]+suffix+'.webp')
+      const image=await bitmap('/'+dir+'/'+keys[n]+suffix+'.webp')
+      ctx.clearRect(0,0,size,size)
       ctx.drawImage(image,0,0,size,size)
       data.set(ctx.getImageData(0,0,size,size).data,n*pixels)
       image.close()
@@ -35,7 +36,7 @@ async function stack(size,suffix,progress){
     }
   }
   await Promise.all(Array.from({length:3},()=>fill()))
-  const tex=new T.DataArrayTexture(data,size,size,layers.length)
+  const tex=new T.DataArrayTexture(data,size,size,keys.length)
   tex.generateMipmaps=true
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.magFilter=T.LinearFilter

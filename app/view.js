@@ -65,7 +65,7 @@ export class View {
     const fp=r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
     this.fp=fp===T.HalfFloatType
     this.scene=new T.Scene()
-    this.camera=new T.PerspectiveCamera(67,1,.046,450)
+    this.camera=new T.PerspectiveCamera(61,1,.046,450)
     this.reflected=this.camera.clone()
     this.torchCamera=new T.PerspectiveCamera(53,1,.078,33)
     this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,.2,550)
@@ -86,7 +86,7 @@ export class View {
     this.dummy=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1)
     this.dummy.needsUpdate=true
     this.fires=world.fires
-    this.options={mist:.72,exposure:4.7,bounce:true,water:true,ao:1,film:1,bloom:.118,steps:mobile?10:20}
+    this.options={mist:.48,exposure:2.67,bounce:true,water:true,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.u=uniforms({
       ...assets, time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
@@ -106,9 +106,12 @@ export class View {
     const solids=material(u)
     const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
     this.objects=[]
+    this.leafMeshes=[]
+    this.cutout=[]
     for(const g of world.groups.values()){
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:solids)
-      this.add(mesh,g.range,g.pass==='solid')
+      if(g.pass==='leaf')this.leafMeshes.push(mesh)
+      this.add(mesh,g.range,g.pass!=='glass')
     }
     world.groups.clear()
     world.charts.length=0
@@ -163,8 +166,10 @@ export class View {
   renderDepth(cam,out){
     const {r,scene}=this
     scene.overrideMaterial=this.depthMaterial
+    for(const item of this.cutout){item.visibleMaterial=item.mesh.material;item.mesh.material=item.depth}
     r.setRenderTarget(out)
     r.render(scene,cam)
+    for(const item of this.cutout)item.mesh.material=item.visibleMaterial
     scene.overrideMaterial=null
   }
   sunMap(target,matrix,centre,radius){
@@ -227,6 +232,7 @@ export class View {
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*frame[27]/frame[23])
     }
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range
+    if(!this.cacheFar||p.distanceTo(this.lastSun)>10)this.arrange?.(camera,true)
     if(!this.cacheFar){
       this.sunMap(this.farSun,u.sunFarVP.value,vec(0,4,-42),173)
       this.cacheFar=true
@@ -235,6 +241,7 @@ export class View {
       this.lastSun.copy(p)
       this.sunMap(this.nearSun,u.sunNearVP.value,p,33)
     }
+    this.arrange?.(camera)
     if(frame[11]){
       const c=this.torchCamera
       c.position.copy(u.flashOrigin.value)

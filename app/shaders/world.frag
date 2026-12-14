@@ -108,9 +108,17 @@ void main(){
     vec3 v=eye/distanceToEye;
     float layer=floor(paint.a+.5);
     float finish=layer;
-    if(finish>=32.)layer=finish==43.?19.:6.;
+    #ifndef SALVAGE
+      if(finish>=32.)layer=finish==43.?19.:6.;
+    #else
+      finish=-1.;
+    #endif
     vec2 local=st;
-    vec3 d=texture(diffuseMaps,vec3(local,layer)).rgb;
+    vec4 texel=texture(diffuseMaps,vec3(local,layer));
+    #ifdef SALVAGE
+      if(texel.a<.365)discard;
+    #endif
+    vec3 d=texel.rgb;
     vec3 maps=texture(normalMaps,vec3(local,layer)).rgb;
     vec3 tint=paint.rgb/255.;
     vec2 stainUV=vec2(p.x+p.z*.86,p.y-p.z*.68+p.x*.11);
@@ -173,6 +181,15 @@ void main(){
     vec3 n=perturb(ng,p,local,slopes*.94);
     vec3 f0=mix(vec3(.038),base,metallic);
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p);
+    #ifdef SALVAGE
+    if((layer>=25.&&layer<=27.)||layer>=33.){
+        vec3 colour=base*vec3(1.14,1.18,.91);
+        float spread=.5+.5*dot(ng,sunDir);
+        float lit=sunTap(p+sunDir*.056);
+        float back=pow(max(0.,dot(-v,sunDir)),3.);
+        c=mix(c,colour*(vec3(.091,.125,.121)+lit*sunTint*(.387+.492*spread+.87*back)),.674);
+    }
+    #endif
     if(finish==43.){
         // Each pane reflects the opposite street. Darkened or missing panes
         // show the edge of an incompletely drawn blind inside.

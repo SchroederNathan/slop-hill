@@ -1,3 +1,4 @@
+import {reclaim} from './reclamation.js'
 import {District} from './build.js'
 import {vessel} from './ship.js'
 import {terrain,streets} from './streets.js'
@@ -9,5 +10,6 @@ export function build(bake=false){
   vessel(w)
   railway(w)
   const lots=streets(w)
+  reclaim(w,lots)
   return w.finish()
 }

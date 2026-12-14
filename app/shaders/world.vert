@@ -18,5 +18,14 @@ void main(){
     st=uv;
     lightUV=chart;
     paint=ink;
+    #ifdef SALVAGE
+      if(ink.a>=33.){
+        vec3 p=worldPos;
+        float turf=step(36.5,ink.a);
+        float gust=.049*sin(p.x*.79+p.z*.474+time*1.18)+.014*sin(p.y*2.67+p.z*1.98+time*2.917);
+        worldPos.x+=gust*mix(.84,1.32,turf)*(1.-uv.y);
+        worldPos.z+=gust*.46*(1.-uv.y);
+      }
+    #endif
     gl_Position=projectionMatrix*viewMatrix*vec4(worldPos,1.);
 }
