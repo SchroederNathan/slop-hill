@@ -1,0 +1,104 @@
+import {clamp} from '../world/build.js'
+import {Tuner} from './tuner.js'
+import {destination,objective,interaction,heard,rescued,has,receivers,notes,noteCount} from './story.js'
+import voices from '../world/voices.js'
+
+const $=s=>document.querySelector(s)
+function text(el,value){
+  if(el.textContent!==value)el.textContent=value
+}
+const show=(el,on)=>el.classList.toggle('on',!!on)
+const desktopHelp=[['WASD','Move'],['Shift','Run'],['E','Use'],['F','Light'],['R','Bearing'],['M','Map'],['Esc','Pause']]
+
+export class Hud {
+  constructor(world){
+    this.world=world
+    this.tuner=new Tuner()
+    for(const id of ['task','aim','hint','toast','pin','captions','help'])this[id]=$(`#${id}`)
+    this.header=$('#task-small')
+    this.goal=$('#task-big')
+    this.action=$('#hint span')
+    this.location=$('#bearing-label')
+    this.symbol=$('#pin span')
+    this.picked=-1
+    this.reset()
+  }
+  reset(){
+    this.picked=-1
+    this.messageTime=this.taskTime=this.guideTime=this.helpTime=0
+    this.helpTouch=null
+    this.captions.hidden=true
+    this.pin.hidden=true
+    for(const el of [this.task,this.hint,this.toast,this.location,this.help,this.pin])show(el,false)
+  }
+  begin(time,fresh){
+    this.helpTime=time+(fresh?13:5)
+    this.taskTime=time+(fresh?12:6)
+    this.guideTime=time+(fresh?10:5)
+  }
+  bearing(time,seconds=9){
+    this.taskTime=this.guideTime=time+seconds
+    this.helpTime=0
+  }
+  say(message,time,duration=3.2){
+    text(this.toast,message)
+    this.messageTime=time+duration
+  }
+  speech(id,elapsed,enabled){
+    const speech=voices[id]
+    const line=speech&&enabled?speech.captions.find(([a,b])=>elapsed>=a&&elapsed<=b):null
+    this.captions.hidden=!line
+    if(line){
+      text(this.captions.firstElementChild,speech.speaker)
+      text(this.captions.lastElementChild,line[2])
+    }
+  }
+  direction(f,camera,target){
+    const {point,angle,title,distance}=target
+    const k=1/Math.tan(camera.fov*Math.PI/360)
+    const clip=Math.atan(.866*camera.aspect/k)
+    const side=angle>clip?'left':angle< -clip?'right':''
+    const x=side?side==='left'?.078:.922:.5-.5*k*Math.tan(angle)/camera.aspect
+    const elevation=Math.atan2(point[1]+(point[1]<f[1]-.9?1.13:0)-f[1],
+      Math.max(1,Math.hypot(point[0]-f[0],point[2]-f[2])*Math.cos(angle)))-f[4]
+    const y=side?.44:clamp(.5-.5*k*Math.tan(clamp(elevation,-1.26,1.26))-.061,.235,.69)
+    this.pin.style.left=clamp(x*innerWidth,63,innerWidth-63)+'px'
+    this.pin.style.top=y*innerHeight+'px'
+    this.pin.classList.toggle('left',side==='left')
+    this.pin.classList.toggle('right',side==='right')
+    text(this.location.firstElementChild,receivers[target.id])
+    text(this.location.lastElementChild,Math.ceil(distance)+' m')
+    text(this.symbol,title+'  ·  '+Math.ceil(distance)+' m')
+  }
+  draw(f,time,camera,touch){
+    const bits=f[12],tuning=f[121]>0,focus=f[13],interact=focus>=0&&!tuning
+    this.tuner.render(f,time,touch)
+    this.aim.hidden=tuning
+    this.aim.classList.toggle('active',interact)
+    show(this.hint,interact)
+    if(interact)text(this.action,focus===4&&f[125]>0?'Let the signal fade…':interaction(focus,bits))
+    $('[data-action="torch"]').classList.toggle('active',!!f[11])
+    $('[data-action="use"]').classList.toggle('active',interact)
+    const nav=time<this.taskTime&&!tuning
+    show(this.task,nav)
+    if(nav){
+      text(this.header,rescued(bits)?'Notes   '+noteCount(bits)+' / '+Object.keys(notes).length:
+        heard(bits)<3?'Receivers   '+heard(bits)+' / 3':has(bits,3)?'Anthea   /   Pilot channel':'Frequencies linked')
+      text(this.goal,objective(bits))
+    }
+    const goal=!tuning&&time<this.guideTime&&destination(f,this.world.signals,this.picked)
+    show(this.location,goal)
+    if(goal){
+      this.pin.hidden=false
+      this.direction(f,camera,goal)
+    }
+    show(this.pin,goal&&focus!==goal.id&&goal.distance>1.7)
+    show(this.toast,!tuning&&time<this.messageTime&&this.captions.hidden)
+    if(this.helpTouch!==touch){
+      this.helpTouch=touch
+      if(touch)this.help.textContent='Drag to look. Push the stick all the way to run.'
+      else this.help.innerHTML=desktopHelp.map(([k,v])=>`<span><kbd>${k}</kbd>${v}</span>`).join('')
+    }
+    show(this.help,!tuning&&time<this.helpTime&&!interact&&this.captions.hidden&&time>=this.messageTime)
+  }
+}

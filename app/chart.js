@@ -32,11 +32,11 @@ export function chart(world,f,tracked){
   </defs>
   <rect ${rect} fill="url(#paper)"/>
   <path d="M${l} ${t}H${r}V-74H54V-79H32V-74H15V-78H-8V-73H-26V-80H-38V-74H${l}Z" fill="#7eaaa3" opacity=".73"/>
-  <path d="M0 -74V${b}M${l} 1H${r}M${l} 37H${r}M31 -74V-22" stroke="#f4ebce" stroke-width="15" opacity=".66" fill="none"/>
+  <path d="M0 -74V${b}M${l} 1H${r}M${l} 37H${r}M31 -74V-22" stroke="#f4ebce" stroke-linecap="butt" stroke-width="15" opacity=".66" fill="none"/>
   <rect ${rect} fill="url(#grid)"/>
   <g stroke="${ink}" stroke-width=".4" fill="url(#hatch)">${lots.map(footprint).join('')}</g>
   <path d="M${l} 3.33H-7M10 3.33H${r}M${stairX} 4V23" fill="none" stroke="${ink}" stroke-width="1.37"/>
-  <path d="M${l} 3.33H-7M10 3.33H${r}M${stairX} 7V23" fill="none" stroke="${ink}" stroke-dasharray=".54 1.37" stroke-width="3.82"/>
+  <path d="M${l} 3.33H-7M10 3.33H${r}M${stairX} 7V23" fill="none" stroke="${ink}" stroke-linecap="butt" stroke-dasharray=".54 1.37" stroke-width="3.82"/>
   <g transform="translate(${shipOrigin[0]} ${shipOrigin[2]}) rotate(${toDegrees(heading)})">
     <path d="M0 0Q-10 -4 -10 -23V-77Q-10 -88 0 -88Q10 -88 10 -77V-23Q10 -4 0 0Z" fill="#bdab85" stroke="${ink}" stroke-width=".65"/>
     <rect x="-8" y="-76" width="16" height="15" fill="url(#hatch)" stroke="${ink}" stroke-width=".38"/>

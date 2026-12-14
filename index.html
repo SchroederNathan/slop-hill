@@ -1,20 +1,143 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-mode="loading">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#161b1a" />
-    <link rel="icon" href="data:,">
-    <title>Low Water</title>
-    <style>
-      html,body{margin:0;overflow:hidden;background:#111615;color:#ebe7da;font-family:system-ui}
-      canvas{width:100vw;height:100dvh;touch-action:none;display:block}
-      #load{position:fixed;bottom:8vh;left:6vw;font-size:12px;letter-spacing:3px;text-transform:uppercase}
-    </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#101615">
+    <meta name="description" content="Follow a distress call through an abandoned port. A first-person exploration game set in Morrow Quay.">
+    <link rel="icon" href="/quay.svg">
+    <link rel="preload" href="/type/low-water.webp" as="image">
+    <link rel="preload" href="/type/text.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/type/type.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/app/style.css">
+    <title>Low Water — Morrow Quay</title>
   </head>
   <body>
-    <canvas id="view" aria-label="Morrow Quay. Click to look around. WASD to move."></canvas>
-    <div id="load">Low Water</div>
+    <svg xmlns="http://www.w3.org/2000/svg" id="icons" aria-hidden="true">
+      <symbol id="audio" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13-1q4 4 0 8m3-11q6 7 0 14"/></symbol>
+      <symbol id="silent" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 0 6 6m0-6-6 6"/></symbol>
+      <symbol id="headphones" viewBox="0 0 24 24"><path d="M3 16v-5C3-1 21-1 21 11v5M3 13h4v8H5q-2 0-2-3zm18 0h-4v8h2q2 0 2-3z"/></symbol>
+      <symbol id="return" viewBox="0 0 24 24"><path d="M20 5v10H4m6-6-6 6 6 6"/></symbol>
+      <symbol id="bearing" viewBox="0 0 24 24"><path d="M12 10v11M9 13a4 4 0 0 1 0-6m6 0a4 4 0 0 1 0 6M6 16a8 8 0 0 1 0-12m12 0a8 8 0 0 1 0 12"/><circle cx="12" cy="10" r="1"/></symbol>
+      <symbol id="map" viewBox="0 0 24 24"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15"/></symbol>
+      <symbol id="light" viewBox="0 0 24 24"><path d="m3 18 9-9 1-4 6 6-4 1-9 9zM16 2l6 6M4 17l3 3"/></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 4v16M16 4v16" stroke-width="3.4"/></symbol>
+      <symbol id="hand" viewBox="0 0 24 24"><path d="M7 12V6q0-3 3-1v6-8q1-3 3 0v8-7q2-2 3 0v8-5q3-2 3 1v7l-3 6H9L3 12q0-3 4 0z"/></symbol>
+      <symbol id="jump" viewBox="0 0 24 24"><path d="M12 19V4m-7 7 7-7 7 7M5 21h14"/></symbol>
+      <symbol id="run" viewBox="0 0 24 24"><path d="m4 8 5-3 5 2 3 4h4M13 7l-4 8 6 1 2 6M9 15l-4 5H1"/><circle cx="16" cy="3" r="1.8"/></symbol>
+      <symbol id="turn" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    </svg>
+    <canvas id="view" aria-label="Explore Morrow Quay in first person. Use WASD to walk, the mouse to look and E to interact."></canvas>
+    <div id="shade"></div>
+    <div id="intro" class="screen">
+      <h1><img src="/type/low-water.webp" alt="Low Water" width="1440" height="805" draggable="false"></h1>
+      <div id="loading" role="status">
+        <div class="fine"><span id="load">Morrow Quay</span><span id="percent"></span></div>
+        <div class="line"><i></i></div>
+        <button id="retry" hidden>Try again</button>
+      </div>
+      <nav class="menu" id="title-actions" hidden aria-label="Main menu">
+        <button id="enter" class="primary"><span>Begin</span><kbd><svg><use href="#return"/></svg></kbd></button>
+        <button id="new" hidden>New game</button>
+        <button data-open="settings">Settings</button>
+        <button data-open="credits">Credits</button>
+      </nav>
+      <span class="fine aux" id="headphone"><svg><use href="#headphones"/></svg>Headphones recommended</span>
+      <button class="icon" id="mute" aria-label="Mute sound"><svg><use href="#audio"/></svg></button>
+    </div>
+
+    <main id="hud" hidden>
+      <div id="aim"></div>
+      <div id="hint"><kbd>E</kbd><span></span></div>
+      <div id="task"><div class="fine"><svg><use href="#bearing"/></svg><span id="task-small"></span></div><h2 id="task-big"></h2></div>
+      <div class="fine" id="bearing-label"><span></span><b></b></div>
+      <div id="pin" hidden><div><svg><use href="#bearing"/></svg></div><span></span></div>
+      <div id="help"></div>
+      <div id="toast" role="status"></div>
+      <div id="captions" aria-live="polite" hidden><span></span><p></p></div>
+      <div id="controls" hidden>
+        <div id="pad"><i></i></div>
+        <div class="toprow">
+          <button class="icon" data-action="map" aria-label="Field map"><svg><use href="#map"/></svg></button>
+          <button class="icon" data-action="pause" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+        </div>
+        <div class="rightpad">
+          <button class="icon" data-action="torch" aria-label="Flashlight"><svg><use href="#light"/></svg></button>
+          <button class="icon" data-action="compass" aria-label="Find signal"><svg><use href="#bearing"/></svg></button>
+          <button class="icon" data-action="jump" aria-label="Jump"><svg><use href="#jump"/></svg></button>
+          <button class="icon" data-action="use" aria-label="Interact"><svg><use href="#hand"/></svg></button>
+        </div>
+      </div>
+      <section id="radio" hidden aria-label="Radio tuner">
+        <div class="radiohead"><span class="fine" id="station"></span><button id="leave-radio" aria-label="Leave receiver">×</button></div>
+        <div class="display">
+          <span id="freq"></span><span class="fine">MHz</span>
+          <canvas id="wave"></canvas>
+        </div>
+        <div id="rule"><canvas id="dial"></canvas></div>
+        <div class="line" id="capture"><i></i></div>
+        <div class="squelch"><button data-tune="-1" aria-label="Tune down">−</button><span id="tune-help"></span><button data-tune="1" aria-label="Tune up">+</button></div>
+      </section>
+    </main>
+    <div class="overlay" id="overlay" hidden>
+      <section id="pause-menu" class="panel" hidden>
+        <p class="fine place">Morrow Quay</p><h2>Paused</h2>
+        <nav class="menu">
+          <button class="primary" data-resume>Resume</button>
+          <button data-open="journal">Field map</button>
+          <button data-open="settings">Settings</button>
+          <button id="recover">Return to street</button>
+          <button id="quit">Save and exit</button>
+        </nav>
+      </section>
+      <section id="settings" class="panel" hidden>
+        <p class="fine place">Low Water</p><h2>Settings</h2>
+        <div class="preferences">
+          <label>Sound<input id="volume" type="range" min="0" max="100" step="1"></label>
+          <label>Look speed<input id="sensitivity" type="range" min="25" max="220" step="5"></label>
+          <label>Brightness<input id="brightness" type="range" min="65" max="165" step="5"></label>
+          <label>Resolution<select id="quality"><option value="eco">Performance</option><option value="high">High</option><option value="ultra">Ultra</option><option value="native">Native</option></select></label>
+          <label>Head movement<input id="sway" type="checkbox"></label>
+          <label>Captions<input id="subtitles" type="checkbox"></label>
+          <label>Bounced light<input id="gi" type="checkbox"></label>
+          <label>Reflections<input id="reflection" type="checkbox"></label>
+          <label>Lightning flashes<input id="flashes" type="checkbox"></label>
+        </div>
+        <button class="back" data-back>Back</button>
+      </section>
+      <section id="credits" class="panel" hidden>
+        <p class="fine place">Low Water</p><h2>Credits</h2>
+        <p class="prose">An original harbour story set in Morrow Quay.</p>
+        <p class="fine">Simulation &amp; rendering</p>
+        <p class="prose">Expo Exact3, Rust, WebAssembly, Three.js and custom WebGL shaders. Daylight and lamp bounces traced with a C++ path tracer.</p>
+        <p class="fine">Materials &amp; sound</p>
+        <p class="prose">Models, skies and surface scans from Poly Haven. Field recordings from OpenGameArt. Voices synthesized with Kokoro. Additional source and type credits in the <a href="/credits.txt" target="_blank" rel="noopener">full credits</a>.</p>
+        <button class="back" data-back>Back</button>
+      </section>
+      <section id="confirm" class="panel" hidden>
+        <p class="fine place">Morrow Quay</p><h2>Start again?</h2>
+        <p class="prose">This will replace the current journey and its collected notes on this device.</p>
+        <nav class="menu"><button data-back>Keep playing</button><button id="reset">Start new game</button></nav>
+      </section>
+      <section id="journal" hidden>
+        <div class="chart" id="chart" aria-label="Map of Morrow Quay"></div>
+        <div id="log"><p class="fine place">Morrow Quay</p><h2>Field map</h2>
+          <div id="targets"></div><div id="papers"></div><div id="bindings"></div>
+          <button class="back" data-back>Back</button>
+        </div>
+      </section>
+      <section id="read" hidden>
+        <article><p class="fine place"></p><h2></h2><p class="writing"></p><p class="signature"></p></article>
+        <button class="back" data-back>Put away</button>
+      </section>
+      <section id="ending" class="panel" hidden>
+        <p class="fine place">Anthea received</p><h2>Safe passage</h2>
+        <p class="prose">Ten people came through the gap at low water. By morning there was coffee on the stove at the Last Stop.</p>
+        <div id="tally"></div>
+        <nav class="menu"><button class="primary" data-resume>Keep exploring</button><button data-open="journal">Field map</button></nav>
+      </section>
+    </div>
+    <div id="black"></div>
     <script type="module" src="/app/main.js"></script>
   </body>
 </html>

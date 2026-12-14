@@ -1,0 +1,329 @@
+import {Controls} from './controls.js'
+import {Checkpoint,savePreferences} from './save.js'
+import {Hud} from './hud.js'
+import {QuayAudio} from './audio.js'
+import {notes,has,rescued,noteCount} from './story.js'
+import {logbook} from './chart.js'
+import voices from '../world/voices.js'
+import {start} from './simulation.js'
+import {clamp,random} from '../world/build.js'
+
+const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
+const playing=()=>document.documentElement.dataset.mode==='play'
+const step=1/60
+const pi=Math.PI
+
+export class Journey {
+  constructor(sim,world,view,settings,frame){
+    this.sim=sim
+    this.world=world
+    this.view=view
+    this.settings=settings
+    this.frame=frame
+    this.audio=new QuayAudio(world)
+    this.save=new Checkpoint()
+    this.hud=new Hud(world)
+    this.input=new Controls(playing,code=>this.command(code),settings,view.mobile)
+    this.t=0
+    this.accum=0
+    this.endTime=Infinity
+    this.lastSave=0
+    this.prev=performance.now()
+    this.started=this.frozen=false
+    this.mode='loading'
+    this.history=[]
+    this.weather=random(118)
+    this.storm=36.751
+    this.showTitle=true
+    this.bindMenus()
+    this.apply()
+    this.resize()
+    addEventListener('resize',()=>this.resize())
+    addEventListener('pagehide',()=>this.checkpoint())
+  }
+  checkpoint(){
+    if(!this.started)return
+    this.save.update(this.frame)
+    this.lastSave=this.t
+  }
+  apply(){
+    const s=this.settings,o=this.view.options
+    o.exposure=2.67*s.brightness/100
+    o.bounce=s.gi
+    o.water=s.reflection
+    this.audio.set(s.volume/100)
+    for(const key in s){
+      const el=$('#'+key)
+      if(el.type==='checkbox')el.checked=s[key]
+      else el.value=s[key]
+    }
+    $('#mute use').setAttribute('href',s.volume?'#audio':'#silent')
+    $('#mute').setAttribute('aria-label',s.volume?'Mute sound':'Unmute sound')
+    this.refresh=4
+  }
+  resize(){
+    const {camera}=this.view
+    camera.fov=innerHeight>innerWidth?75:this.showTitle?58:61
+    this.view.resize(innerWidth,innerHeight,this.settings.quality)
+    this.refresh=6
+  }
+  bindMenus(){
+    for(const el of all('[data-open]'))el.onclick=()=>this.open(el.dataset.open)
+    for(const el of all('[data-resume]'))el.onclick=()=>this.resume()
+    for(const el of all('[data-back]'))el.onclick=()=>this.back()
+    $('#enter').onclick=()=>this.start(!this.save.pose)
+    $('#new').onclick=()=>this.open('confirm')
+    $('#reset').onclick=()=>this.start(true)
+    $('#recover').onclick=()=>{
+      this.frame=this.sim.spawn(start,this.frame[12])
+      this.view.temporal.stable=0
+      this.hud.bearing(this.t)
+      this.checkpoint()
+      this.resume()
+    }
+    $('#quit').onclick=()=>{
+      this.checkpoint()
+      this.audio.stopVoice()
+      this.call=null
+      this.started=false
+      this.frame=this.sim.spawn()
+      this.toTitle()
+    }
+    $('#mute').onclick=()=>{
+      if(this.settings.volume){this.beforeMute=this.settings.volume;this.settings.volume=0}
+      else this.settings.volume=this.beforeMute||70
+      this.apply()
+      savePreferences(this.settings)
+    }
+    for(const el of all('.preferences input,.preferences select')){
+      el.oninput=()=>{
+        const s=this.settings
+        s[el.id]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value
+        this.apply()
+        savePreferences(s)
+        if(el.id==='quality')this.resize()
+      }
+    }
+  }
+  command(code){
+    if(this.mode==='loading'||this.frozen)return
+    if(!playing()){
+      if(code==='Enter'&&this.mode==='title'&&!document.activeElement.matches('button,input,select'))this.start(!this.save.pose)
+      if(code==='Escape'&&this.mode!=='title'||code==='KeyM'&&this.mode==='journal')this.back()
+      return
+    }
+    if(code==='map')this.open('journal')
+    if(code==='pause')this.open('pause-menu')
+    if(code==='compass'){
+      this.hud.bearing(this.t,13)
+      this.audio.ping()
+      this.audio.ping(883,.04,.154,.139)
+    }
+    if(code==='gi'){
+      this.settings.gi=!this.settings.gi
+      this.apply()
+      savePreferences(this.settings)
+      this.hud.say('Bounced light '+(this.settings.gi?'on':'off'),this.t,2)
+    }
+  }
+  modeTo(mode){
+    const playingNow=mode==='play',title=mode==='title'
+    // Preserve an impulse if the map is opened before the next physics tick.
+    if(this.mode==='play'&&this.input.buttons&8){
+      this.sim.drive(0,0,0,0,8,0)
+      this.frame=this.sim.frame()
+    }
+    this.mode=mode
+    document.documentElement.dataset.mode=mode
+    $('#intro').hidden=!title
+    $('#hud').hidden=!playingNow
+    $('#overlay').hidden=playingNow||title
+    for(const pane of all('#overlay > section'))pane.hidden=pane.id!==mode
+    this.input.clear()
+    document.activeElement?.blur()
+    if(!playingNow){
+      this.audio.pause(true)
+      this.input.release()
+      this.checkpoint()
+      if(!title){$('#'+mode).scrollTop=0;$('#overlay').scrollTop=0}
+    }else{
+      this.audio.pause(false)
+      this.input.capture()
+    }
+    this.accum=0
+    this.prev=performance.now()
+  }
+  toTitle(){
+    this.history=[]
+    this.showTitle=true
+    this.input.tune(false)
+    this.view.temporal.stable=0
+    $('#loading').hidden=true
+    $('#title-actions').hidden=false
+    $('#enter span').textContent=this.save.pose?'Continue':'Begin'
+    $('#new').hidden=!this.save.pose
+    this.modeTo('title')
+    this.resize()
+  }
+  open(mode){
+    this.history.push(this.mode)
+    this.modeTo(mode)
+    if(mode==='journal'){
+      logbook(this.world,this.frame,this.hud.picked,this.input.touch,id=>{
+        this.hud.picked=id
+        this.hud.bearing(this.t,23)
+        this.resume()
+      },id=>this.read(id))
+      $('#log').scrollTop=0
+    }
+  }
+  read(id){
+    const [title,place,body,signature]=notes[id]
+    $('#read .place').textContent=place
+    $('#read h2').textContent=title
+    $('#read .writing').textContent=body
+    $('#read .signature').textContent=signature
+    this.open('read')
+  }
+  back(){
+    const previous=this.history.pop()
+    if(!previous||previous==='play')this.resume()
+    else this.modeTo(previous)
+  }
+  resume(){
+    this.history=[]
+    this.modeTo('play')
+  }
+  start(fresh){
+    this.audio.start(this.settings.volume/100)
+    this.audio.stopVoice()
+    this.hud.reset()
+    this.showTitle=false
+    this.started=true
+    this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
+    this.input.tune(false)
+    this.call=null
+    this.endTime=Infinity
+    this.hud.begin(this.t,fresh)
+    this.view.temporal.stable=0
+    this.resize()
+    this.checkpoint()
+    if(!this.save.persisted)this.hud.say('Saving is unavailable in this browser.',this.t)
+    this.resume()
+  }
+  transmission(id,delay=0){
+    this.audio.stopVoice()
+    this.call={id,at:this.t+delay,started:false}
+    this.hud.helpTime=this.hud.guideTime=0
+    this.hud.taskTime=this.t+5.2
+  }
+  event(id,was){
+    const {audio,hud,t}=this
+    this.checkpoint()
+    if(id===68||id===4){
+      audio.fx('signal',.866,1,.08)
+      if(id===68){
+        hud.say('One more long blast',t,4.48)
+      }else if(!rescued(was)){
+        audio.fx('reply',.805,1,-.58,3.445)
+        this.transmission(4,5.876)
+        this.endTime=this.call.at+voices[4].duration+1.07
+      }
+      return
+    }
+    if(id>=32){
+      audio.fx('switch')
+      hud.say(id===35?'Find the three shore receivers first.':'Tune the pilot channel on the bridge first.',t,4.3)
+      hud.bearing(t)
+      return
+    }
+    if(id>=5&&notes[id]){this.read(id);return}
+    if(id>=0&&id<=3){
+      audio.ping(839,.041)
+      if(!has(was,id))this.hud.picked=-1
+      this.transmission(id,.233)
+    }
+  }
+  broadcast(){
+    const {audio,t,call,hud}=this
+    if(!call){hud.speech(-1,0,false);return}
+    const {id,at}=call,s=t-at
+    if(s>=0&&!call.started){call.started=true;audio.speak(id)}
+    hud.speech(id,s,this.settings.subtitles||!audio.available)
+    if(s>voices[id].duration){
+      this.call=null
+      if(id!==4)hud.bearing(t,13)
+    }
+  }
+  tick(dt){
+    const {view,input,sim,hud,audio}=this
+    this.accum+=dt
+    const before=this.frame
+    while(this.accum>=step){input.drive(sim);this.accum-=step}
+    const f=this.frame=sim.frame()
+    if(f[121]!==before[121]){
+      input.tune(!!f[121])
+      audio.fx('switch',.626)
+      if(f[121]){
+        this.call=null
+        audio.stopVoice()
+      }
+    }
+    if(f[11]!==before[11])audio.fx('switch',.746,f[11]?1:.88)
+    if(f[15]!==before[15])this.event(f[14],before[12])
+    if(this.t-this.lastSave>2.61)this.checkpoint()
+    this.broadcast()
+    if(this.t>=this.endTime&&playing()){
+      this.endTime=Infinity
+      $('#tally').textContent=`4 transmissions  ·  ${noteCount(f[12])} of ${Object.keys(notes).length} notes`
+      this.open('ending')
+    }
+    if(!playing())return
+    if(this.t>this.storm){
+      this.flash=this.t
+      this.storm+=this.weather(37,96)
+      if(audio.ctx)audio.thunderAt=audio.ctx.currentTime+this.weather(1.9,5.3)
+    }
+    const s=this.t-(this.flash??-10)
+    view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
+    this.draw()
+    audio.update(f,this.t,view.room,.44+.41*Math.sin(this.t*.067),!!this.call)
+    hud.draw(f,this.t,view.camera,input.touch)
+  }
+  draw(){
+    const {frame:f,t,view}=this
+    const c=view.camera
+    c.position.fromArray(f)
+    let pitch=f[4],yaw=f[3],roll=0
+    if(!this.frozen&&this.showTitle){
+      const vertical=innerHeight>innerWidth
+      const drift=this.settings.sway?Math.sin(t*.129):0
+      c.position.x+=.178*drift
+      yaw=(vertical?-.012:.195)+.009*drift
+      pitch=(vertical?.047:.111)+.004*drift
+    }else if(!this.frozen&&this.settings.sway&&!f[121]){
+      const pace=clamp(f[5]/4.7),stride=f[6]*pi,side=pace*Math.sin(stride)
+      const breath=Math.sin(t*1.79+f[6]*.084)*(.0037+f[7]*.009)
+      c.position.y+=Math.sin(stride*2)*.022*pace+breath-f[8]*.113
+      c.position.x+=Math.cos(yaw)*.019*side
+      c.position.z-=Math.sin(yaw)*.019*side
+      roll=side*.009
+      pitch+=breath*.334+pace*.0038*Math.cos(stride*2)-f[8]*.021
+    }
+    c.rotation.set(pitch,yaw,roll,'YXZ')
+    view.render(f,t)
+  }
+  update(now){
+    const dt=clamp((now-this.prev)/1000,0,.099)
+    this.prev=now
+    if(this.frozen||document.hidden)return
+    if(playing()){
+      this.t+=dt
+      this.tick(dt)
+    }else if(this.mode==='title'||this.refresh>0){
+      if(this.mode==='title')this.t+=dt
+      this.refresh--
+      this.draw()
+    }
+  }
+}

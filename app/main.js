@@ -1,80 +1,99 @@
-import * as T from 'three'
+import {WebGLRenderer} from 'three'
 import {loadProps,populate} from './salvage.js'
 import {build} from '../world/index.js'
 import {View} from './view.js'
 import {materials} from './assets.js'
 import {loadGame} from './simulation.js'
+import {preferences} from './save.js'
+import {Journey} from './journey.js'
+
+const $=s=>document.querySelector(s)
+const next=()=>new Promise(requestAnimationFrame)
+let lost=false
+function failure(error){
+  lost=true
+  document.documentElement.dataset.mode='loading'
+  $('#intro').hidden=$('#loading').hidden=false
+  $('#hud').hidden=$('#overlay').hidden=$('#title-actions').hidden=true
+  $('#load').textContent=error.message
+  $('#percent').textContent=''
+  $('#retry').hidden=false
+  $('#retry').onclick=()=>location.reload()
+  if(document.pointerLockElement)document.exitPointerLock()
+  console.error(error)
+}
+function progress(value){
+  $('#percent').textContent=Math.floor(value*100)+'%'
+  $('#loading i').style.transform=`scaleX(${value})`
+}
+
+function lab(j){
+  const {view,world,sim}=j
+  window.lab={
+    view,world,sim,journey:j,
+    get frame(){return [...j.frame]},get time(){return j.t},
+    freeze(on){
+      if(on&&!j.frozen){
+        document.documentElement.dataset.mode='lab'
+        $('#intro').hidden=$('#hud').hidden=$('#overlay').hidden=true
+        view.temporal.stable=0
+        view.camera.fov=61
+        view.camera.updateProjectionMatrix()
+        view.u.lightning.value=0
+        j.frozen=true
+      }else if(!on&&j.frozen){j.frozen=false;j.modeTo(j.mode)}
+    },
+    draw(){j.draw()},
+    shot(x,y,z,yaw,pitch,time=0){
+      this.freeze(true)
+      j.t=time
+      j.frame=sim.spawn([x,y,z,yaw,pitch])
+      j.draw()
+    },
+  }
+}
 
 async function main(){
-  const canvas=document.querySelector('#view')
-  const loading=document.querySelector('#load')
+  const canvas=$('#view')
   const mobile=matchMedia('(pointer:coarse)').matches
-  const renderer=new T.WebGLRenderer({canvas,antialias:false,alpha:false,powerPreference:'high-performance'})
+  const settings=preferences(mobile,matchMedia('(prefers-reduced-motion:reduce)').matches)
+  const context=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})
+  if(!context)throw Error('WebGL 2 is required. Enable hardware acceleration in your browser.')
+  const renderer=new WebGLRenderer({canvas,context})
+  let journey
+  canvas.addEventListener('webglcontextlost',e=>{
+    e.preventDefault()
+    journey?.checkpoint()
+    journey?.audio.pause(true)
+    failure(Error('The graphics device was interrupted. Reload to return to the quay.'))
+  })
+  progress(.03)
+  await next()
   const world=build()
+  let surfaces=0,props=0
+  const update=()=>progress(.067+.508*surfaces+.32*props/80)
   const [sim,tex,pack]=await Promise.all([loadGame(world),
-    materials(mobile,n=>loading.innerText='Morrow Quay     '+Math.round(n*100)+'%'),
-    loadProps(mobile,()=>{})])
-  let frame=sim.spawn()
+    materials(mobile,n=>{surfaces=n;update()}),
+    loadProps(mobile,()=>{props++;update()})])
+  const frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile)
   populate(view,world,pack)
-  const camera=view.camera
-  const resize=()=>view.resize(innerWidth,innerHeight,mobile?'eco':'high')
-  resize()
-  addEventListener('resize',resize)
-  let mouseX=0,mouseY=0,buttons=0,active=false,lock=false
-  const keys=new Set()
-  addEventListener('keydown',e=>{
-    keys.add(e.code)
-    if(e.repeat)return
-    if(e.code==='KeyG')view.options.bounce=!view.options.bounce
-    if(e.code==='KeyF')buttons|=8
-    if(e.code==='KeyE')buttons|=4
-    if(e.code==='Space')buttons|=2
-  })
-  addEventListener('keyup',e=>keys.delete(e.code))
-  addEventListener('blur',()=>keys.clear())
-  canvas.addEventListener('click',()=>{active=true;canvas.requestPointerLock?.()})
-  document.addEventListener('pointerlockchange',()=>{lock=!!document.pointerLockElement;active=lock;keys.clear()})
-  document.addEventListener('mousemove',e=>{if(lock||e.buttons){mouseX-=e.movementX*.0023;mouseY-=e.movementY*.0023}})
-  let t=0,previous=performance.now(),accum=0
-  function draw(){
-    camera.position.fromArray(frame)
-    camera.rotation.set(frame[4],frame[3],0,'YXZ')
-    view.render(frame,t)
-  }
-  let frozen=false
-  if(import.meta.env.DEV){
-    window.lab={view,sim,world,get frame(){return [...frame]},get time(){return t},freeze(a){frozen=a},draw,
-      shot(x,y,z,yaw,pitch,time=0){
-        frozen=true;t=time
-        frame=sim.spawn([x,y,z,yaw,pitch])
-        draw()
-      }}
-  }
-  function update(now){
-    const dt=Math.min(.08,(now-previous)/1000)
-    previous=now
-    if(!frozen){
-      t+=dt
-      const down=k=>+keys.has(k)
-      if(active||keys.size||buttons){
-        accum+=dt
-        while(accum>=1/60){
-          sim.drive(down('KeyD')-down('KeyA'),down('KeyW')-down('KeyS'),
-            mouseX+(down('ArrowLeft')-down('ArrowRight'))*.03,mouseY+(down('ArrowUp')-down('ArrowDown'))*.026,
-            buttons|down('ShiftLeft')|down('KeyC')*16)
-          mouseX=mouseY=buttons=0
-          accum-=1/60
-        }
-        frame=sim.frame()
-      }
-      draw()
-    }
-    requestAnimationFrame(update)
-  }
-  draw()
-  loading.hidden=true
+  progress(.93)
+  await next()
+  journey=new Journey(sim,world,view,settings,frame)
+  journey.draw()
+  progress(1)
+  await next()
+  if(lost)return
+  journey.toTitle()
+  journey.draw()
+  if(import.meta.env.DEV)lab(journey)
   document.documentElement.dataset.ready='1'
-  requestAnimationFrame(update)
+  function tick(now){
+    if(lost)return
+    journey.update(now)
+    requestAnimationFrame(tick)
+  }
+  requestAnimationFrame(tick)
 }
-main().catch(e=>{document.querySelector('#load').innerText=e.message;console.error(e)})
+main().catch(failure)
