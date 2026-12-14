@@ -1,98 +1,232 @@
-import {has,heard,notes,noteCount,receivers,current} from './story.js'
-import {heading,shipOrigin} from '../world/ship.js'
-import {boarding,gangEnd,stairX} from '../world/access.js'
+import {has,heard,notes,noteCount,receivers,active,nameOf} from './story.js'
+import {surveySheet,degrees} from './cartography.js'
+import {feet,Pilot,length} from './pilot.js'
+import {approach} from '../world/bearings.js'
+import {clamp} from '../world/build.js'
 
-const land='#e1d6b6',ink='#374842',blue='#306268',red='#a0412b'
-const toDegrees=r=>-180*r/Math.PI
-function footprint([x,,z,width,,depth,yaw]){
-  return `<rect x="${-width*.5}" y="${-depth*.5}" width="${width}" height="${depth}" transform="translate(${x} ${z}) rotate(${toDegrees(yaw)})"/>`
-}
-function symbol([id,x,,z],bits,active){
+const $=s=>document.querySelector(s)
+const red='#9e351d',ink='#354c47',paper='#efe3bc',blue='#1d6568'
+const size=356
+const sheets=new WeakMap()
+const stops=[19,21,26,14,15,23,20,22,13,12,8,6,24,10]
+const landmark={14:'Orpheum cinema',15:'Coast Radio',19:'Glassy Point light',23:'Winter Garden',24:'St. Clair chapel'}
+function mark([id,x,,z],bits){
   const done=has(bits,id)
-  const k=done?blue:active?red:ink
-  return `<g transform="translate(${x} ${z})">
-    ${active?`<circle fill="none" stroke="${red}" stroke-width=".56" r="6.24"/>`:''}
-    <circle stroke="${land}" stroke-width=".5" fill="${k}" r="4.72"/>
-    ${done?`<path d="M-2.2 0l1.5 1.5L2.54-2" fill="none" stroke="${land}" stroke-width=".93"/>`:
-    `<text class="mark" y="1.65" fill="${land}">${id+1}</text>`}
+  const fill=done?blue:ink
+  const icon=id<5?`<circle r="6.7" stroke="${paper}" stroke-width=".86" fill="${fill}"/>
+      ${done?`<path d="M-2.73 0l1.98 2.1L3.2-2.56" stroke="${paper}" stroke-width="1.52" fill="none"/>`:
+        `<text y="3.05" class="number" fill="${paper}">${id+1}</text>`}`:
+    `<path d="M0 -4.35L4.35 0 0 4.35 -4.35 0Z" fill="${fill}" stroke="${paper}" stroke-width=".81"/>
+      <circle r="1.37" fill="${paper}"/>`
+  return `<g transform="translate(${x} ${z})" data-place="${id}">
+    <title>${nameOf(id)}</title><g class="marker"><circle class="halo" r="8.33" fill="transparent" stroke="${red}" stroke-width="1"/>
+    ${icon}<circle r="8.27" fill="transparent"/></g>
   </g>`
 }
-export function chart(world,f,tracked){
-  const [x,,z,yaw]=f,bits=f[12]
-  const id=tracked>=0&&!has(bits,tracked)?tracked:current(bits)
-  const edges=[Math.min(-83,x-11),Math.min(-87,z-13),Math.max(83,x+11),Math.max(79,z+12)]
-  const [l,t,r,b]=edges,w=r-l,h=b-t,rect=`x="${l}" y="${t}" width="${w}" height="${h}"`
-  const lots=world.blocks.filter(b=>b[4]>7&&b[3]>6&&b[5]>4&&Math.abs(b[6]-heading)>.02)
-  const line=`M${boarding[0]} ${boarding[2]}L${gangEnd[0]} ${gangEnd[2]}`
-  return `<svg viewBox="${l} ${t} ${w} ${h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Morrow Quay. North is up. You are the blue arrow." text-anchor="middle">
-  <defs>
-    <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10V0H10" fill="none" stroke="#3e514d" stroke-width=".25" opacity=".32"/></pattern>
-    <pattern id="hatch" width="1.4" height="1.4" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width=".5" height="1.4" fill="#3c534a" fill-opacity=".44"/></pattern>
-    <linearGradient id="paper"><stop stop-color="#bdb193"/><stop offset=".38" stop-color="${land}"/><stop offset=".494" stop-color="#d6c9a9"/><stop offset=".501" stop-color="#f1e5bd"/><stop offset=".531" stop-color="${land}"/><stop offset="1" stop-color="#cabb95"/></linearGradient>
-  </defs>
-  <rect ${rect} fill="url(#paper)"/>
-  <path d="M${l} ${t}H${r}V-74H54V-79H32V-74H15V-78H-8V-73H-26V-80H-38V-74H${l}Z" fill="#7eaaa3" opacity=".73"/>
-  <path d="M0 -74V${b}M${l} 1H${r}M${l} 37H${r}M31 -74V-22" stroke="#f4ebce" stroke-linecap="butt" stroke-width="15" opacity=".66" fill="none"/>
-  <rect ${rect} fill="url(#grid)"/>
-  <g stroke="${ink}" stroke-width=".4" fill="url(#hatch)">${lots.map(footprint).join('')}</g>
-  <path d="M${l} 3.33H-7M10 3.33H${r}M${stairX} 4V23" fill="none" stroke="${ink}" stroke-width="1.37"/>
-  <path d="M${l} 3.33H-7M10 3.33H${r}M${stairX} 7V23" fill="none" stroke="${ink}" stroke-linecap="butt" stroke-dasharray=".54 1.37" stroke-width="3.82"/>
-  <g transform="translate(${shipOrigin[0]} ${shipOrigin[2]}) rotate(${toDegrees(heading)})">
-    <path d="M0 0Q-10 -4 -10 -23V-77Q-10 -88 0 -88Q10 -88 10 -77V-23Q10 -4 0 0Z" fill="#bdab85" stroke="${ink}" stroke-width=".65"/>
-    <rect x="-8" y="-76" width="16" height="15" fill="url(#hatch)" stroke="${ink}" stroke-width=".38"/>
-    <text class="strand" fill="${ink}" transform="translate(1.4 -34) rotate(-90)">M.V. HESPER</text>
-  </g>
-  <path d="${line}" stroke="${red}" stroke-width="1.1" stroke-dasharray="1.1 .52"/>
-  <g fill="${ink}">
-    <text class="port" x="48" y="-56">MORROW QUAY</text>
-    <text class="small" x="48" y="-50.6">HARBOUR OFFICE   /   SHEET 09</text>
-    <path d="M25 -53.9h46" stroke="${ink}" stroke-width=".28"/>
-    <text class="strand" x="-52" y="-3">GULL LINE</text>
-    <text class="strand" transform="translate(4.3 50) rotate(-90)">QUAY STREET</text>
-    <text class="small" x="-29" y="23.6" fill="${red}">STAIRS  →</text>
-    <text class="small" x="-33" y="-8.2" fill="${red}">PLANK</text>
-    <text x="38" y="-24.4">CLINIC</text>
-    <text x="18.9" y="24.3">DINER</text>
-    <text x="-37" y="44.4">ORPHEUM</text>
-    <text x="-60" y="70">20 M</text>
-    <path d="M-70 70v3h20v-3M-60 71v2" fill="none" stroke="${ink}" stroke-width=".59"/>
-    <g transform="translate(-68 -53)"><text y="-12">N</text><circle r="7.58" fill="none" stroke="${ink}" stroke-width=".42"/>
-      <path d="M0 -10L2.32 5 0 3 -2.32 5Z"/><path d="M0 9V2M-9 0H9" stroke="${ink}" stroke-width=".25"/></g>
-  </g>
-  ${world.signals.filter(s=>s[0]<3||s[0]===(id===4?4:3)).map(s=>symbol(s,bits,id===s[0])).join('')}
-  <g transform="translate(${x} ${z}) rotate(${toDegrees(yaw)})">
-    <circle r="5.1" fill="#16585a" opacity=".14"/>
-    <path d="M0 -5.9L3.55 3.59 0 2 -3.55 3.59Z" fill="#005561" stroke="#fff4d3" stroke-width=".78"/>
-  </g>
-  <rect x="${l+2.46}" y="${t+2.46}" width="${w-4.92}" height="${h-4.92}" fill="none" stroke="${ink}" stroke-width=".29"/>
+function markup(world,frame){
+  const [x,,z,yaw]=frame,bits=frame[12]
+  if(!sheets.has(world))sheets.set(world,surveySheet(world))
+  const selected=has(bits,3)?4:3
+  return `<svg id="sheet" tabindex="-1" viewBox="-178 -185 356 356" role="img" aria-label="Nautical chart of Morrow Quay. North is up. The blue arrow marks your position." text-anchor="middle">
+    ${sheets.get(world)}
+    <g fill="none" stroke-linejoin="round" stroke-linecap="round">
+      <path id="plotted" stroke="#fff4cf" stroke-width="4.5" vector-effect="non-scaling-stroke"/>
+      <path class="trail" stroke="${red}" stroke-width="2.46" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
+    </g>
+    <g id="stops">${world.signals.filter(a=>a[0]<=2||a[0]===selected||stops.includes(a[0])).sort((a,b)=>b[0]-a[0]).map(a=>mark(a,bits)).join('')}</g>
+    <g id="arrival" pointer-events="none"><g class="marker">
+      <circle stroke="${paper}" stroke-width="2.16" r="9.08" fill="none"/>
+      <circle stroke="${red}" stroke-width="1.32" r="9.08" fill="none"/>
+    </g></g>
+    <g transform="translate(${x} ${z}) rotate(${degrees(yaw)})" pointer-events="none"><g class="marker">
+      <circle r="8.9" fill="#065467" opacity=".15"/>
+      <path d="M0 -8.75L5.53 5.11 0 2.86 -5.53 5.11Z" fill="#005565" stroke="#fff7da" stroke-width="1.22"/>
+    </g></g>
   </svg>`
 }
 
+// Pointer locations go through the SVG transform, including the slight
+// rotation of the paper. Zoom about the fingers or the cursor, in metres.
+function controls(sheet,frame,select){
+  const centre=[0,-7]
+  let zoom=1
+  const fingers=new Map()
+  let gesture=null
+  const local=(x,y)=>new DOMPoint(x,y).matrixTransform(sheet.getScreenCTM().inverse())
+  function redraw(){
+    const half=size*.5/zoom,m=size*.5-half
+    centre[0]=clamp(centre[0],-m,m)
+    centre[1]=clamp(centre[1],-m-7,m-7)
+    sheet.setAttribute('viewBox',`${centre[0]-half} ${centre[1]-half} ${2*half} ${2*half}`)
+    sheet.style.setProperty('--scale',Math.min(1.52,Math.max(1,660/sheet.clientWidth))/zoom**.78)
+    sheet.classList.toggle('detail',zoom>1.62)
+    $('#zoomout').disabled=zoom<=1
+    $('#zoomin').disabled=zoom>=8
+  }
+  const pinned=(level,a,b)=>{
+    zoom=clamp(level,1,8)
+    redraw()
+    const q=local(...b)
+    centre[0]+=a.x-q.x
+    centre[1]+=a.y-q.y
+    redraw()
+  }
+  function focus(x,z,k){
+    zoom=clamp(k,1,8)
+    centre[0]=x
+    centre[1]=z
+    redraw()
+  }
+  function begin(){
+    const [a,b]=fingers.values()
+    if(!a){gesture=null;return}
+    const x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y
+    gesture={anchor:local(x,y),x,y,id:a.id,drag:!!b||gesture?.drag,
+      span:b?Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)):0,zoom}
+  }
+  sheet.onpointerdown=e=>{
+    if(e.button!==0)return
+    sheet.setPointerCapture(e.pointerId)
+    fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,id:e.target.closest('[data-place]')?.dataset.place})
+    begin()
+  }
+  sheet.onpointermove=e=>{
+    const finger=fingers.get(e.pointerId)
+    if(!finger)return
+    finger.x=e.clientX
+    finger.y=e.clientY
+    const [a,b]=fingers.values()
+    if(!b&&Math.hypot(a.x-gesture.x,a.y-gesture.y)<4&&!gesture.drag)return
+    gesture.drag=true
+    if(b){
+      const ratio=Math.hypot(a.x-b.x,a.y-b.y)/gesture.span
+      pinned(gesture.zoom*ratio,gesture.anchor,[(a.x+b.x)*.5,(a.y+b.y)*.5])
+    }else pinned(zoom,gesture.anchor,[a.x,a.y])
+  }
+  sheet.onpointerup=sheet.onpointercancel=sheet.onlostpointercapture=e=>{
+    if(!fingers.delete(e.pointerId))return
+    if(e.type==='pointerup'&&!gesture.drag&&gesture.id!=null)select(+gesture.id)
+    begin()
+  }
+  sheet.onwheel=e=>{
+    e.preventDefault()
+    const amount=Math.exp(-clamp(e.deltaY*(e.deltaMode?25:1),-140,140)*.00361)
+    pinned(zoom*amount,local(e.clientX,e.clientY),[e.clientX,e.clientY])
+  }
+  sheet.ondblclick=e=>{
+    if(e.target.closest('[data-place]'))return
+    const p=local(e.clientX,e.clientY)
+    focus(p.x,p.y,zoom>5?1:zoom*2)
+  }
+  $('#zoomin').onclick=()=>focus(...centre,zoom*1.66)
+  $('#zoomout').onclick=()=>focus(...centre,zoom/1.66)
+  $('#locate').onclick=()=>focus(frame[0],frame[2],Math.max(zoom,3.6))
+  $('#atlas').onclick=()=>focus(0,-7,1)
+  $('#journal').onkeydown=e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey)return
+    const n=32/zoom
+    switch(e.key){
+      case '+':case '=':$('#zoomin').click();break
+      case '-':$('#zoomout').click();break
+      case '0':$('#atlas').click();break
+      case 'Home':$('#locate').click();break
+      case 'ArrowLeft':centre[0]-=n;break
+      case 'ArrowRight':centre[0]+=n;break
+      case 'ArrowUp':centre[1]-=n;break
+      case 'ArrowDown':centre[1]+=n;break
+      default:return
+    }
+    e.preventDefault()
+    redraw()
+  }
+  redraw()
+  // Keep the route visible if a destination is chosen in the index with
+  // the chart zoomed in on a different part of town.
+  return p=>{
+    const half=size*.45/zoom
+    if(Math.abs(p[0]-centre[0])>half||Math.abs(p[2]-centre[1])>half)focus(0,-7,1)
+  }
+}
+
 export function logbook(world,frame,tracked,touch,follow,read){
-  const $=q=>document.querySelector(q),bits=frame[12]
-  const active=tracked>=0&&!has(bits,tracked)?tracked:current(bits)
-  $('#chart').innerHTML=chart(world,frame,tracked)
-  const targets=$('#targets'),papers=$('#papers')
+  const bits=frame[12],pilot=new Pilot(world),here=feet(frame)
+  const focus=active(bits,tracked)
+  const chart=$('#chart')
+  chart.innerHTML=markup(world,frame)
+  const sheet=$('#sheet')
+  const targets=$('#targets'),places=$('#places'),papers=$('#papers')
+  const plotted=$('#plotted'),line=$('.trail'),end=$('#arrival'),choose=$('#choose')
+  const buttons=new Map(),courses=new Map()
+  let selected=focus
+  const ready=id=>id!==3||heard(bits)===3
+  function plot(id){
+    selected=id
+    if(id<0){
+      plotted.removeAttribute('d')
+      line.removeAttribute('d')
+      end.style.display='none'
+      choose.disabled=true
+      choose.querySelector('span').textContent='Select a place on the chart'
+      choose.querySelector('b').textContent=''
+    }else{
+      const route=courses.get(id)||pilot.course(here,id)
+      courses.set(id,route)
+      const d='M'+route.map(([x,,z])=>x.toFixed(2)+' '+z.toFixed(2)).join('L')
+      plotted.setAttribute('d',d)
+      line.setAttribute('d',d)
+      const [,x,,z]=world.signals.find(s=>s[0]===id)
+      end.setAttribute('transform',`translate(${x} ${z})`)
+      end.style.display=''
+      choose.querySelector('span').textContent=(landmark[id]||nameOf(id))+'  ·  '+Math.ceil(length(route))+' m'
+      choose.querySelector('b').textContent=!ready(id)?'No signal':id===focus?'Resume →':'Track →'
+      choose.disabled=!ready(id)
+    }
+    for(const [k,items] of buttons)for(const button of items)button.classList.toggle('active',k===id)
+    for(const m of sheet.querySelectorAll('[data-place]'))m.classList.toggle('chosen',+m.dataset.place===id)
+  }
+  const reveal=controls(sheet,frame,plot)
+  choose.onclick=()=>follow(selected)
+  const row=(list,id,title,tag,open=false)=>{
+    const btn=document.createElement('button')
+    btn.type='button'
+    btn.disabled=!ready(id)
+    btn.dataset.goal=id
+    btn.innerHTML=`<span>${title}</span><b>${tag}</b>`
+    btn.onpointerenter=e=>{if(e.pointerType==='mouse'&&!open)plot(id)}
+    btn.onfocus=()=>{if(!open){plot(id);reveal(approach[id])}}
+    btn.onclick=()=>open?read(id):follow(id)
+    if(!open){
+      if(!buttons.has(id))buttons.set(id,[])
+      buttons.get(id).push(btn)
+    }
+    list.append(btn)
+  }
   targets.replaceChildren()
   for(const [id,title] of receivers.entries()){
     if(id===4&&!has(bits,3))continue
-    const btn=document.createElement('button')
-    const done=has(bits,id),ready=id<3||heard(bits)===3
-    btn.disabled=done||!ready
-    btn.classList.toggle('active',id===active)
-    const tag=done?'Received':!ready?'No signal':id===active?'Tracking':'Track'
-    btn.innerHTML=`<span>${id+1} &nbsp; ${title}</span><b>${tag}</b>`
-    btn.onclick=()=>follow(id)
-    targets.append(btn)
+    const status=has(bits,id)?id===4?'Sent':'Received':!ready(id)?'No signal':focus===id?'Tracking':'Track'
+    row(targets,id,`${id+1} &nbsp; ${title}`,status)
   }
-  papers.innerHTML=`<p class="fine place">Notes &nbsp; ${noteCount(bits)} / ${Object.keys(notes).length}</p>`
-  for(const [id,[title]] of Object.entries(notes)){
-    if(!has(bits,id))continue
-    const item=document.createElement('button')
-    item.textContent=title
-    item.onclick=()=>read(id)
-    papers.append(item)
+  places.replaceChildren()
+  for(const id of stops)row(places,id,landmark[id]||nameOf(id),focus===id?'Tracking':has(bits,id)?'Return':'Track')
+  papers.replaceChildren()
+  for(const [id,[title,place]] of Object.entries(notes)){
+    const found=has(bits,id)
+    row(papers,+id,found?title:place,found?'Read':'Find',found)
   }
-  $('#bindings').textContent=touch?'Drag to look. Push the stick all the way to run. Tap the antenna to take a bearing.':
-    'WASD walk   ·   Mouse look   ·   Shift run   ·   Space jump   ·   C crouch   ·   E use   ·   F flashlight   ·   R bearing   ·   M map   ·   Esc pause'
+  $('#notes-tab').textContent=`Notes ${noteCount(bits)}/${Object.keys(notes).length}`
+  const tabs=$('#sections').querySelectorAll('button')
+  const index=key=>{
+    for(const btn of tabs){
+      const visible=key===btn.dataset.tab
+      btn.setAttribute('aria-pressed',visible)
+      $('#'+btn.dataset.tab).hidden=!visible
+    }
+  }
+  for(const b of tabs)b.onclick=()=>index(b.dataset.tab)
+  index(focus<0||stops.includes(focus)?'places':focus<5?'targets':'papers')
+  plot(focus)
+  $('#bindings').textContent=touch?'Drag to pan. Pinch to zoom. Tap a point to plot a route. Use the antenna while walking to check your bearing.':
+    'Drag or use arrows to pan  ·  Scroll or +/− to zoom  ·  Home to find yourself  ·  R for a bearing  ·  M to close'
+  sheet.focus({preventScroll:true})
 }

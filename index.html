@@ -121,10 +121,22 @@
         <nav class="menu"><button data-back>Keep playing</button><button id="reset">Start new game</button></nav>
       </section>
       <section id="journal" hidden>
-        <div class="chart" id="chart" aria-label="Map of Morrow Quay"></div>
-        <div id="log"><p class="fine place">Morrow Quay</p><h2>Field map</h2>
-          <div id="targets"></div><div id="papers"></div><div id="bindings"></div>
-          <button class="back" data-back>Back</button>
+        <div class="folio">
+          <div class="chart" id="chart"></div>
+          <nav id="map-tools" aria-label="Chart controls">
+            <button id="zoomout" aria-label="Zoom out">−</button>
+            <button id="zoomin" aria-label="Zoom in">+</button>
+            <button id="locate" aria-label="Find my position" title="Find my position"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.2"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4m10 6h-4M12 22v-4M2 12h4"/></svg></button>
+            <button id="atlas" aria-label="Show entire chart" title="Show entire chart"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+          </nav>
+        </div>
+        <div id="log"><div id="field-heading"><div><p class="fine place">Morrow Quay</p><h2>Field map</h2></div><button class="back" data-back>Back</button></div>
+          <button id="choose"><span></span><b></b></button>
+          <nav id="sections" class="fine" aria-label="Field map index">
+            <button data-tab="targets">Signals</button><button data-tab="places">Places</button><button data-tab="papers" id="notes-tab">Notes</button>
+          </nav>
+          <div id="targets" class="entries"></div><div id="places" class="entries" hidden></div>
+          <div id="papers" class="entries" hidden></div><div id="bindings"></div>
         </div>
       </section>
       <section id="read" hidden>

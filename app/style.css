@@ -111,24 +111,47 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
 .squelch button{font:400 25px/1.1 Log;width:47px;height:47px;text-align:center;touch-action:none}
 .squelch button:first-child{margin-left:-12px}
 .squelch button:last-child{margin-right:-12px}
-#journal{margin:auto;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) min(32vw,428px);column-gap:5.6vw;width:min(89vw,1480px);padding:5vh 0;overflow:auto}
-.chart{height:min(84dvh,56vw);width:100%;position:relative;transform:rotate(-.7deg)}
-.chart svg{width:100%;height:100%;stroke:none;display:block;filter:drop-shadow(0 8px 17px #0007)}
-.chart text{font:400 2.65px Log,monospace;letter-spacing:.14px}
-.chart .port{font:900 7px Quay,sans-serif;letter-spacing:.12px}
-.chart .small{font-size:2.05px}
-.chart .mark{font:900 4.7px Quay,sans-serif;letter-spacing:0}
-.chart .strand{font:500 3.6px Quay,sans-serif;letter-spacing:.42px}
-#log{max-height:88dvh;overflow:auto;scrollbar-width:thin;padding:9px}
-#log h2{font-size:clamp(29px,5.6vh,62px)}
-#targets button,#papers button{display:flex;align-items:center;justify-content:space-between;gap:15px;width:100%;padding:10px 0;border-bottom:1px solid #c2c6b433}
-#targets button{font-size:clamp(18px,2.32vh,25px)}
-#targets button:disabled{cursor:default;color:#a3a797}
-#targets button.active{color:var(--gold)}
-#targets b{font:400 var(--fine)/1.4 Log;text-transform:uppercase;letter-spacing:.039em}
-#papers{margin-top:3.1vh}
-#papers button{font-size:18px}
+#journal{margin:auto;display:grid;align-items:center;grid-template-columns:minmax(0,1fr) min(32vw,434px);column-gap:4.5vw;width:min(90vw,1510px);padding:4vh 0;overflow:auto}
+.folio{position:relative;justify-self:center;width:min(100%,calc(88dvh - 50px));aspect-ratio:1;margin:0 auto 51px}
+.chart{position:absolute;inset:0;transform:rotate(-.51deg);background:#dfd1b4;box-shadow:0 9px 32px #0006}
+.chart:after{content:"";pointer-events:none;position:absolute;inset:0;background:url(/surface/grime.webp) center/74%;mix-blend-mode:multiply;opacity:.115;box-shadow:inset 0 0 55px #4025048f}
+.chart svg{display:block;width:100%;height:100%;stroke:none;cursor:grab;touch-action:none;outline:none}
+.chart svg:active{cursor:grabbing}
+.chart text{font:400 4.11px Log,monospace;letter-spacing:.17px}
+.chart .port{font:900 12.85px Quay,sans-serif;letter-spacing:.38px}
+.chart .coast,.chart .district{font:500 5.56px Quay,sans-serif;letter-spacing:.76px}
+.chart .district{letter-spacing:1.84px;fill:#2c595c}
+.chart .depths text,.chart .minor text{font-size:3.36px}
+.chart .detail .minor text{font-size:2.67px}
+.chart .minor{opacity:.85}
+.chart svg:not(.detail) .room-plan{display:none}
+.chart .number{font:900 8.8px Quay,sans-serif;letter-spacing:0}
+.chart .marker{transform:scale(var(--scale))}
+.chart [data-place]{cursor:pointer}
+.chart .halo{opacity:0}
+.chart [data-place]:hover .halo{opacity:.91}
+.chart .chosen .halo+*{fill:#a2381e}
+#map-tools{position:absolute;right:0;top:calc(100% + 8px);display:flex;background:#152724ed;box-shadow:0 1px 6px #140f0138}
+#map-tools button{width:42px;height:42px;display:grid;place-items:center;font:400 23px/1 Log}
+#map-tools button svg{width:21px;height:21px}
+#map-tools button:disabled{opacity:.42;cursor:default}
+#map-tools button:hover:enabled{background:#070c0eb8}
+#field-heading{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#field-heading button{margin:0;padding:13px 0 13px 12px}
+#log{max-height:89dvh;overflow:auto;scrollbar-width:thin;padding:10px}
+#log h2{font-size:clamp(31px,5.9vh,67px);margin-bottom:.4em}
+#choose,.entries button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:11px 0;border-bottom:1px solid #c2c6b433}
+#choose{font-size:clamp(18px,2.68vh,26px);color:var(--gold);border-color:#dbc39e80}
+#choose:hover:enabled{color:#fff1cd}
+#sections{margin:2.6vh 0 1.14vh;gap:clamp(14px,2.3vw,42px)}
+#sections button{padding:9px 0;font-size:clamp(10px,.86vw,13px);text-transform:uppercase;letter-spacing:.118em}
+#sections button[aria-pressed="true"]{color:var(--gold);box-shadow:inset 0 -2px currentColor}
+.entries button{font-size:clamp(18px,2.32vh,25px)}
+.entries button:disabled,#choose:disabled{cursor:default;color:#bbbfb2}
+.entries button.active{color:var(--gold)}
+.entries b,#choose b{font:400 var(--fine)/1.4 Log;text-transform:uppercase;letter-spacing:.039em;flex:none}
 #bindings{font-size:clamp(12px,1vw,15px);line-height:1.72;color:var(--dim);margin:3vh 0 0}
+
 #controls{position:absolute;inset:0;pointer-events:none;touch-action:none}
 #pad,.toprow,.rightpad{position:absolute}
 #pad{width:126px;aspect-ratio:1;pointer-events:auto;left:max(7vw,env(safe-area-inset-left));bottom:max(8.1vh,env(safe-area-inset-bottom));border:1px solid #faf8df6b;border-radius:50%;background:#0001}
@@ -150,7 +173,9 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
 @media(max-width:760px){
   #journal{display:block;width:95%;padding:5vh 4%}
   #log{max-height:none;overflow:visible;padding-top:4vh}
-  .chart{height:min(96vw,63vh)}
+  .folio{width:min(100%,55dvh);margin:0 auto 46px}
+  #map-tools button{width:37px;height:37px}
+  #log h2{font-size:33px;margin-bottom:.15em}
   #captions{font-size:18px}
   .overlay{background:#0b110fe6}
   .menu button{min-height:1.65em}
@@ -202,7 +227,10 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
   #freq{font-size:30px}
   #captions,.touch #captions{font-size:15px;bottom:6vh}
   #journal{width:91%;display:grid;padding:5vh 0;grid-template-columns:minmax(0,1fr) 37vw;column-gap:3vw}
-  .chart{height:88dvh}
+  .folio{width:min(100%,83dvh)}
+  .folio{margin:0 44px 0 0;max-width:calc(100% - 44px)}
+  #map-tools{top:0;right:-41px;flex-direction:column}
+  #map-tools button{width:34px;height:34px}
   #log{max-height:90dvh;overflow:auto}
   #read{width:min(76vw,607px)}
   #read article{padding:4.5% 6%}
