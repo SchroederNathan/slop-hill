@@ -19,6 +19,13 @@ void main(){
     st=uv;
     lightUV=chart;
     paint=ink;
+    #ifndef SALVAGE
+      if(ink.a==51.){
+        float anchoring=sin(uv.x*3.14159265)*sin(uv.y*3.14159265);
+        float t=dot(worldPos,vec3(1.41,.62,1.18))-time*1.77;
+        worldPos+=geom*anchoring*(.034*sin(t)+.012*sin(2.13*t+uv.y*13.));
+      }
+    #endif
     #ifdef SALVAGE
       if(ink.a>=33.&&ink.a<40.){
         vec3 p=worldPos;

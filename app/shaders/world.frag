@@ -123,7 +123,7 @@ void main(){
     float layer=floor(paint.a+.5);
     float finish=layer;
     #ifndef SALVAGE
-      if(finish>=32.)layer=finish==43.||finish==50.?19.:6.;
+      if(finish>=32.)layer=finish==43.||finish==50.||finish==51.?19.:6.;
     #else
       finish=-1.;
     #endif
@@ -218,6 +218,16 @@ void main(){
     vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
     float porous=0.;
     #ifndef SALVAGE
+    if(finish==51.){
+        float edge=max(abs(st.x-.5),abs(st.y-.5));
+        float seam=smoothstep(.479,.487,edge)+.336*smoothstep(.488,.499,abs(fract(st.x*4.0)-.5));
+        float rib=sin(st.x*1131.)*sin(st.y*968.)*(1.-smoothstep(.78,2.6,distanceToEye));
+        float stain=smoothstep(.32,.61,dry*.34+wear.r*.42+wear.b*.24);
+        base=pow(tint,vec3(2.2))*(.068+.711*d.g)*(.67+.34*stain-.21*seam+.042*rib);
+        rough=.668+.12*stain-.136*dry;
+        metallic=0.;
+        slopes*=.35;
+    }
     if(finish==11.||finish==16.||finish==50.){
         // Shattered pavement, worn paint and leaf mould share the same
         // fracture field, so cracks keep going through a road marking.

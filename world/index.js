@@ -1,4 +1,5 @@
 import {lettering,wayfinding} from './lettering.js'
+import {camp} from './camp.js'
 import {damage} from './damage.js'
 import {diner} from './diner.js'
 import {receivers} from './receivers.js'
@@ -25,6 +26,7 @@ export function build(bake=false){
   beacons(w)
   wrecks(w)
   damage(w)
+  camp(w)
   lettering(w)
   return w.finish()
 }
