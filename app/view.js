@@ -1,3 +1,4 @@
+import {coastline} from './headlands.js'
 import {ocean} from './sea.js'
 import {lightPoint,tide,passage} from '../world/channel.js'
 import {launch} from '../world/launch.js'
@@ -75,7 +76,7 @@ export class View {
     const fp=r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
     this.fp=fp===T.HalfFloatType
     this.scene=new T.Scene()
-    this.camera=new T.PerspectiveCamera(61,1,.046,650)
+    this.camera=new T.PerspectiveCamera(61,1,.05,994)
     this.reflected=this.camera.clone()
     this.torchCamera=new T.PerspectiveCamera(53,1,.078,33)
     this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,.2,775)
@@ -124,6 +125,7 @@ export class View {
       pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,
     })
     const u=this.u
+    coastline(this,assets.range)
     this.launchHull=makeGeometry(launch().groups.values().next().value)
     projector(this,world.cinema,this.launchHull,makeGeometry)
     fixtures(this,world)

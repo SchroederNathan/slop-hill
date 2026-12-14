@@ -48,15 +48,16 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
 
 export async function materials(mobile,progress){
   let done=0
-  function advance(){progress(++done/(2*layers.length+5))}
-  const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters]=await Promise.all([
+  function advance(){progress(++done/(2*layers.length+7))}
+  const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range]=await Promise.all([
     stack(mobile?512:1024,'',advance),stack(mobile?256:512,'-n',advance),
-    ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp'].map(async(path,i)=>{
-      const t=await picture('/'+path,i<2||i===4)
+    ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp'].map(async(path,i)=>{
+      const t=await picture('/'+path,i<2||i>=4)
       if(i===4)t.anisotropy=4
       advance()
       return t
     }),
+    fetch('/surface/range.bin').then(r=>r.arrayBuffer()),
   ])
-  return {diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters}
+  return {diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range}
 }

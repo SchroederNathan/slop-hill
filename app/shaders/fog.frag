@@ -103,7 +103,7 @@ void main(){
     col+=sunTint*(.0043*light*stepLength*phase)*mist;
     col+=flashColour*.017*torch*stepLength;
     float optical=mist*(.0028*range+.0051*max(0.,distanceToEye-31.))*(.67+.33*height);
-    if(depth>=.99999)optical=min(optical,.23);
+    if(depth>=.9999998)optical=min(optical,.23);
     float a=exp(-optical);
     col+=mix(vec3(.063,.081,.089),vec3(.24,.211,.168),pow(sun,3.))*(1.-a);
     gl_FragColor=vec4(col,a);
