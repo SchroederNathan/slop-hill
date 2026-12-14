@@ -21,7 +21,6 @@ uniform vec4 practical[6];
 uniform vec3 practicalColour[6];
 uniform float received;
 uniform vec3 radarOrigin;
-uniform vec3 boatPosition;
 uniform vec3 lightPoint;
 uniform vec3 bPosition[9];
 uniform vec3 bNormal[9];

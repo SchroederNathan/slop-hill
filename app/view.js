@@ -81,6 +81,11 @@ export class View {
     this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,.2,775)
     this.shadowCamera.layers.set(1)
     this.torchCamera.layers.set(1)
+    this.torchCamera.layers.enable(2)
+    this.boatCamera=new T.OrthographicCamera(-11.4,11.4,11.4,-11.4,.2,59)
+    this.boatCamera.layers.set(2)
+    this.boatShadow=shadow(mobile?384:768)
+    r.initRenderTarget(this.boatShadow)
     this.depthMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
     const nearSize=mobile?2048:4096,farSize=mobile?1536:3072
     this.nearSun=shadow(nearSize)
@@ -104,6 +109,7 @@ export class View {
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
+      boatVP:matrix(),boatShade:this.boatShadow.depthTexture,boatCast:0,
       radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),pull:0,
       gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
@@ -244,6 +250,18 @@ export class View {
     const age=2.434-frame[125]
     u.pull.value=frame[125]>0?Math.min(1,age*8)*Math.min(1,frame[125]*2.76):0
     this.updateSea(p,dir,time)
+    const floating=u.boatPosition.value
+    u.boatCast.value=p.distanceToSquared(floating)<170*170?1:0
+    if(u.boatCast.value){
+      const c=this.boatCamera
+      c.position.copy(floating).addScaledVector(u.sunDir.value,29)
+      c.lookAt(floating)
+      matrixOf(c,u.boatVP.value)
+      this.scene.overrideMaterial=this.depthMaterial
+      r.setRenderTarget(this.boatShadow)
+      r.render(this.scene,c)
+      this.scene.overrideMaterial=null
+    }
     this.updateReel(p,frame,time)
     this.updateFixtures(p,frame,time)
     u.eye.value.copy(p)

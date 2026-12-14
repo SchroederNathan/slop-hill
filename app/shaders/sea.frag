@@ -1,7 +1,6 @@
 uniform sampler2D slopes;
 uniform sampler2D waterImage;
 uniform mat4 mirrorVP;
-uniform vec3 boatPosition;
 uniform vec3 headingSpeed;
 uniform float waterOn;
 uniform float tide;
@@ -61,16 +60,22 @@ void main(){
       vec4 chop=texture(slopes,vec2(-q.y,q.x)*2.617/PATCH+drift*.296);
       vec4 fleck=texture(slopes,(q+vec2(.364,-.361)*time)*9.612/PATCH);
       float distanceFade=1.-smoothstep(14.,175.,depth);
-      peak=1.-smoothstep(.447,.86,wide.b);
-      normalOffset=(wide.rg+.631*vec2(chop.g,-chop.r)+.397*fleck.rg)
-                    *breaker*(.641+.973*distanceFade);
+      peak=1.-smoothstep(.691,.909,wide.b);
+      normalOffset=(wide.rg+.917*vec2(chop.g,-chop.r)+.704*fleck.rg)
+                    *breaker*(1.27+1.952*distanceFade);
     #else
-      normalOffset=(lumps.rb+small.rg-.99)*.221;
+      normalOffset=(lumps.rb+small.rg-.99)*.37;
     #endif
     float calm=1.-smoothstep(72.,312.,depth);
-    normalOffset+=(small.rg+micro.bg-1.)*.044*calm;
+    normalOffset+=(small.rg+micro.bg-1.)*.147*calm;
     normalOffset+=(small.br-.5)*(.361*kettle+.572*churn+.132*bank);
     normalOffset.x+=sign(across)*kettle*.09;
+    // Add the small opposing ripples between the dominant swells.
+    float row=dot(q,vec2(.411,.934));
+    float wind=dot(q,vec2(-.561,.738));
+    float close=1.-smoothstep(13.,46.,depth);
+    normalOffset+=close*vec2(.341,.967)*sin(21.73*row+lumps.b*5.1-10.46*time)*.041;
+    normalOffset+=close*vec2(-.573,.807)*sin(47.61*wind+small.b*3.07-18.37*time)*.024;
     vec3 n=normalize(waveNormal-vec3(normalOffset.x,0.,normalOffset.y));
     vec3 ray=reflect(-v,n);
     vec3 light=skyLight(vec3(ray.x,max(.026,ray.y),ray.z));
@@ -88,26 +93,29 @@ void main(){
     }
     float scatter=clamp(dot(v,-sunDir)*.5+.5,0.,1.);
     float shoal=smoothstep(-.211,.317,p.y-tide);
-    vec3 deep=vec3(.0093,.0277,.0333);
-    vec3 shallow=vec3(.027,.084,.087);
+    vec3 deep=vec3(.0025,.0063,.0071);
+    vec3 shallow=vec3(.011,.029,.024);
     vec3 water=mix(deep,shallow,.163+.381*shoal+.18*bank+.166*lumps.r);
     water*=.519+shadow*(.486+.324*scatter);
-    water+=vec3(.056,.099,.091)*shadow*max(0.,dot(n,sunDir))*pow(scatter,4.)*(.49+shoal);
+    water+=vec3(.036,.061,.049)*shadow*max(0.,dot(n,sunDir))*pow(scatter,4.)*(.49+shoal);
     float vessel=(1.-smoothstep(-.1,2.,box(vec2(across,along+.453),vec2(1.56,4.718))));
     water*=.98-.377*bank-.32*vessel;
     float f=fresnel(n,v);
-    vec3 c=mix(water,reflected,(.081+.912*f)*(.973-.328*bank));
+    vec3 c=mix(water,reflected*vec3(.83,.814,.747),(.019+.968*f)*(.916-.268*bank));
+    c*=.77+.233*shadow;
     vec3 h=normalize(v+sunDir);
     float glint=max(dot(n,h),0.);
     c+=sunTint*shadow*(.099*pow(glint,136.)+1.63*pow(glint,1381.)+3.37*pow(glint,5476.));
     float runup=.057+.591*(.5+.5*sin(coast*5.5+time*1.98+lumps.r*8.31));
-    float wash=bank*(.596+runup*.332+.31*shoal);
+    float wash=bank*(.913+runup*.56+.28*shoal);
     float waterLine=1.-smoothstep(.048,.462,coast);
-    float foam=smoothstep(.867,1.136,turbulence+.43*wash+.327*waterLine+.313*peak+.569*kettle+.593*churn);
+    float ripple=.083*sin(6.68*crest+2.8*along-7.6*time+small.g*5.7);
+    float foam=smoothstep(.824,1.171,turbulence+.39*wash+.246*waterLine+.379*peak+(.42+ripple)*kettle+.411*churn);
+    foam+=.106*bank*small.r;
     float lace=smoothstep(.36,.51,micro.g)*(.493+.495*small.g);
     vec3 white=vec3(.131,.172,.165)+sunTint*shadow*.493;
     c=mix(c,white,foam*(.391+.609*lace)*(.39+.61*calm));
-    float haze=smoothstep(128.,650.,depth);
-    c=mix(c,skyLight(normalize(vec3(-v.x,.001,-v.z)))*.724,haze);
+    float haze=smoothstep(167.,715.,depth);
+    c=mix(c,skyLight(normalize(vec3(-v.x,.001,-v.z)))*.534,haze);
     gl_FragColor=vec4(c,1.);
 }

@@ -36,7 +36,10 @@ export function ocean(view){
   sea.frustumCulled=false
   sea.renderOrder=91
   const boat=new T.Mesh(view.launchHull,view.solids)
-  view.add(boat,0,true)
+  // The ferry moves every frame. Keep its wake and its occluder out
+  // of the cached city shadow maps.
+  boat.layers.enable(2)
+  view.add(boat,0,false)
   view.add(sea,0,false)
   view.waterSurface=sea
   view.updateSea=(p,dir,t)=>{

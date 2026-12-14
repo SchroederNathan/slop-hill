@@ -5,6 +5,10 @@ uniform sampler2D sky;
 uniform sampler2D grainMap;
 uniform sampler2DShadow nearSun;
 uniform sampler2DShadow farSun;
+uniform vec3 boatPosition;
+uniform sampler2DShadow boatShade;
+uniform mat4 boatVP;
+uniform float boatCast;
 uniform mat4 sunNearVP;
 uniform mat4 sunFarVP;
 uniform vec2 sunPixel;
@@ -47,11 +51,17 @@ vec3 projectTo(mat4 vp,vec3 p){
 float border(vec3 p){
     return max3(abs(p-.5))*2.;
 }
+float movingShadow(vec3 p){
+    vec3 off=p-boatPosition;
+    if(boatCast<.5||dot(off,off)>20.*20.)return 1.;
+    vec3 q=projectTo(boatVP,p+sunDir*.024);
+    return border(q)<.996?texture(boatShade,q):1.;
+}
 float sunTap(vec3 p) {
     vec3 a=projectTo(sunNearVP,p);
-    if(border(a)<.998)return texture(nearSun,a);
+    if(border(a)<.998)return min(movingShadow(p),texture(nearSun,a));
     vec3 b=projectTo(sunFarVP,p);
-    return border(b)<.998?texture(farSun,b):1.;
+    return min(movingShadow(p),border(b)<.998?texture(farSun,b):1.);
 }
 float directShadow(vec3 p,vec3 ng) {
     float ndl=abs(dot(ng,sunDir));
@@ -69,7 +79,7 @@ float directShadow(vec3 p,vec3 ng) {
         float farValue=border(b)<.998?texture(farSun,b):1.;
         result=mix(result,farValue,edge);
     }
-    return result;
+    return min(result,movingShadow(p+ng*.017));
 }
 float torchShadow(vec3 p){
     vec3 a=projectTo(flashVP,p);

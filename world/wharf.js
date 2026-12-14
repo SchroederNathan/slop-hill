@@ -188,6 +188,6 @@ export function wharf(w){
   seaWall(w,eastCut,eastPath-3.91,wallZ,r)
   causeway(w,westPath,wallZ-3.918,quay)
   causeway(w,eastPath,eastStop,quay)
-  const ends=[[-3.591,-108.86],[14.251,-98.456],[-46.711,-106.645],[-80.245,-138.219],[32.184,-179.137]]
+  const ends=[[5.725,-111.71],[14.251,-98.456],[-46.711,-106.645],[-80.245,-138.219],[32.184,-179.137]]
   for(const [x,z] of ends)w.prop('ocean_buoy',[x,tide-1.117,z],r(-PI,PI),1.314,r(-.305,.271))
 }
