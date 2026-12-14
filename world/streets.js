@@ -204,14 +204,14 @@ export function streets(w){
     if(width<6)continue
     records[name]=facade(w,s*12.04,z,-s*PI/2,width,h,k,name,open)
   }
-  records.bakery=facade(w,34.34,11.18,PI,17.54,4,2,'bakery',true)
+  records.bakery=facade(w,34.53,11.18,PI,17.18,4,2,'bakery',true)
   records.quay=facade(w,53.627,11.18,PI,20.89,5,4,'quay',false)
   records.foundry=facade(w,-43.65,13.45,PI,23.11,3,1,'foundry',true)
   records.hospital=facade(w,37.78,-9.08,0,20.429,6,0,'hospital',true)
   records.bank=facade(w,57.17,-9.08,0,18.,3,1,'bank',false)
   records.cinema=facade(w,-37.39,47.14,PI,24.128,4,3,'cinema',true)
   records.club=facade(w,35.475,47.25,PI,16.836,4,2,'club',false)
-  records.store=facade(w,49.1,61.36,0,24.54,6,5,'store',false)
-  records.harbor=facade(w,-32.448,61.36,0,18.26,4,4,'harbor',false)
+  records.store=facade(w,49.1,64.41,PI,24.54,6,5,'store',false)
+  records.harbor=facade(w,-39.717,65.52,PI,18.26,4,4,'harbor',false)
   return records
 }
