@@ -174,7 +174,7 @@ void main(){
     float layer=floor(paint.a+.5);
     float finish=layer;
     #ifndef SALVAGE
-      if(finish>=32.)layer=finish==43.||finish==50.||finish==51.?19.:6.;
+      if(finish>=32.)layer=finish==43.||finish==50.||finish==51.||finish==53.?19.:6.;
     #else
       finish=-1.;
     #endif
@@ -245,6 +245,19 @@ void main(){
         base=mix(base,vec3(.086,.079,.062),grout);
         rough=.326+.104*dry+.42*grout;metallic=.02;
     }
+    if(finish==63.){
+        vec2 tile=p.xz/.38;
+        vec2 edge=abs(fract(tile)-.5);
+        float grout=smoothstep(.48,.498,max(edge.x,edge.y));
+        float code=hash(floor(tile)+31.);
+        float stripe=step(.51,mod(floor(tile.x),12.))*step(.51,mod(floor(tile.y),12.));
+        vec3 vinyl=mix(vec3(.039,.124,.115),vec3(.43,.483,.424),stripe);
+        vec3 dirt=texture(diffuseMaps,vec3(p.xz*.419,19.)).rgb;
+        base=(.731+.314*code)*vinyl*pow(dirt,vec3(1.83));
+        base=mix(base,vec3(.045,.051,.032),max(grout,1.-step(.044,code)));
+        rough=.367+.144*dry+.241*grout;
+        metallic=.04;
+    }
     if(finish==47.){
         vec2 paintUV=vec2(p.x+p.z*.772,p.y-p.z*.36)*.873;
         vec3 oxide=texture(diffuseMaps,vec3(paintUV,5.)).rgb;
@@ -278,6 +291,14 @@ void main(){
         rough=.668+.12*stain-.136*dry;
         metallic=0.;
         slopes*=.35;
+    }
+    if(finish==53.){
+        float yarn=.47+.36*sin(st.x*891.)+.17*sin(st.y*1497.);
+        float weave=mix(yarn,.51,smoothstep(.52,1.9,distanceToEye));
+        base=pow(tint,vec3(2.2))*(.214+d.g*.556+.097*weave)*(.81+.32*wear.g);
+        rough=.849;
+        metallic=0.;
+        slopes*=.41;
     }
     if(finish==11.||finish==16.||finish==50.){
         // Shattered pavement, worn paint and leaf mould share the same
@@ -398,6 +419,7 @@ void main(){
         vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
         c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
     }
+    if(finish==62.)c+=vec3(1.376,1.658,1.603);
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
     if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){

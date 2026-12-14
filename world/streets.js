@@ -140,7 +140,7 @@ function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
   }else{
     w.box([0,2.21,-depth+.13],[width,4.42,.26],M.ruin,true,0,5)
     for(const side of [-1,1])w.box([side*(width/2-.18),2.21,-depth/2],[.359,4.42,depth],flaked(k),true,0,4)
-    w.box([0,.076,-depth/2],[width,.152,depth],shop==='diner'?{...M.stone,layer:52}:k%2?M.wood:M.stone,true,0,6)
+    w.box([0,.076,-depth/2],[width,.152,depth],shop==='diner'?{...M.stone,layer:52}:shop==='hospital'?{...M.stone,layer:63}:k%2?M.wood:M.stone,true,0,6)
     w.rect([-width/2,4.345,-depth],[width,0,0],[0,0,depth],M.cement,3)
     for(let i=0;i<3;i++){
       const p=[i*3.39-3.464,3.012,-depth/2]
