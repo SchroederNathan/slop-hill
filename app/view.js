@@ -49,12 +49,12 @@ function material(u,params={}){
 }
 export function makeGeometry(g){
   const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.Float32BufferAttribute(g.p,3))
-  geo.setAttribute('normal',new T.Float32BufferAttribute(g.n,3))
-  geo.setAttribute('uv',new T.Float32BufferAttribute(g.uv,2))
-  geo.setAttribute('chart',new T.Float32BufferAttribute(g.lm,2))
-  geo.setAttribute('ink',new T.Uint8BufferAttribute(g.ink,4))
-  geo.setIndex(g.idx)
+  geo.setAttribute('position',new T.BufferAttribute(g.p,3))
+  geo.setAttribute('normal',new T.BufferAttribute(g.n,3,true))
+  geo.setAttribute('uv',new T.BufferAttribute(g.uv,2))
+  geo.setAttribute('chart',new T.BufferAttribute(g.lm,2,true))
+  geo.setAttribute('ink',new T.BufferAttribute(g.ink,4))
+  geo.setIndex(new T.BufferAttribute(g.idx,1))
   geo.computeBoundingBox()
   geo.computeBoundingSphere()
   return geo

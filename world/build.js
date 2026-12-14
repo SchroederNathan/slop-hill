@@ -46,12 +46,42 @@ function layout(charts){
     if(y+c.h+4>ATLAS) throw new Error('Lightmap full at '+c.id)
     c.x=x+2;c.y=y+2
     const u=c.x/ATLAS,v=c.y/ATLAS,du=c.w/ATLAS,dv=c.h/ATLAS
-    c.batch.lm.splice(c.index,8,u,v,u+du,v,u+du,v+dv,u,v+dv)
+    const corners=[u,v,u+du,v,u+du,v+dv,u,v+dv]
+    c.batch.lm.set(corners.map(t=>Math.round(t*65535)),c.index)
     x+=c.w+4;r=Math.max(r,c.h+4);area+=c.w*c.h
   }
   return area
 }
-function batch(){return {p:[],n:[],uv:[],ink:[],lm:[],idx:[]}}
+// Assemble straight into GPU-ready typed arrays. A normal takes three
+// signed bytes and a light chart takes two normalized unsigned shorts.
+// This avoids retaining both double-precision JS arrays and the upload data.
+function batch(){
+  return {vertices:0,elements:0,capacity:0}
+}
+function reserve(g,n){
+  if(g.capacity>=n)return
+  const size=Math.max(48,g.capacity*2)
+  function grow(buffer,Type,components){
+    const a=new Type(size*components)
+    if(buffer)a.set(buffer)
+    return a
+  }
+  g.p=grow(g.p,Float32Array,3)
+  g.n=grow(g.n,Int8Array,3)
+  g.uv=grow(g.uv,Float32Array,2)
+  g.ink=grow(g.ink,Uint8Array,4)
+  g.lm=grow(g.lm,Uint16Array,2)
+  g.idx=grow(g.idx,Uint32Array,2)
+  g.capacity=size
+}
+function trim(g){
+  const n=g.vertices
+  g.p=g.p.subarray(0,n*3);g.n=g.n.subarray(0,n*3)
+  g.ink=g.ink.subarray(0,n*4);g.uv=g.uv.subarray(0,n*2)
+  g.lm=g.lm.subarray(0,n*2)
+  g.idx=g.idx.subarray(0,g.elements)
+  if(n<65535)g.idx=new Uint16Array(g.idx)
+}
 const ident=[X,Y,Z]
 
 export class District {
@@ -105,26 +135,32 @@ export class District {
       }
       if(!density)return
     }
-    const g=this.group(a,m.pass),i=g.p.length/3
+    const g=this.group(a,m.pass),i=g.vertices
+    reserve(g,i+4)
     const points=d?[a,b,c,d]:[a,b,c]
     const s=unit(u),t=cross(n,s)
     // World-space projection on the face axes keeps mortar courses continuous.
     const scaleUV=1/m.span
     if(density&&d){
-      this.charts.push({batch:g,index:g.lm.length,a,u,v,n,
+      this.charts.push({batch:g,index:i*2,a,u,v,n,
         w:Math.max(2,Math.ceil(len(u)*density)),h:Math.max(2,Math.ceil(len(v)*density)),id:this.charts.length})
     }
     for(let j=0;j<points.length;j++){
-      const p=points[j]
-      g.p.push(...p)
-      g.n.push(...(ns?ns[j]:n))
-      g.ink.push(...m.t,m.layer)
-      if(uv)g.uv.push(...uv[j])
-      else g.uv.push(dot(p,s)*scaleUV,dot(p,t)*scaleUV)
-      g.lm.push(0,0)
+      const p=points[j],normal=ns?ns[j]:n,k=i+j
+      for(let axis=0;axis<3;axis++){
+        g.p[k*3+axis]=p[axis]
+        g.n[k*3+axis]=Math.round(normal[axis]*127)
+        g.ink[k*4+axis]=m.t[axis]
+      }
+      g.ink[k*4+3]=m.layer
+      g.uv[k*2]=uv?uv[j][0]:dot(p,s)*scaleUV
+      g.uv[k*2+1]=uv?uv[j][1]:dot(p,t)*scaleUV
     }
-    g.idx.push(i,i+1,i+2)
-    if(d)g.idx.push(i,i+2,i+3)
+    g.vertices+=points.length
+    g.idx[g.elements++]=i;g.idx[g.elements++]=i+1;g.idx[g.elements++]=i+2
+    if(d){
+      g.idx[g.elements++]=i;g.idx[g.elements++]=i+2;g.idx[g.elements++]=i+3
+    }
   }
 
   rect(o,u,v,m,density=0,uv){
@@ -203,6 +239,7 @@ export class District {
   signal(number,p,requires=0,channel=0){this.signals.push([number,...p,requires,channel])}
   finish(){
     this.texels=layout(this.charts)
+    for(const g of this.groups.values())trim(g)
     return this
   }
 }

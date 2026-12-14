@@ -41,6 +41,9 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   tex.magFilter=T.LinearFilter
   tex.minFilter=T.LinearMipmapLinearFilter
+  // Static arrays are immutable. Resizes reuse the same GPU textures.
+  // On context loss the game checkpoints before reloading all resources.
+  tex.onUpdate=t=>{t.image.data=null;t.onUpdate=null}
   tex.anisotropy=4
   tex.needsUpdate=true
   return tex

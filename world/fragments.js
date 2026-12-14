@@ -42,7 +42,7 @@ export function fragment(k){
     w.face(base[j],base[i],lip[i],lip[j],side)
     w.face([0,-.39,0],base[i],base[j],null,side)
   }
-  return [...w.groups.values()][0]
+  return [...w.finish().groups.values()][0]
 }
 export function chip(w,k,p,scale,yaw,roll=0,tilt=0){
   if(!w.baking)w.pieces.push({id:k,p,s:scale,yaw,roll,tilt})

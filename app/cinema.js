@@ -90,7 +90,7 @@ function miniature(view,hull,geometry){
   const local={...view.u,reelFrame:{value:0},boatAt:{value:new T.Vector3()}}
   const painted=new T.ShaderMaterial({vertexShader:miniatureV,fragmentShader:common+miniatureF,
     uniforms:local,side:T.DoubleSide})
-  for(const g of land.groups.values())scene.add(new T.Mesh(geometry(g),painted))
+  for(const g of land.finish().groups.values())scene.add(new T.Mesh(geometry(g),painted))
   const sea=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({
     vertexShader:landscapeV,fragmentShader:common+panorama,side:T.BackSide,uniforms:local,
   }))
