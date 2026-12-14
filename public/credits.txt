@@ -1,0 +1,128 @@
+LOW WATER
+Morrow Quay / Harbour Office
+
+An original interactive radio drama. All place names, characters, stations
+and transmissions are fictional.
+
+Voices
+  Anthea            af_sarah
+  Clinic roof       am_michael
+  Tram operator     bm_george
+
+Original dialogue synthesized offline with Kokoro-82M and kokoro-onnx.
+https://huggingface.co/hexgrad/Kokoro-82M
+https://github.com/thewh1teagle/kokoro-onnx
+
+Harbour sound
+  Original fog signals, receiver electronics and synthesizer score.
+  Additional field recordings and effects adapted from CC0 contributors
+  on OpenGameArt. Tremendous thanks to the original recordists.
+
+  Some Weirdo
+  https://opengameart.org/content/windy-ambient-noise
+  WuxiaScrub
+  https://opengameart.org/content/rain-long-thunder
+  Ogrebane
+  https://opengameart.org/content/rain-gutter-loop
+  AntumDeluge
+  https://opengameart.org/content/tree-creaking
+  Rango Mango
+  https://opengameart.org/content/solo-seagull-sound-effects
+  qubodup
+  https://opengameart.org/content/water-waves
+  PagDev
+  https://opengameart.org/content/fireplace-sound-loop
+  Thimras
+  https://opengameart.org/content/metal-footsteps-on-concrete
+  bart
+  https://opengameart.org/content/metal-clang-sounds
+  Kresiek The Furry
+  https://opengameart.org/content/radio-noise-1
+  sinny
+  https://opengameart.org/content/small-metal-clasp-open-close-switching
+  qubodup
+  https://opengameart.org/content/fantozzis-footsteps-grasssand-stone
+  Peludo
+  https://opengameart.org/content/water-splash-and-sand-footsteps
+
+  Additional original sound credits include Fantozzi and transitking.
+
+Surface photography, object scans and skies
+  Poly Haven and its contributors. Original assets released under CC0.
+  https://polyhaven.com/license
+
+  https://polyhaven.com/a/farm_field_puresky
+  https://polyhaven.com/a/damaged_plaster
+  https://polyhaven.com/a/worn_mossy_plasterwall
+  https://polyhaven.com/a/dirty_concrete
+  https://polyhaven.com/a/factory_brick
+  https://polyhaven.com/a/worn_tile_floor
+  https://polyhaven.com/a/rusty_metal_04
+  https://polyhaven.com/a/rusty_metal_sheet
+  https://polyhaven.com/a/worn_planks
+  https://polyhaven.com/a/forest_leaves_03
+  https://polyhaven.com/a/rubble
+  https://polyhaven.com/a/concrete_floor_damaged_01
+  https://polyhaven.com/a/road_damaged_2
+  https://polyhaven.com/a/japanese_zelkova_bark
+  https://polyhaven.com/a/concrete_moss
+  https://polyhaven.com/a/cracked_concrete
+  https://polyhaven.com/a/painted_worn_brick
+  https://polyhaven.com/a/concrete_pavement_02
+  https://polyhaven.com/a/corrugated_iron_03
+  https://polyhaven.com/a/red_bricks_04
+  https://polyhaven.com/a/cracked_concrete_wall
+  https://polyhaven.com/a/rust_coarse_01
+  https://polyhaven.com/a/old_wooden_floor_02
+  https://polyhaven.com/a/concrete_debris
+  https://polyhaven.com/a/blue_plaster_weathered
+  https://polyhaven.com/a/barrel_stove
+  https://polyhaven.com/a/trashbag
+  https://polyhaven.com/a/wooden_crate_02
+  https://polyhaven.com/a/cardboard_box_01
+  https://polyhaven.com/a/old_tyre
+  https://polyhaven.com/a/concrete_road_barrier
+  https://polyhaven.com/a/covered_car
+  https://polyhaven.com/a/metal_trash_can
+  https://polyhaven.com/a/utility_box_02
+  https://polyhaven.com/a/portable_generator
+  https://polyhaven.com/a/vintage_radio_transceiver
+  https://polyhaven.com/a/metal_jerrycan
+  https://polyhaven.com/a/metal_office_desk
+  https://polyhaven.com/a/wheelchair_01
+  https://polyhaven.com/a/vintage_suitcase
+  https://polyhaven.com/a/fire_hydrant
+  https://polyhaven.com/a/power_box_01
+  https://polyhaven.com/a/exterior_aircon_unit
+  https://polyhaven.com/a/old_bed_frame
+  https://polyhaven.com/a/sofa_03
+  https://polyhaven.com/a/steel_frame_shelves_01
+  https://polyhaven.com/a/painted_wooden_bench
+  https://polyhaven.com/a/hanging_industrial_lamp
+  https://polyhaven.com/a/fern_02
+  https://polyhaven.com/a/nettle_plant
+  https://polyhaven.com/a/shrub_01
+  https://polyhaven.com/a/tree_small_02
+  https://polyhaven.com/a/jacaranda_tree
+  https://polyhaven.com/a/dead_tree_trunk_02
+
+Type
+  Barlow Condensed, Caveat, Space Mono, Libre Baskerville, Lobster,
+  Alfa Slab One and Kalam, via Google Fonts. SIL Open Font License.
+
+  /licenses/alfaslabone.txt
+  /licenses/barlowcondensed.txt
+  /licenses/caveat.txt
+  /licenses/kalam.txt
+  /licenses/librebaskerville.txt
+  /licenses/lobster.txt
+  /licenses/spacemono.txt
+
+Runtime
+  Expo Exact3                       https://github.com/expo/exact3
+  Three.js                          https://threejs.org
+  meshoptimizer                     https://github.com/zeux/meshoptimizer
+
+  /licenses/exact3.txt
+  /licenses/three.txt
+  /licenses/meshoptimizer.txt
