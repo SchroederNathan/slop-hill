@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Temporal} from './temporal.js'
+import printAtlas from '../world/print.js'
 import {grid} from '../world/lighting.js'
 import common from './shaders/common.glsl?raw'
 import worldV from './shaders/world.vert?raw'
@@ -89,7 +90,7 @@ export class View {
     this.fires=world.fires
     this.options={temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.u=uniforms({
-      ...assets, time:0, eye:vec(), invVP:matrix(),
+      ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
       gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,
@@ -106,14 +107,15 @@ export class View {
     const u=this.u
     this.temporal=new Temporal(this)
     const solids=material(u)
+    const enamel=material(u,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
     const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
     this.objects=[]
     this.leafMeshes=[]
     this.cutout=[]
     for(const g of world.groups.values()){
-      const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:solids)
+      const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
       if(g.pass==='leaf')this.leafMeshes.push(mesh)
-      this.add(mesh,g.range,g.pass!=='glass')
+      this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters')
     }
     world.groups.clear()
     world.charts.length=0

@@ -2,6 +2,8 @@ precision highp sampler2DArray;
 uniform sampler2DArray diffuseMaps;
 uniform sampler2DArray normalMaps;
 uniform sampler2D atlas;
+uniform sampler2D letters;
+uniform vec4 shipMark;
 uniform sampler2D probes;
 uniform vec3 gridDims;
 uniform vec3 gridStart;
@@ -113,7 +115,8 @@ void main(){
     #else
       finish=-1.;
     #endif
-    vec2 local=st;
+    bool printed=finish>=44.&&finish<=46.;
+    vec2 local=printed?vec2(p.x+.71*p.z,p.y-p.z*.59)*.69:st;
     vec4 texel=texture(diffuseMaps,vec3(local,layer));
     #ifdef SALVAGE
       if(texel.a<.365)discard;
@@ -150,8 +153,27 @@ void main(){
         rough=mix(.46,.85,rust);
         metallic=.21;
     }
+    if(finish>=32.&&finish<38.){
+        vec2 mark=(st*4.87-vec2(1.079,8.76))/vec2(7.604,1.828);
+        mark.y=1.-mark.y;
+        if(!gl_FrontFacing)mark.x=1.-mark.x;
+        if(all(greaterThan(mark,vec2(0.)))&&all(lessThan(mark,vec2(1.)))){
+            vec4 decal=texture(letters,shipMark.xy+mark*shipMark.zw);
+            float chip=smoothstep(.15,.40,dry*.52+.48*wear.g);
+            base=mix(base,pow(decal.rgb,vec3(2.2))*(.53+.47*d.b),decal.a*chip);
+        }
+    }
+    if(printed){
+        vec4 ink=texture(letters,st);
+        if(ink.a<.416)discard;
+        float inkWear=texture(grainMap,local*1.374).g;
+        if(finish==44.&&inkWear*.54+.25*dry+.21*wear.y<.292)discard;
+        base=pow(ink.rgb,vec3(2.2))*(.81+.39*d.g);
+        rough=finish==46.?.41:.77;
+        metallic=.032;
+    }
     float dark=1.;
-    vec2 slopes=maps.rg*2.-1.;
+    vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
     // Dirt settles near the flood line. A separate elongated field drives runoff.
     if(orient<.35){
         float h=p.y+.16*wear.b+.047*dry;
