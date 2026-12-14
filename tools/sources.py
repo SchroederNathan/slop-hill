@@ -14,6 +14,9 @@ surfaces = dict(
     panel='painted_worn_brick', pave='concrete_pavement_02', roofing='corrugated_iron_03',
     red='red_bricks_04', grime='cracked_concrete_wall', iron='rust_coarse_01',
     wood='old_wooden_floor_02', path='concrete_debris', paint='blue_plaster_weathered',
+    granite='marble_cliff_06', basalt='rock_face_04', loam='forest_ground_04',
+    mulch='brown_mud_leaves_01', cobbles='mossy_cobblestone',
+    pitch='worn_asphalt', talus='aerial_rocks_04',
 )
 props = '''barrel_stove trashbag wooden_crate_02 cardboard_box_01 old_tyre
 concrete_road_barrier covered_car metal_trash_can utility_box_02 portable_generator
