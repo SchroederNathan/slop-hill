@@ -1,3 +1,4 @@
+import {goodsLine} from './luggage.js'
 import {movingShadows} from './moving-shadows.js'
 import {observationWheel} from './wheel.js'
 import {messenger} from './messenger.js'
@@ -19,8 +20,7 @@ import {Temporal} from './temporal.js'
 import printAtlas from '../world/print.js'
 import {grid} from '../world/lighting.js'
 import common from './shaders/common.glsl?raw'
-import worldV from './shaders/world.vert?raw'
-import worldF from './surface.js'
+import worldF,{worldV} from './surface.js'
 import screenV from './shaders/screen.vert?raw'
 import fogF from './shaders/fog.frag?raw'
 import finalF from './shaders/finish.frag?raw'
@@ -167,6 +167,7 @@ export class View {
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
     observationWheel(this,makeGeometry,shadow)
     peal(this,world,makeGeometry)
+    goodsLine(this,makeGeometry)
     movingShadows(this,world,shadow)
     ocean(this)
     messenger(this,world,makeGeometry)
@@ -290,6 +291,7 @@ export class View {
     this.updateWheel(frame[127]||0)
     this.updateSea(p,dir,time)
     this.updateLine(frame[12],time,p)
+    this.updateLuggage(frame,p)
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     this.updateFixtures(p,frame,time)

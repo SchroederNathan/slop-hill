@@ -69,6 +69,7 @@ export class QuayAudio {
         this.bus.connect(this.tail)
         this.air=filter(ctx,this.bus,8300)
         this.motor=this.oscillator(58,this.bus)
+        this.gears=[49,99.7,203].map(n=>this.oscillator(n,this.bus))
         this.tone=this.oscillator(178,this.master)
         this.carrier=this.oscillator(620,this.master)
         this.score=[40.887,41.398,61.327,81.97,122.82,205.74].map(x=>this.oscillator(x,this.bus))
@@ -239,6 +240,19 @@ export class QuayAudio {
       if(tooth%4===3)this.fx('creak',r(.106,.223),r(.583,.931),r(-.3,.3))
     }
     this.lastTooth=tooth
+    const [gap,balance]=this.locate(this.world.freight,f)
+    const drive=clamp(f[129]/1.53),power=drive*clamp((39-gap)/28)*duck
+    for(let i=0;i<this.gears.length;i++){
+      const tone=this.gears[i]
+      volume(tone.volume,power*(.056/(i+1)),now,.091)
+      if(power>0)volume(tone.pitch,(28+28*drive)*(2**i)+i*2.74+.391*Math.cos(f[128]*7),now,.055)
+    }
+    const roller=Math.floor((f[128]/this.world.circuit)*140)
+    if(this.roller!==roller&&power>.03){
+      this.fx('metal'+roller%6,.124*power,r(.67,.81),balance*.69)
+      if(roller%10===4)this.fx('creak',.119*power,r(.698,.963),-balance*.63)
+    }
+    this.roller=roller
     const step=Math.floor(f[6])
     if(step!==this.step&&f[10]&&f[5]>.22){
       const amount=(.47+f[5]*.052)*(1-.51*f[9])*duck

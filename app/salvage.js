@@ -5,8 +5,7 @@ import catalogue,{images} from '../world/catalogue.js'
 import {makeGeometry} from './view.js'
 import {fragment} from '../world/fragments.js'
 import {stack} from './assets.js'
-import worldV from './shaders/world.vert?raw'
-import worldF from './surface.js'
+import worldF,{worldV} from './surface.js'
 import common from './shaders/common.glsl?raw'
 
 function decode(bytes,{n,count,factor,v,i}){

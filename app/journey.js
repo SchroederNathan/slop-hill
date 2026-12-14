@@ -251,6 +251,12 @@ export class Journey {
       hud.bearing(t,17)
       return
     }
+    if(id===27){
+      audio.fx('switch',.843,.864)
+      audio.fx('clang0',.266,.557,0,.234)
+      hud.helpTime=hud.guideTime=hud.taskTime=0
+      return
+    }
     if(id===26){
       if(t-this.view.bellAt>3.33){
         this.view.bellAt=t

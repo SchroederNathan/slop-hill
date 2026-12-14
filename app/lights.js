@@ -21,6 +21,8 @@ export function fixtures(view,world){
       if(l.station===-2){
         const phase=time*7.938+l.p[0]*5.826+l.p[2]*1.991
         c.multiplyScalar(.918+.086*Math.sin(phase)+.069*Math.sin(2.43*phase))
+      }else if(l.station===27){
+        if(frame[12]&(1<<27))c.set(.262,.71,.40)
       }else if(l.station===14){
         c.multiplyScalar(view.u.reelGlow?.value??0)
       }else if(l.station>=0){

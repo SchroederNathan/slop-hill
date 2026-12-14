@@ -17,6 +17,7 @@ export function movingShadows(view,world,shadow){
   })
   const camera=new T.OrthographicCamera()
   camera.layers.set(2)
+  const goods=vec().fromArray(world.freight)
   const bell=vec().fromArray(world.peal.p)
   const tiles=matrices.map(()=>({lastSun:vec(),stamp:-Infinity,centre:vec()}))
   function draw(i,centre,radius,reach,range,eye,stamp){
@@ -49,5 +50,6 @@ export function movingShadows(view,world,shadow){
   view.updateShadows=(p,time)=>{
     draw(0,u.boatPosition.value,11.4,26,170,p,time)
     draw(1,bell,5.1,11,78,p,time-view.bellAt<26?time:-1)
+    draw(2,goods,12,22,63,p,view.bagStamp)
   }
 }

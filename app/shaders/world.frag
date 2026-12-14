@@ -13,6 +13,7 @@ uniform vec3 gridDims;
 uniform vec3 gridStart;
 uniform vec3 gridStep;
 uniform mat4 mirrorVP;
+uniform float drive;
 uniform float mirrorPlane;
 uniform sampler2D waterImage;
 uniform vec3 firePos[3];
@@ -559,6 +560,7 @@ void main(){
         vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
         c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
     }
+    if(finish==F_POWER)c=mix(vec3(2.27,.56,.056),vec3(.101,2.387,.627),drive);
     if(finish==F_WICK){
         float wick=time*8.54+p.x*13.45+p.z*7.96;
         c=vec3(4.88,2.327,.517)*(.882+.113*sin(wick)+.131*sin(wick*3.71));

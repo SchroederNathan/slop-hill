@@ -7,6 +7,7 @@ varying vec2 lightUV;
 varying vec4 paint;
 uniform float time;
 uniform float pull;
+uniform float drive;
 void main(){
     vec3 pos=position;
     vec3 n=normal;
@@ -21,6 +22,9 @@ void main(){
     lightUV=chart;
     paint=ink;
     #ifndef SALVAGE
+      if(ink.a==F_DRIVE){
+        worldPos.y-=drive*smoothstep(1.33,1.47,worldPos.y)*.344;
+      }
       if(ink.a==68.){
         float travel=smoothstep(19.067,19.223,worldPos.y)*pull;
         worldPos+=vec3(-.117,-.163,-.148)*travel;

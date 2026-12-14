@@ -40,6 +40,7 @@ const climb=[[0,0,-6.918],[0,.178,-2.657],...Array.from({length:15},(_,i)=>atCor
 const gallery=[[0,0,15.642],[0,0,8.918],[-13.69,0,8.81],[-13.704,0,7.684],[-13.716,mezz,-2.314],
   [-13.688,mezz,-8.36],[7.136,mezz,-8.374],[10.512,mezz,-8.357],[11.747,mezz,-7.136]].map(shorePoint)
 export const routes={
+  conveyor:[...[[0,0,15.6],[0,0,8.738],[4.077,0,7.927]].map(shorePoint),27],
   lostProperty:[...gallery,25],
   leftLuggage:[...gallery].reverse(),
   coldStore:[[22,0,1.884],[15,0,1.801],[0,0,1.793],[0,0,11.212],[0,0,13.901]].map(shorePoint),

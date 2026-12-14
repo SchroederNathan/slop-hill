@@ -22,7 +22,7 @@ export function random(seed=2024){
 }
 
 // Shared with the fragment shader, including the terrain and glass passes.
-export const finishes=Object.freeze({FOREST:70,ROSE:71,WICK:72,TIN:73,BRASS:74})
+export const finishes=Object.freeze({FOREST:70,ROSE:71,WICK:72,TIN:73,BRASS:74,DRIVE:75,POWER:76})
 export const layers=Object.keys(reflectance)
 export const size={ruin:3.8,stucco:3.6,cement:2.7,brick:2.35,tile:1.85,rust:1.7,
   plate:1.75,boards:2.1,leaves:2.75,rubble:2.8,stone:3.2,asphalt:3.6,bark:1.7,
