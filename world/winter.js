@@ -1,3 +1,4 @@
+import {sunday} from './sunday.js'
 // The original Victorian winter garden. Three barrel vaults, fanlights at
 // each end and a seed exchange beneath the old marine collection.
 import {M,mat,glass,tar,steel,X,Y,Z,PI,TAU,add,mix,random} from './build.js'
@@ -214,8 +215,8 @@ function plots(f){
       a.sign('seed'+(j+(sign>0?2:0)),[-sign*1.389,.228,1.11],.462,.283,-sign*PI/2)
       for(let k=-1;k<=1;k++)a.tube([k*.977,.477,-2.833],[k*.977,1.341,-2.833],.024,frame,6)
       a.cable([-.971,1.218,-2.833],[.969,1.218,-2.833],.159,.014,tar)
-      if(sign===1&&j===1)tree(a,[.192,.586,-.062],.621,1.21)
-      else tree(a,[-.213,.564,.096],1.083,2.417,false)
+      if(sign===1&&j===1)tree(a,[.747,.586,1.19],.874,1.21)
+      else tree(a,[.324*sign,.564,.096],.818,2.417,false)
     }
     pot(f,[sign*2.782,0,-8.372],1.57,.652,1)
     pot(f,[sign*2.108,0,9.741],1.437,.132,2)
@@ -236,6 +237,7 @@ function plots(f){
 export function winterGarden(w){
   const f=new Frame(w,[-109,terrace,108])
   shell(f)
+  f.detail(104,()=>sunday(f),true)
   plots(f)
   exchange(f)
   w.rooms.push({name:'winter',p:f.at([0,3.042,0]),yaw:0,half:[edge,3.124,depth]})
