@@ -1,4 +1,4 @@
-export const start=[3.7,1.44,15.6,.266,-.113]
+export const start=[-1.82,0,31.8,-.059,.116]
 export async function loadGame(world){
   const response=await fetch('/runtime/low-water.wasm')
   if(!response.ok)throw Error('Could not load the simulation')

@@ -107,6 +107,8 @@ void main(){
     float distanceToEye=length(eye);
     vec3 v=eye/distanceToEye;
     float layer=floor(paint.a+.5);
+    float finish=layer;
+    if(finish>=32.)layer=finish==43.?19.:6.;
     vec2 local=st;
     vec3 d=texture(diffuseMaps,vec3(local,layer)).rgb;
     vec3 maps=texture(normalMaps,vec3(local,layer)).rgb;
@@ -118,6 +120,28 @@ void main(){
     float rough=clamp(maps.b*.79+.13,.14,.95);
     float metallic=float(layer==5.||layer==6.||layer==17.||layer==20.)*.5;
     float orient=abs(ng.y);
+    if(finish>=32.&&finish<38.){
+        // Runoff from the bulwarks exposes red oxide along the welds.
+        vec2 q=st*4.87;
+        float t=texture(grainMap,vec2(q.x*.133,q.y*.018)).r;
+        float wash=texture(grainMap,vec2(q.x*.65,q.y*.031)).g;
+        vec3 grain=texture(grainMap,st*4.731).rgb;
+        float seam=smoothstep(.474,.492,abs(fract(q.x*.198+floor(q.y*.65)*.823)-.5));
+        float salt=smoothstep(.43,.78,wear.z-.073*t+dry*.133);
+        float crust=texture(diffuseMaps,vec3(st*1.806,5.)).r;
+        float rim=clamp(1.-abs(p.y-3.49)*3.,0.,1.);
+        float rust=smoothstep(.48,.63,t*.674+wash*.43+grain.b*.21+seam*.071+rim*.18-.173);
+        vec3 colour=vec3(.067,.11,.138);
+        if(finish<=33.)colour=vec3(.264,.049,.024);
+        if(finish==35.)colour=vec3(.045,.074,.084);
+        if(finish==36.)colour=vec3(.518,.51,.397);
+        if(finish==37.)colour=vec3(.112,.067,.044);
+        vec3 ox=mix(vec3(.076,.027,.009),vec3(.334,.085,.023),crust);
+        base=mix(colour*(.57+salt*.41+.25*dry),ox,rust);
+        base*=mix(vec3(.58),vec3(1.47),d.ggg)*(.99-.22*seam);
+        rough=mix(.46,.85,rust);
+        metallic=.21;
+    }
     float dark=1.;
     vec2 slopes=maps.rg*2.-1.;
     // Dirt settles near the flood line. A separate elongated field drives runoff.
@@ -149,6 +173,19 @@ void main(){
     vec3 n=perturb(ng,p,local,slopes*.94);
     vec3 f0=mix(vec3(.038),base,metallic);
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p);
+    if(finish==43.){
+        // Each pane reflects the opposite street. Darkened or missing panes
+        // show the edge of an incompletely drawn blind inside.
+        vec3 ray=reflect(-v,normalize(mix(ng,n,.14)));
+        vec3 reflection=skyLight(ray);
+        float seed=hash(floor(p.xz*.2)+floor(p.y*.247));
+        float block=smoothstep(.24,.34,ray.y+.27*texture(grainMap,vec2(ray.x+ray.z,ray.y)).r);
+        vec3 reflected=mix(vec3(.018,.024,.026),min(reflection,vec3(1.2)),block);
+        float vOffset=st.y+(v.y/max(.2,dot(v,ng)))*.07;
+        float blind=(1.-smoothstep(.0,.02,vOffset-seed))*.3*step(.24,seed);
+        c=c*.065+mix(.019,.096,wear.r)*reflected+blind*vec3(.044,.036,.027);
+        c*=mix(.23,1.,step(.07,seed));
+    }
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
     if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){

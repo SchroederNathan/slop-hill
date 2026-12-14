@@ -1,7 +1,13 @@
 import {District} from './build.js'
-import {station} from './terminal.js'
+import {vessel} from './ship.js'
+import {terrain,streets} from './streets.js'
+import {railway} from './rail.js'
+
 export function build(bake=false){
   const w=new District(bake)
-  station(w)
+  terrain(w)
+  vessel(w)
+  railway(w)
+  const lots=streets(w)
   return w.finish()
 }
