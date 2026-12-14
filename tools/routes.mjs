@@ -37,6 +37,8 @@ export const routes={
   elevator:[[128.803,0,-16.071],[128.803,0,-22.827],[128.803,3.229,-32.824],[125.254,3.229,-32.81],[122.91,3.229,-32.835],22],
   flourLane:[[134.438,0,-14.569],[134.394,0,-40.487],[135.151,0,-44.713],[135.18,0,-71.639],[135.18,0,-80.979]],
   greenway:mainTrail.map(groundPoint),
+  sunday:[...mainTrail.map(groundPoint),[-109,4.276,100.151],[-109,4.276,123.125],...fork.map(groundPoint)],
+  garden:[[-109,4.276,96.315],[-109,4.276,99.938],[-112.877,4.276,99.907],23],
   loop:[...loop].map(groundPoint),
   descent:fork.map(groundPoint),
   containers:highPath,

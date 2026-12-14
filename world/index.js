@@ -1,3 +1,4 @@
+import {winterGarden} from './winter.js'
 import {woodland} from './wood.js'
 import {grainMill} from './grain.js'
 import {pier} from './pier.js'
@@ -32,6 +33,7 @@ export function build(bake=false){
   terrain(w)
   bluff(w)
   woodland(w)
+  winterGarden(w)
   wharf(w)
   pier(w)
   gantries(w)
