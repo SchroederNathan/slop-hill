@@ -346,7 +346,11 @@ export class View {
     for(const k of ['mist','steps','ao','film'])u[k].value=o[k]
     this.room=roomAt(this.rooms,p)
     const gain=this.room.name==='bridge'?.48:this.room.name==='trolley'?.812:1.436
-    const target=1+this.room.amount*gain
+    // The canopy encloses a valley with a bright clearing around the glasshouse.
+    // Ease the pupil in over several metres as the streets disappear.
+    const forest=Math.min(-p.x-57,p.z-61,17-p.y,Math.max(Math.abs(p.x+109)-9.8,Math.abs(p.z-108)-10.9))
+    const shelter=T.MathUtils.smoothstep(forest,-1,9)
+    const target=1+Math.max(this.room.amount*gain,1.19*shelter)
     const dt=Math.max(0,time-(this.previousTime??time))
     this.previousTime=time
     const adapt=(this.temporal.stable===0&&o.temporal)?1:1-Math.exp(-dt*(target>this.adaption?1.84:3.1))

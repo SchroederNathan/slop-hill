@@ -1,3 +1,4 @@
+import {woodland} from './wood.js'
 import {grainMill} from './grain.js'
 import {pier} from './pier.js'
 import {yard} from './yard.js'
@@ -30,6 +31,7 @@ export function build(bake=false){
   const w=new District(bake)
   terrain(w)
   bluff(w)
+  woodland(w)
   wharf(w)
   pier(w)
   gantries(w)
