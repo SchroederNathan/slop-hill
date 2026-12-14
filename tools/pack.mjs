@@ -63,7 +63,8 @@ function boughs(k,lod,indices,vertices){
       const base=vertices.length/9
       for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
         const q=add(add(p,u,x*size*.99),v,y*size)
-        vertices.push(...q,...normal,.472+x*.167,.588-y*.19,texture)
+        if(k==='pine_tree_01')vertices.push(...q,...normal,.123+x*.101,.244-y*.193,texture)
+        else vertices.push(...q,...normal,.472+x*.167,.588-y*.19,texture)
       }
       indices.push(base,base+1,base+2,base,base+2,base+3)
     }
@@ -72,10 +73,10 @@ function boughs(k,lod,indices,vertices){
 
 const log={}
 for(const [k,{parts,size}] of Object.entries(data)){
-  const tree=k==='jacaranda_tree'||k==='tree_small_02'
+  const tree=k==='jacaranda_tree'||k==='tree_small_02'||k.startsWith('island_tree_')
   const mesh=parts.map(([name,layer])=>({v:read(name+'.v',Float32Array),i:read(name+'.i',Uint32Array),layer}))
   const original=mesh.reduce((n,p)=>n+p.i.length/3,0)
-  const budget=tree?[17500,4060,800]:k==='fern_02'?[1280,340,70]:
+  const budget=['grass_bermuda_01','flower_gazania','bark_debris_01','wild_rooibos_bush'].includes(k)?[1536,280,72]:tree?[17500,4060,800]:k==='fern_02'?[1280,340,70]:
     k==='nettle_plant'||k==='shrub_01'?[1320,340,116]:[14000,2370,438]
   const lods=[]
   for(let lod=0;lod<3;lod++){
@@ -96,7 +97,7 @@ for(const [k,{parts,size}] of Object.entries(data)){
       }
     }
     if(tree)crown(k,lod,indices,vertices)
-    if(k==='fir_tree_01')boughs(k,lod,indices,vertices)
+    if(k==='fir_tree_01'||k==='pine_tree_01')boughs(k,lod,indices,vertices)
     const idx=Uint32Array.from(indices)
     const [remap,count]=encoder.reorderMesh(idx,true,true)
     const encoded=new ArrayBuffer(16*count),pack=new DataView(encoded)

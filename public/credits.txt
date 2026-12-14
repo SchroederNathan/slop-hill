@@ -163,6 +163,25 @@ Surface photography, object scans and skies
   https://polyhaven.com/a/grass_medium_02
   https://polyhaven.com/a/fir_tree_01
   https://polyhaven.com/a/rusted_wheel_rim_01
+  https://polyhaven.com/a/water_manhole_cover
+  https://polyhaven.com/a/island_tree_01
+  https://polyhaven.com/a/island_tree_02
+  https://polyhaven.com/a/pine_tree_01
+  https://polyhaven.com/a/bark_debris_01
+  https://polyhaven.com/a/dry_branches_medium_01
+  https://polyhaven.com/a/modular_industrial_pipes_01
+  https://polyhaven.com/a/grass_bermuda_01
+  https://polyhaven.com/a/wild_rooibos_bush
+  https://polyhaven.com/a/flower_gazania
+  https://polyhaven.com/a/boombox
+  https://polyhaven.com/a/folding_wooden_stool
+  https://polyhaven.com/a/metal_toolbox
+  https://polyhaven.com/a/planter_box_03
+  https://polyhaven.com/a/rollershutter_door
+  https://polyhaven.com/a/street_lamp_01
+  https://polyhaven.com/a/wooden_picnic_table
+  https://polyhaven.com/a/plastic_monobloc_chair_01
+  https://polyhaven.com/a/painted_wooden_cabinet_02
 
 Type
   Barlow Condensed, Caveat, Space Mono, Libre Baskerville, Lobster,

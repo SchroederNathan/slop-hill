@@ -31,6 +31,7 @@ binoculars industrial_storage_cart can_rusted ladder_sectioned_01 old_drill_pres
 hand_truck coast_rocks_03 coast_line_02 root_cluster_01 life_jacket
 vintage_oil_lamp vintage_spacecraft_instrument wall_clock'''.split()
 extra+='''bench_vice_01 cement_bag overhead_crane portable_welding_cart tool_cart drill_press_01 industrial_wall_lamp sledgehammer_01 lateral_sea_marker tree_stump_01 coast_land_rocks_02 coastal_cliff_02 coastal_cliff_04 bronze_whale_statue old_military_compressor carved_wooden_plate food_apple_01 CoffeeCart_01 root_cluster_02 grass_medium_02 fir_tree_01 rusted_wheel_rim_01'''.split()
+extra+='''water_manhole_cover island_tree_01 island_tree_02 pine_tree_01 bark_debris_01 dry_branches_medium_01 modular_industrial_pipes_01 grass_bermuda_01 wild_rooibos_bush flower_gazania boombox folding_wooden_stool metal_toolbox planter_box_03 rollershutter_door street_lamp_01 wooden_picnic_table plastic_monobloc_chair_01 painted_wooden_cabinet_02'''.split()
 sky = 'farm_field_puresky'
 
 def fetch(url, path, md5=None):

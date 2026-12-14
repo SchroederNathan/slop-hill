@@ -98,7 +98,7 @@ export function populate(view,world,pack){
       meshes[0].geometry.computeBoundingBox()
       for(const item of items)item.bounds=meshes[0].geometry.boundingBox.clone().applyMatrix4(item.matrix)
     }
-    if(!['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02','fir_tree_01','grass_medium_02'].includes(id)){
+    if(!['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02','fir_tree_01','grass_medium_02','grass_bermuda_01','wild_rooibos_bush','flower_gazania','island_tree_01','island_tree_02','pine_tree_01'].includes(id)){
       for(const item of items)view.rays.add(meshes[2].geometry,item.matrix)
     }
     groups.push({items,meshes,span:Math.max(...model.size)})
