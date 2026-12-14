@@ -1,3 +1,4 @@
+import {observationWheel} from './wheel.js'
 import {grades} from '../world/build.js'
 import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
@@ -164,6 +165,7 @@ export class View {
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
     this.quad.frustumCulled=false
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
+    observationWheel(this,makeGeometry,shadow)
     ocean(this)
     firelight(this)
     this.resetShadows()
@@ -281,6 +283,7 @@ export class View {
     u.boatPosition.value.set(this.boat.x,tide,this.boat.z)
     const age=2.434-frame[125]
     u.pull.value=frame[125]>0?Math.min(1,age*8)*Math.min(1,frame[125]*2.76):0
+    this.updateWheel(frame[127]||0)
     this.updateSea(p,dir,time)
     const floating=u.boatPosition.value
     u.boatCast.value=p.distanceToSquared(floating)<170*170?1:0

@@ -9,6 +9,9 @@ uniform vec3 boatPosition;
 uniform sampler2DShadow boatShade;
 uniform mat4 boatVP;
 uniform float boatCast;
+uniform sampler2DShadow wheelShade;
+uniform mat4 wheelVP;
+uniform vec3 wheelHub;
 uniform vec3 lightPoint;
 uniform float beaconOn;
 uniform vec3 beaconAxis;
@@ -56,6 +59,11 @@ float border(vec3 p){
     return max3(abs(p-.5))*2.;
 }
 float movingShadow(vec3 p){
+    vec3 radial=p-wheelHub;
+    if(dot(radial,radial)<109.*109.){
+        vec3 wh=projectTo(wheelVP,p+sunDir*.033);
+        if(border(wh)<.999)return texture(wheelShade,wh);
+    }
     vec3 off=p-boatPosition;
     if(boatCast<.5||dot(off,off)>20.*20.)return 1.;
     vec3 q=projectTo(boatVP,p+sunDir*.024);

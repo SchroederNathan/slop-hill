@@ -1,6 +1,6 @@
 // Mercy Pier, facing out toward the lighthouse. Shared dimensions for the
 // boarding point, fixed bearings, and the moving cabins.
-import {M,mat,tar,steel,add,plus,rot,Y,Z,TAU,mix,District} from './build.js'
+import {M,mat,tar,steel,add,plus,rot,X,Y,Z,TAU,mix,District} from './build.js'
 import {cream,green} from './objects.js'
 import {lens} from './receivers.js'
 import {Frame} from './frame.js'
