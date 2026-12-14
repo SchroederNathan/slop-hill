@@ -42,14 +42,17 @@ export function railway(w){
       }
       for(const s of [-1,1]){
         const z=3.49+s*3.594
-        for(let y of [7.484,8.748])w.box([x,y,z],[14,.164,.182],jade)
         for(let j=0;j<7;j++){
           const p=a+side*j*2
+          // Leave the stair landing and the boarding gangway open.
+          if(side<0&&((i===0&&s===1&&(j===4||j===5))||
+            (i===1&&s===-1&&(j===1||j===2))))continue
+          for(let y of [7.484,8.748])w.box([p+side,y,z],[2,.164,.182],jade)
           w.box([p,8.086,z],[.1,1.247,.127],steel)
           w.beam([p,7.47,z],[p+side*2,8.74,z],.084,.085,jade)
           w.beam([p,8.74,z],[p+side*2,7.47,z],.084,.085,jade)
+          w.obstacle([p+side,8.099,z],[2,1.289,.13],steel)
         }
-        w.obstacle([x,8.099,z],[14,1.289,.13],steel)
       }
       for(const z of [1.246,2.687,4.293,5.734])w.box([x,7.666,z],[14,.135,.086],M.iron)
       for(let j=0;j<20;j++)w.box([a+side*(j+.5)*.7,7.574,3.494],[.172,.113,5.976],M.boards)

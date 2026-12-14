@@ -44,7 +44,9 @@ function hull(w){
       }
       const a=rail(s,h,side),b=rail(t,h,side)
       w.beam(a,b,.145,.223,steel,Y)
-      if(s<21||s>27){
+      if(s<23||s>=31||side>0){
+        const delta=sub(b,a)
+        w.obstacle(add(mix(a,b,.5),Y,.529),[.088,1.124,Math.hypot(delta[0],delta[2])+.066],steel,Math.atan2(delta[0],delta[2]))
         for(const y of [.31,.72,1.07])w.tube(add(a,Y,y),add(b,Y,y),y<1?.023:.041,salt,6)
         const n=Math.ceil((t-s)/1.55)
         for(let i=0;i<n;i++){
@@ -63,6 +65,7 @@ function hull(w){
     }
     w.face(rail(s,h,-1),rail(s,h,1),rail(t,h,1),rail(t,h,-1),deck)
     const depth=t-s
+    w.obstacle([0,h-.105,-(s+t)/2],[beam((s+t)/2,h)*2,.21,depth+.009],deck)
     const width=beam((s+t)/2,5.2)*2
     w.obstacle([0,h/2,-(s+t)/2-1.25*clamp(1-s/19)],[width,h,depth+.02],steel)
   }
@@ -207,7 +210,16 @@ function bridge(w){
   w.prop('vintage_radio_transceiver',[0,18.642,-64.251],PI,1.55)
   w.signal(3,[0,18.988,-64.46],7)
   for(let side of [-1,1]){
-    for(const h of [11.46,14.55])steps(w,side*6.5,h,-55.25-(h>13?3.24:0),1.45,3.08,17,.317,grey)
+    const x=side*6.517
+    steps(w,x,11.04,-47.51,1.757,3.5055,19,.321,grey)
+    w.box([x,14.4695,-54.409],[1.785,.152,1.607],deck,true)
+    for(const i of [-1,1]){
+      const u=x+i*.861
+      w.tube([u,11.04,-54.379],[u,15.552,-54.379],.061,salt)
+      w.tube([u,15.552,-53.609],[u,15.552,-55.209],.045,salt)
+      w.obstacle([u,15.019,-54.409],[.091,1.09,1.6],steel)
+    }
+    steps(w,x,14.5455,-55.209,1.757,3.145,17,.3175,grey)
   }
   w.tube([0,21.17,-68],[0,35.47,-68],.433,cream,12,.135,true)
   for(let h=22;h<34;h+=2.6){
@@ -227,5 +239,6 @@ export function vessel(world){
     if(i===0&&j===0&&h===1)continue
     container(w,[-3.29+3.06*j,11.04+2.64*h,-31.13-i*8.84],.012*j,(i+j+h*2)%6)
   }
-  steps(w,0,11.04,-25.884,1.9,1.58,9,.29,salt)
+  const bowSteps=new Frame(w,[0,11.04,-25.8],PI)
+  steps(bowSteps,0,0,0,2.064,1.58,9,.31,salt)
 }
