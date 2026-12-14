@@ -1,3 +1,4 @@
+import {spindle,radius,bearing,suspension} from '../world/midway.js'
 export const start=[-1.82,0,31.8,-.059,.116]
 export async function loadGame(world){
   const response=await fetch('/runtime/low-water.wasm')
@@ -7,6 +8,7 @@ export async function loadGame(world){
 }
 export function simulation(game,world){
   game.clear()
+  game.wheel(...spindle,bearing,radius,suspension)
   for(const block of world.blocks)game.obstacle(...block)
   for(const node of world.signals)game.marker(...node)
   function frame(){

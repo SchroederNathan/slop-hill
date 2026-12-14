@@ -196,3 +196,63 @@ fn horn_needs_two_distinct_pulls_after_the_pilot_call() {
     let two = play(&mut sim, 1, 0., 4);
     assert_eq!((two.state.event, two.state.progress & 31), (4, 31));
 }
+
+fn carousel() -> Sim {
+    let mut layout = room();
+    layout.blocks.truncate(1);
+    layout.wheel = wheel::Wheel {
+        hub: Vec3::new(0., 22., -2.),
+        yaw: 0.6,
+        radius: 20.,
+        drop: 2.,
+    };
+    layout.signals.push(Signal {
+        number: 21,
+        point: Vec3::new(0., 1.6, -1.8),
+        requires: 0,
+        frequency: 0,
+    });
+    let mut game = launch(layout);
+    play(&mut game, 1, 0., 4);
+    game
+}
+
+#[test]
+fn observation_wheel_round_trip_and_midair_checkpoint() {
+    let mut g = carousel();
+    let dock = view(&mut g);
+    assert_eq!(dock.state.event, 21);
+    let top = play(&mut g, wheel::TRIP / 2 - 1, 1., 3);
+    assert!((top.position.y - 40.687).abs() < 0.01);
+    assert!(!top.state.grounded && top.state.focus < 0);
+    assert!((top.state.ride.angle() - std::f32::consts::PI).abs() < 0.0001);
+    let mut copy = Sim::load::<LowWater>(&g.save()).unwrap();
+    let back = play(&mut g, wheel::TRIP / 2, 0., 0);
+    play(&mut copy, wheel::TRIP / 2, 0., 0);
+    assert_eq!(g.hash(), copy.hash());
+    assert_eq!(back.position, dock.position);
+    assert_eq!(back.state.ride.tick, 0);
+    assert!(back.state.grounded);
+}
+
+#[test]
+fn wheel_skip_lands_clear_of_the_chassis() {
+    let mut g = carousel();
+    let dock = view(&mut g);
+    play(&mut g, 363, 0., 0);
+    step(
+        &mut g,
+        Controls {
+            turn: 0.741,
+            buttons: 4,
+            ..Controls::default()
+        },
+    );
+    let soon = play(&mut g, 15, 0., 0);
+    assert!(soon.state.ride.status() < 0.);
+    let back = play(&mut g, 93, 0., 0);
+    assert_eq!(back.position, dock.position);
+    assert!(back.state.grounded);
+    assert_eq!(back.state.yaw, 0.741);
+    assert_eq!(back.state.progress, 1 << 21);
+}

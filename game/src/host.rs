@@ -66,6 +66,18 @@ pub extern "C" fn obstacle(
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn wheel(x: f32, y: f32, z: f32, yaw: f32, radius: f32, drop: f32) {
+    GAME.with_borrow_mut(|host| {
+        host.layout.wheel = wheel::Wheel {
+            hub: Vec3::new(x, y, z),
+            yaw,
+            radius,
+            drop,
+        }
+    });
+}
+
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn marker(number: u32, x: f32, y: f32, z: f32, requires: u32, frequency: i32) {
     assert!(number < 24 && (frequency == 0 || (870..=1080).contains(&frequency)));
     GAME.with_borrow_mut(|host| {
@@ -188,12 +200,14 @@ pub extern "C" fn present() -> *const f32 {
             let k = 40 + 9 * i;
             frame[k..k + 9].copy_from_slice(&[p.x, p.y, p.z, n.x, n.y, n.z, c.x, c.y, c.z]);
         }
-        frame[121..126].copy_from_slice(&[
+        frame[121..128].copy_from_slice(&[
             s.radio.active as f32,
             s.radio.dial as f32,
             s.radio.reception(),
             s.radio.hold(),
             s.horn_delay as f32 / 60.,
+            s.ride.status(),
+            s.ride.angle(),
         ]);
         frame.as_ptr()
     })

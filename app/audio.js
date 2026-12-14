@@ -66,6 +66,7 @@ export class QuayAudio {
         this.bus=gain(ctx,this.master,1)
         this.bus.connect(this.tail)
         this.air=filter(ctx,this.bus,8300)
+        this.motor=this.oscillator(58,this.bus)
         this.tone=this.oscillator(178,this.master)
         this.carrier=this.oscillator(620,this.master)
         this.score=[40.887,41.398,61.327,81.97,122.82,205.74].map(x=>this.oscillator(x,this.bus))
@@ -202,6 +203,17 @@ export class QuayAudio {
     const r=this.rng,inside=room.amount,outside=1-inside*.733
     const duck=voicing?.436:1
     this.project(f,t,room,duck,loop,phase)
+    const motorSpeed=clamp(Math.min(f[126]-2,46-f[126])/6)
+    volume(this.motor.volume,motorSpeed*.039,now,.154)
+    volume(this.motor.pitch,39+motorSpeed*18+Math.sin(t*3.5)*.45,now,.151)
+    // A tooth passing the pinion generates a short metallic echo. Each
+    // revolution travels 24 cabin spacings, even during acceleration.
+    const tooth=Math.floor(f[127]*24/Math.PI)
+    if(motorSpeed>.089&&this.lastTooth!==tooth){
+      this.fx('metal'+tooth%6,.172,r(.474,.578),r(-.38,.38))
+      if(tooth%4===3)this.fx('creak',r(.106,.223),r(.583,.931),r(-.3,.3))
+    }
+    this.lastTooth=tooth
     const step=Math.floor(f[6])
     if(step!==this.step&&f[10]&&f[5]>.22){
       const amount=(.47+f[5]*.052)*(1-.51*f[9])*duck

@@ -71,22 +71,23 @@ export class Hud {
     text(this.symbol,title+'  ·  '+Math.ceil(distance)+' m')
   }
   draw(f,time,camera,touch){
-    const bits=f[12],tuning=f[121]>0,focus=f[13],interact=focus>=0&&!tuning
+    const bits=f[12],tuning=f[121]>0,focus=f[13],riding=!!f[126],interact=focus>=0&&!tuning&&!riding
     this.tuner.render(f,time,touch)
-    this.aim.hidden=tuning
+    this.aim.hidden=tuning||riding
     this.aim.classList.toggle('active',interact)
-    show(this.hint,interact)
+    show(this.hint,interact||f[126]>1.8&&f[126]<6.54)
+    if(riding)text(this.action,'Finish ride')
     if(interact)text(this.action,focus===4&&f[125]>0?'Let the signal fade…':interaction(focus,bits))
     $('[data-action="torch"]').classList.toggle('active',!!f[11])
-    $('[data-action="use"]').classList.toggle('active',interact)
-    const nav=time<this.taskTime&&!tuning
+    $('[data-action="use"]').classList.toggle('active',interact||riding)
+    const nav=time<this.taskTime&&!tuning&&!riding
     show(this.task,nav)
     if(nav){
       text(this.header,rescued(bits)?'Notes   '+noteCount(bits)+' / '+Object.keys(notes).length:
         heard(bits)<3?'Receivers   '+heard(bits)+' / 3':has(bits,3)?'Anthea   /   Pilot channel':'Frequencies linked')
       text(this.goal,objective(bits))
     }
-    const goal=!tuning&&time<this.guideTime&&destination(f,this.world.signals,this.picked)
+    const goal=!tuning&&!riding&&time<this.guideTime&&destination(f,this.world.signals,this.picked)
     show(this.location,goal)
     if(goal){
       this.pin.hidden=false

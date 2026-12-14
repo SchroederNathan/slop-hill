@@ -11,6 +11,7 @@ pub mod host;
 mod radio;
 #[cfg(test)]
 mod tests;
+mod wheel;
 
 const RADIUS: f32 = 0.29;
 const HEIGHT: f32 = 1.76;
@@ -40,6 +41,7 @@ pub struct Signal {
 pub struct District {
     #[data(owned)]
     blocks: Vec<Block>,
+    wheel: wheel::Wheel,
     #[data(owned)]
     signals: Vec<Signal>,
     origin: Vec3,
@@ -78,6 +80,7 @@ struct Walker {
     event: i32,
     sequence: u32,
     radio: radio::Radio,
+    ride: wheel::Ride,
     horn_delay: u32,
     bob: f32,
     glow: [bounce::Sample; bounce::COUNT],
@@ -183,12 +186,21 @@ impl Game for LowWater {
         if motion.buttons & 8 != 0 {
             s.lamp = !s.lamp;
         }
-        let position = walk(w, e, &mut s, motion);
-        let eye = eyes(position, &s);
         let rotation = camera_rotation(&s);
-        let forward = rotation.rotate(-Vec3::Z);
-        s.focus = focus(w, eye, forward, &args.signals);
-        radio::operate(&mut s, cmd, &args.signals);
+        let position = if s.ride.tick != 0 {
+            wheel::advance(w, e, &mut s, args.wheel, motion)
+        } else {
+            let at = walk(w, e, &mut s, motion);
+            let forward = rotation.rotate(-Vec3::Z);
+            s.focus = focus(w, eyes(at, &s), forward, &args.signals);
+            let sequence = s.sequence;
+            radio::operate(&mut s, cmd, &args.signals);
+            if sequence != s.sequence && s.event == 21 && args.wheel.radius > 0. {
+                s.ride = wheel::Ride::board(at);
+            }
+            at
+        };
+        let eye = eyes(position, &s);
         if s.lamp {
             s.glow = bounce::sample(w, flashlight(), eye, rotation);
         } else {

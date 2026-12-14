@@ -241,6 +241,13 @@ export class Journey {
       hud.bearing(t)
       return
     }
+    if(id===21){
+      audio.fx('switch',1.04,.58)
+      audio.fx('creak',.482,.72,0,.38)
+      for(let i=0;i<2;i++)audio.ping(659.26,.045,1.24,1.23+i*.327,.994)
+      hud.helpTime=hud.guideTime=hud.taskTime=0
+      return
+    }
     if(id===14||id===15){
       audio.fx('switch',.971,.657)
       if(id===15){
@@ -283,6 +290,10 @@ export class Journey {
         audio.stopVoice()
       }
     }
+    if(before[126]&&!f[126]){
+      audio.fx('switch',.75,.883)
+      hud.say('Mercy Pier',this.t,2.4)
+    }
     if(f[11]!==before[11])audio.fx('switch',.746,f[11]?1:.88)
     if(f[15]!==before[15])this.event(f[14],before[12])
     if(this.t-this.lastSave>2.61)this.checkpoint()
@@ -309,12 +320,21 @@ export class Journey {
     const c=view.camera
     c.position.fromArray(f)
     let pitch=f[4],yaw=f[3],roll=0
+    const fade=f[126]<0?1-Math.abs(1+f[126]):0
+    if(fade||this.lastFade){
+      $('#black').style.transition='none'
+      $('#black').style.opacity=String(fade)
+      this.lastFade=fade
+      if(fade>.84)view.temporal.stable=0
+    }
     if(!this.frozen&&this.showTitle){
       const vertical=innerHeight>innerWidth
       const drift=this.settings.sway?Math.sin(t*.129):0
       c.position.x+=.178*drift
       yaw=(vertical?-.012:.195)+.009*drift
       pitch=(vertical?.047:.111)+.004*drift
+    }else if(!this.frozen&&f[126]){
+      if(this.settings.sway)roll=.011*Math.sin(f[127])+.003*Math.sin(t*2.2)
     }else if(!this.frozen&&this.settings.sway&&!f[121]){
       const pace=clamp(f[5]/4.7),stride=f[6]*pi,side=pace*Math.sin(stride)
       const breath=Math.sin(t*1.79+f[6]*.084)*(.0037+f[7]*.009)
