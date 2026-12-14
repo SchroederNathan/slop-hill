@@ -1,6 +1,6 @@
 import {M,mat,add,sub,rot,scale,Y,X,Z,PI,TAU,steel,tar,random} from './build.js'
 import {Frame} from './frame.js'
-import {shipOrigin,heading} from './ship.js'
+import {shipOrigin,heading} from './channel.js'
 import {trackHeight} from './access.js'
 
 const wire=mat('rust',0x2a2a29,.536)

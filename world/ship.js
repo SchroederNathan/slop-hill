@@ -3,7 +3,8 @@ import {gear} from './seamanship.js'
 import {M,mat,PI,TAU,X,Y,Z,tar,steel,add,mix,plus,scale,random,clamp,unit,sub,cross} from './build.js'
 import {Frame,steps} from './frame.js'
 
-export const shipOrigin=[4.1,0,3.9],heading=.67
+import {shipOrigin,heading} from './channel.js'
+export {shipOrigin,heading}
 const grey=mat('plate',0x95999a,1.66)
 const red=mat('rust',0xc85839,3.75)
 const salt=mat('grime',0xe8e2ce,3.12)

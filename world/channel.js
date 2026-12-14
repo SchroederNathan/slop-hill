@@ -1,6 +1,7 @@
 // The compass on the radio desk and the harbour use the same metric chart.
 // -Z is true north. Passage through the cut takes just under twenty seconds.
 import {clamp} from './build.js'
+export const shipOrigin=[4.1,0,3.9],heading=.67
 export const lightPoint=[53.82,26.456,-154.326]
 export const berth=[-8.23,-91.591]
 export const wallZ=-121.5,cutX=-17.35,arrival=18.4

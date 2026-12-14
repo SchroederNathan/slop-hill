@@ -1,5 +1,5 @@
 import {M,X,Y,Z,PI,mat,steel,tar,add,mix,sub,scale,rot,unit,plus,len} from './build.js'
-import {shipOrigin,heading} from './ship.js'
+import {shipOrigin,heading} from './channel.js'
 import {Frame,steps} from './frame.js'
 
 const rail=mat('plate',0x789285,1.87)
