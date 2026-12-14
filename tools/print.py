@@ -1,0 +1,233 @@
+"""Pack original enamel signs, paint masks and street print into an atlas."""
+from pathlib import Path
+import random, math, json
+import numpy as np
+from PIL import Image, ImageFont, ImageDraw, ImageFilter
+from scipy.ndimage import zoom
+rng=random.Random(363)
+prng=np.random.default_rng(174)
+fonts=dict(strong='BarlowCondensed-Black',normal='BarlowCondensed-SemiBold',tilt='BarlowCondensed-ExtraBoldItalic',
+           serif='LibreBaskerville[wght]',slab='AlfaSlabOne-Regular',cafe='Lobster-Regular',marker='Kalam-Bold',
+           script='Caveat[wght]',mono='SpaceMono-Regular',code='SpaceMono-Bold')
+faces={k:ImageFont.truetype('.work/type/'+f+'.ttf',186) for k,f in fonts.items()}
+paper='#ece3c8';white='#faf4df';rust='#a33224';gold='#ffc454';coal='#242728';sea='#075962'
+prints={}
+def canvas(name,w,h,bg=None):
+    global im,d,W,H
+    W,H=w,h
+    im=Image.new('RGBA',(w,h),bg)
+    d=ImageDraw.Draw(im)
+    prints[name]=im
+def text(s,x,y,w,h,font='strong',fill=white,spacing=0,angle=0):
+    f=faces[font]
+    if spacing:
+        l=Image.new('L',(int(f.getlength(s)+(len(s)+2)*spacing+130),368))
+        dc=ImageDraw.Draw(l)
+        a=50
+        for c in s:
+            dc.text((a,28),c,255,font=f)
+            a+=spacing+f.getlength(c)
+        l=l.crop(l.getbbox())
+    else:
+        x0,y0,x1,y1=f.getbbox(s)
+        l=Image.new('L',(x1-x0,y1-y0))
+        ImageDraw.Draw(l).text((-x0,-y0),s,255,font=f)
+        l=l.crop(l.getbbox())
+    l=l.resize((int(w),int(h)),Image.Resampling.LANCZOS)
+    if angle:l=l.rotate(angle,Image.Resampling.BICUBIC,expand=True)
+    im.paste(Image.new('RGBA',l.size,fill),(round(x-l.width*.5),round(y-l.height*.5)),l)
+def rule(x,y,x2,y2,t,c=paper):d.line((x,y,x2,y2),fill=c,width=t)
+def frame(inset=6,t=4,c=white,r=9):d.rounded_rectangle((inset,inset,W-inset-1,H-inset-1),r,outline=c,width=t)
+def mark(x,y,r,fg=paper,bg=sea):
+    d.ellipse((x-r,y-r,x+r,y+r),fg)
+    d.rectangle((x-r,y,x+r,y+r),bg)
+    for j in range(3):
+        h=y+r*.3*j
+        d.line([(x+r*(i/24-1),h+r*.088*math.sin(i*math.pi/12)) for i in range(49)],fg,max(2,int(r*.16)))
+def columns(x,y,w,h,n,height=2,c=coal):
+    for i in range(n):
+        dy=0
+        while dy<h-height:
+            left=x+i*w/n;right=left+w/n-5
+            pos=left
+            while pos<right-6:
+                r=min(right,pos+rng.randint(3,22))
+                rule(pos,y+dy,r,y+dy,height,c)
+                pos=r+rng.randint(2,4)
+            dy+=height+3
+shops=[
+ ('pharmacy','QUAY PHARMACY','normal','PRESCRIPTIONS  •  SUNDRIES','OPEN 24H'),
+ ('grand','GRAND CENTRAL','serif','SINCE 1926','FURNITURE'),
+ ('diner','Last Stop Diner','cafe','HOT MEALS','FRESH PIE'),
+ ('hotel','MORROW   HOTEL','serif','ROOMS','VACANCY'),
+ ('laundry','SUDS & SONS','tilt','DRY CLEANING','COIN WASH'),
+ ('radio','COAST  RADIO','strong','MARINE  •  VHF','SALES & SERVICE'),
+ ('grocer','EAST END MARKET','slab','FRESH PRODUCE','NO.  219'),
+ ('bakery','Cortland  Bread','cafe','PASTRY','FAMILY BAKERY'),
+ ('quay','FERRY   OFFICE','normal','NORTH PIER','TICKETS'),
+ ('foundry','GULL   IRON   WORKS','strong','EST.  1908','DRY DOCK   4'),
+ ('hospital','ST.  IRENE   CLINIC','normal','FIRST AID','WALK IN'),
+ ('bank','FEDERAL   TRUST','serif','SAVINGS','&  LOAN'),
+ ('cinema','THE    O R P H E U M','slab','PICTURES','7  DAYS'),
+ ('club','The  Drift','cafe','LIVE MUSIC','NIGHTLY'),
+ ('store','BELL   OUTFITTERS','tilt','WORKWEAR','FIELD GOODS'),
+ ('harbor','HARBOR   FREIGHT','strong','DISPATCH','RECEIVING')]
+for name,label,font,left,right in shops:
+    canvas(name,1280,108)
+    col=coal if name in ['radio','cinema','grand','quay','harbor'] else white
+    col=gold if name in ['diner','hotel','club'] else col
+    text(label,W/2,54,min(792,64*len(label)),84 if font=='cafe' else 66,font,col,0 if font=='cafe' else 11)
+    for x,cap in [(119,left),(1161,right)]:
+        text(cap,x,54,min(183,len(cap)*16),18,'normal',col,12)
+        for y in [28,80]:rule(x-88,y,x+88,y,2,col)
+for k in range(6):
+    canvas('address'+str(k),195,64,coal)
+    frame(3,2,paper,4)
+    text(str(126+k*13),98,32,88,36,'code',paper,23)
+for i in range(11):
+    canvas('depth'+str(i),95,80)
+    text(str((i+1)*2),48,40,50 if i<4 else 85,75,'strong')
+canvas('ship',1270,281)
+text('HESPER',635,140,1188,223,'normal',white,58)
+canvas('logistics',768,220)
+text('NORDLINE',420,107,615,123,'tilt',white,11)
+for i in range(4):rule(8,68+i*23,127-i*12,68+i*23,12,white)
+canvas('stripe',126,201,'#372e27')
+for i in range(-3,6):
+    q=i*85
+    d.polygon([(0,q),(126,q-111),(126,q-67),(0,q+44)],'#e2a433')
+canvas('elevated',1220,162,'#183c41')
+frame(4,3)
+mark(81,86,50,paper,'#183c41')
+text('MORROW QUAY',537,83,702,87,'normal',paper,25)
+rule(939,24,939,138,3)
+text('WESTBOUND',1072,50,173,23,'code')
+text('TRACK   2',1072,108,178,41,'strong',gold,15)
+# Weathered city wayfinding, a family of tide warnings and old broadcasts.
+for name,label in [('quaySt','Quay Street'),('gullAve','Gull Avenue'),('jetty','Jetty Road'),('chapel','Chapel St')]:
+    canvas(name,520,127,'#125856')
+    frame(6,3)
+    text(label,260,65,394,67,'normal',white,7)
+canvas('stop',310,310)
+for r,c in [(153,white),(146,rust)]:
+    d.polygon([(155+r*math.cos((i+.5)*math.pi/4),155+r*math.sin((i+.5)*math.pi/4)) for i in range(8)],c)
+text('STOP',155,154,217,101,'normal')
+canvas('triage',552,336,paper)
+frame(8,7,rust)
+d.rectangle((23,23,529,99),rust)
+text('CIVIL   DEFENCE',276,59,389,44,'code',white,12)
+text('FLOOD   ZONE',276,166,454,82,'strong',coal)
+text('EVACUATE  TO  HIGH  GROUND',276,266,460,39,'normal',rust)
+canvas('evac',650,274,'#b64c26')
+frame()
+text('EVACUATION',234,86,387,85,'strong')
+text('FOLLOW  THE  RAILS',233,194,389,53,'normal')
+d.polygon([(477,113),(547,113),(547,65),(623,137),(547,208),(547,161),(477,161)],white)
+canvas('caution',572,178,gold)
+frame(6,6,coal)
+text('QUARANTINE',286,64,489,70,'strong',coal,18)
+text('PORT    AUTHORITY    •    KEEP   OUT',286,133,479,25,'code',coal)
+canvas('hot',411,140,rust)
+frame()
+text('KEEP  CLEAR',205,70,339,73,'strong')
+canvas('poster',407,596,'#e4b964')
+d.rectangle((12,12,395,584),sea)
+mark(196,153,99,paper,sea)
+text('MORROW',204,328,321,86,'strong',paper)
+text('Q U A Y',204,440,317,82,'normal',gold)
+text('THE  SEA  IS  CALLING',201,541,302,23,'code',paper)
+canvas('safety',395,581,paper)
+frame(11,6,coal)
+text('SEVERE',198,73,312,71,'strong',rust)
+text('WEATHER',198,151,311,65,'strong',rust)
+rule(34,210,361,210,5,coal)
+text('TUNE TO  87.6',198,264,314,51,'code',coal)
+columns(36,314,330,164,2,3)
+text('MARINE   BULLETIN     /    09',192,524,314,27,'mono',rust)
+canvas('lost',386,517,'#f0e9d7')
+text('HAVE YOU SEEN',193,49,339,52,'strong',coal)
+text('THIS BOAT?',193,116,329,58,'normal',coal)
+d.rectangle((28,166,360,347),'#979787')
+d.polygon([(72,298),(204,296),(335,269),(288,320),(104,320)],coal)
+rule(195,192,195,302,6,coal)
+d.polygon([(201,194),(309,272),(202,287)],paper)
+d.polygon([(188,205),(113,285),(186,287)],paper)
+text('S/V    ANTHEA',193,393,284,41,'code',coal)
+columns(29,435,337,53,1,2)
+for i,head in enumerate(['KING TIDE AT DAWN','BRIDGES CLOSED','FERRY STILL MISSING']):
+    canvas('press'+str(i),300,445,['#c5bda3','#d8d0bb','#aca79a'][i])
+    text('The Quay Post',150,32,265,37,'serif',coal)
+    rule(12,59,288,59,3,coal)
+    text(head,150,98,272,46,'strong',coal)
+    d.rectangle((14,136,182,260),'#76736b')
+    for j in range(13):
+        a=rng.randint(17,161)
+        d.rectangle((a,rng.randint(163,222),a+12,246),'#474846')
+    columns(190,137,100,129,1)
+    columns(12,271,274,162,3)
+for i in range(4):
+    canvas('note'+str(i),356,504,['#ede6cf','#d4d8cd','#ead3a3','#d0caaf'][i])
+    text(['QUAY  PORT  OFFICE','FREIGHT    MANIFEST','RECEIVED   12.06','TIDE TABLE    /   JUL'][i],178,45,299,31,'code',coal)
+    for y in range(89,469,21):
+        rule(25,y,330,y,1,'#8d9e9e')
+        if rng.random()<.83:
+            pts=[(x,y-rng.randint(1,11)) for x in range(30,rng.randrange(56,287),3)]
+            d.line(pts,coal,2)
+    text(['J. Noel','Unloaded','thank you','Hesper'][i],189,424,197,63,'script','#273846',angle=12)
+# Hand painted marks.
+for name,txt,col in [
+ ('back','GO BACK',paper),('quiet','KEEP QUIET',rust),('flood','HIGH WATER   07/12',paper),
+ ('safe','STILL HERE',paper),('bridge','TO THE SHIP',gold),('signal','87.6  FM',gold),
+ ('gone','the tide took her',paper),('listen','LISTEN',coal),('alive','WE WERE HERE',rust),
+ ('count','3  DAYS LEFT',paper),('notide','NO MORE TIDES',coal)]:
+    canvas(name,691,207)
+    text(txt,345,100,633,147,'marker' if name!='gone' else 'script',col,2,3)
+    for j in range(8):
+        x=rng.randint(65,570)
+        for y in range(139,65,-1):
+            if im.getpixel((x,y))[3]>200:
+                rule(x,y,x+2,y+rng.randint(22,81),rng.randint(1,4),col)
+                break
+for name,col in [('arrow',gold),('whitearrow',paper)]:
+    canvas(name,387,181)
+    for j in range(5):
+        d.line([(24,98+rng.randrange(-5,6)),(123,86),(357,103),(251+rng.randrange(3,27),21)],col,11)
+        rule(352,106,243,154+rng.randint(-3,12),9,col)
+canvas('rx',289,289,'#163c38')
+frame()
+d.rectangle((106,44,183,243),white)
+d.rectangle((47,104,242,180),white)
+canvas('rail',299,307,sea)
+text('M',150,132,199,156,'strong')
+text('GULL  LINE',149,257,194,32,'code',gold)
+for name,txt in [('rooms','HOTEL'),('eat','DINER'),('film','ORPHEUM'),('freq','RADIO')]:
+    canvas(name,150,704,'#681e15' if name!='freq' else sea)
+    frame(5,4,gold)
+    for j,ch in enumerate(txt):
+        text(ch,75,32+640*(j+.5)/len(txt),36 if ch=='I' else 79,514/len(txt),'strong',white)
+# Atlas. Copy two rows of edge texels into the gutter for mipmapped signs.
+S=4096
+out=Image.new('RGBA',(S,S))
+x=y=row=0
+items={}
+for key,data in sorted(prints.items(),key=lambda pair:-pair[1].height):
+    w,h=data.size
+    if x+w+24>S:x=0;y+=row;row=0
+    if y+h+24>S:raise RuntimeError(key+' exceeds atlas')
+    ar=np.array(data)
+    grain=prng.normal(size=(h,w))
+    dirt=zoom(prng.normal(size=(max(2,h//14),max(2,w//14))),[h/max(2,h//14),w/max(2,w//14)],order=1)
+    ar[:,:,:3]=np.clip(ar[:,:,:3]*(.947+grain[:,:,None]*.018+dirt[:,:,None]*.048),0,255).astype('uint8')
+    if key.startswith(('press','note')): ar[:,:,:3]=np.maximum(16,ar[:,:,:3])
+    elif not key.startswith('address'):
+        ar[:,:,3]=np.where(grain+dirt*1.38>3.88,0,ar[:,:,3])
+    ar=np.pad(ar,((2,2),(2,2),(0,0)),mode='edge')
+    out.paste(Image.fromarray(ar),(x+10,y+10))
+    items[key]=[(x+12.5)/S,(y+12.5)/S,(w-1)/S,(h-1)/S]
+    x+=w+24;row=max(row,h+24)
+print(len(items),'prints, used height',y+row)
+out.save('public/surface/lettering.webp',quality=86,method=5)
+sheet=Image.new('RGB',(S,S),(82,79,75))
+sheet.paste(out,(0,0),out)
+sheet.resize((1300,1300),Image.Resampling.LANCZOS).save('.work/ref/print.jpg',quality=95)
+Path('world/print.js').write_text('// Generated by tools/print.py\nexport default '+json.dumps(items,indent=1)+'\n')
