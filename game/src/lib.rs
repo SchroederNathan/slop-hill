@@ -199,7 +199,7 @@ impl Game for LowWater {
     fn present(w: &Read, out: &mut Present, _: &Settings) {
         out.global(|out| {
             out.instance("dusk").look(
-                Sun::new(Vec3::new(0.80, -0.46, 0.48).normalize_or_zero(), 42000.)
+                Sun::new(Vec3::new(0.78, -0.445, -0.235).normalize_or_zero(), 42000.)
                     .colour([1., 0.747, 0.467])
                     .shadows(true),
             );
