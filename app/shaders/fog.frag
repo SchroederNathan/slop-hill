@@ -11,7 +11,7 @@ void main(){
     float distanceToEye=length(delta);
     vec3 direction=delta/distanceToEye;
     float sun=max(0.,dot(sunDir,direction));
-    float jitter=hash(gl_FragCoord.xy);
+    float jitter=hash(gl_FragCoord.xy+floor(time*60.)*vec2(21.12,6.782));
     vec3 col=vec3(0.);
     float range=min(distanceToEye,66.);
     float stepLength=range/float(steps);

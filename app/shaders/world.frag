@@ -172,6 +172,26 @@ void main(){
         rough=finish==46.?.41:.77;
         metallic=.032;
     }
+    if(finish==47.){
+        vec2 paintUV=vec2(p.x+p.z*.772,p.y-p.z*.36)*.873;
+        vec3 oxide=texture(diffuseMaps,vec3(paintUV,5.)).rgb;
+        float dirt=texture(grainMap,paintUV*.417).b;
+        float drainage=texture(grainMap,paintUV*vec2(2.7,.225)).r;
+        float chips=smoothstep(.53,.633,dirt*.32+dry*.354+oxide.x*.319+(.65-p.y)*.137+drainage*.131);
+        base=mix(pow(tint,vec3(2.2))*(.221+.839*d.g)*(.677+.39*drainage),pow(oxide,vec3(2.2))*vec3(.961,.569,.197),chips);
+        float moss=smoothstep(.541,.78,dirt*.71+dry*.207+ng.y*.137);
+        base=mix(base,vec3(.051,.063,.017)*(.461+dry),moss*.886);
+        metallic=mix(.29,.12,chips);
+        rough=mix(.307,.879,chips);
+    }
+    if(finish==48.){
+        metallic=.8;rough=.183;
+        base=vec3(.018,.027,.032)*(.2+wear.g*1.04);
+    }
+    if(finish==49.){
+        metallic=.24;rough=.24;
+        base=pow(tint,vec3(2.2))*(.619+.221*dry+.151*sin(local.x*156.));
+    }
     float dark=1.;
     vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
     // Dirt settles near the flood line. A separate elongated field drives runoff.
@@ -239,6 +259,14 @@ void main(){
           c+=glow;
       }
     #endif
+    if(finish==47.||finish==48.||finish==49.){
+        vec3 ray=reflect(-v,normalize(mix(ng,n,finish==47.?.289:.071)));
+        float glass=finish==48.?1.:.326;
+        float visibility=.24+.761*smoothstep(.12,.65,ray.y);
+        float fresnel=.074+pow5(1.-saturate(dot(ng,v)))*.67;
+        vec3 env=skyLight(ray)*visibility;
+        c+=min(env,vec3(.86))*fresnel*glass*(1.129-.516*wear.r);
+    }
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
     if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
@@ -252,8 +280,8 @@ void main(){
     #ifdef WINDOW
         vec3 refl=skyLight(reflect(-v,n));
         float grime=smoothstep(.35,.92,wear.g*.74+dry*.51);
-        c=mix(c*.7+.013,refl,.061+.71*fres);
-        gl_FragColor=vec4(c,.044+.48*grime+.48*fres);
+        c=mix(c*.92+.006,refl,.054+.612*fres);
+        gl_FragColor=vec4(c,.126+.40*grime+.39*fres);
     #else
         gl_FragColor=vec4(c,1.);
     #endif

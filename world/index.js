@@ -1,4 +1,5 @@
 import {lettering,wayfinding} from './lettering.js'
+import {wrecks} from './motor.js'
 import {beacons} from './beacons.js'
 import {reclaim} from './reclamation.js'
 import {District} from './build.js'
@@ -15,6 +16,7 @@ export function build(bake=false){
   reclaim(w,lots)
   wayfinding(w,lots)
   beacons(w)
+  wrecks(w)
   lettering(w)
   return w.finish()
 }
