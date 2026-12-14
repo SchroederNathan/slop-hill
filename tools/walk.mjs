@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {simulation,start} from '../app/simulation.js'
+import {simulation} from '../app/simulation.js'
 import {build} from '../world/index.js'
-import {shipOrigin,heading} from '../world/ship.js'
-import {plus,rot} from '../world/build.js'
-import {stairX,trackHeight,boarding,gangEnd} from '../world/access.js'
-
+import {routes} from './routes.mjs'
 const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
 const world=build(true)
 const sim=simulation(instance.exports,world)
@@ -64,32 +61,6 @@ function travel(target,run=false){
   console.log('Blocked at',gps(prev),'to',fmt(target))
   fail++
   return false
-}
-const deck=(x,z,y=11.04)=>plus(shipOrigin,rot([x,y,z],heading))
-const via=[stairX,trackHeight,4.57]
-const track=[boarding[0],trackHeight,3.61]
-const bridge=[
-  deck(-6.517,-28),deck(-6.517,-46.81),deck(-6.517,-54.48,14.5455),
-  deck(-6.517,-62.11,17.6905),deck(-8.878,-62.137,17.6905),deck(-8.872,-72.115,17.6905),
-  deck(-6.91,-72.115,17.6905),deck(0,-70,17.6905),deck(0,-66,17.6905)
-]
-const door=[10.463,.15,15.897]
-const egress=[7.75,0,9.782]
-const clinic=[33.568,0,-7.89]
-const signalman=[-32.182,7.787,3.366]
-const mainRoute=[start.slice(0,3),[.086,0,21.38],[3.38,0,16.296],door,[14.86,.152,15.897],0,
-  door,egress,[7.82,0,-.74],[34.275,0,-.8],[34.38,0,-6.3],clinic,[33.571,.152,-11.64],1,clinic,
-  [34.38,0,-6.35],[34.29,0,-.79],[7.82,0,-.74],egress,[4.819,0,15.841],[.524,0,16.358],
-  [-.28,0,27.116],[-6.86,0,28.65],[-9.8,.15,24.026],[stairX,0,24.63],via,track,signalman,2,track,boarding,gangEnd,
-  ...bridge,3,deck(-2.097,-66,17.69),4]
-const routes={
-  rescue:mainRoute,
-  stairs:[[stairX,.03,24.63],via],
-  ramp:[track,boarding,gangEnd,deck(-6.517,-26)],
-  bow:[deck(0,-26.82),deck(0,-17.24,12.62)],
-  pilothouse:bridge,
-  return:[bridge.at(-1),...bridge.slice(0,-1).reverse(),gangEnd,boarding,track,via,[stairX,0,24.512]],
-  street:[start.slice(0,3),[-6.86,0,28.65],[-9.8,.15,24.026],[stairX,0,24.63],via,track,boarding,gangEnd,...bridge],
 }
 for(let [name,[origin,...waypoints]] of Object.entries(routes)){
   if(process.argv[2]&&name!==process.argv[2])continue
