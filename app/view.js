@@ -1,3 +1,4 @@
+import {movingShadows} from './moving-shadows.js'
 import {observationWheel} from './wheel.js'
 import {messenger} from './messenger.js'
 import {peal} from './bell.js'
@@ -89,10 +90,6 @@ export class View {
     this.shadowCamera.layers.set(1)
     this.torchCamera.layers.set(1)
     this.torchCamera.layers.enable(2)
-    this.boatCamera=new T.OrthographicCamera(-11.4,11.4,11.4,-11.4,.2,59)
-    this.boatCamera.layers.set(2)
-    this.boatShadow=shadow(mobile?384:768)
-    r.initRenderTarget(this.boatShadow)
     this.depthMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
     const nearSize=mobile?2048:4096,farSize=mobile?1536:3072
     this.nearSun=shadow(nearSize)
@@ -117,7 +114,6 @@ export class View {
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       rosePlane:new T.Vector4(...rose.p,.5/rose.radius),roseAxis:vec(...rose.n),roseIndex:layers.length,
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
-      boatVP:matrix(),boatShade:this.boatShadow.depthTexture,boatCast:0,
       radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),beaconAxis:vec(),beaconOn:0,pull:0,
       gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
@@ -171,6 +167,7 @@ export class View {
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
     observationWheel(this,makeGeometry,shadow)
     peal(this,world,makeGeometry)
+    movingShadows(this,world,shadow)
     ocean(this)
     messenger(this,world,makeGeometry)
     firelight(this)
@@ -293,18 +290,7 @@ export class View {
     this.updateWheel(frame[127]||0)
     this.updateSea(p,dir,time)
     this.updateLine(frame[12],time,p)
-    const floating=u.boatPosition.value
-    u.boatCast.value=p.distanceToSquared(floating)<170*170?1:0
-    if(u.boatCast.value){
-      const c=this.boatCamera
-      c.position.copy(floating).addScaledVector(u.sunDir.value,29)
-      c.lookAt(floating)
-      matrixOf(c,u.boatVP.value)
-      this.scene.overrideMaterial=this.depthMaterial
-      r.setRenderTarget(this.boatShadow)
-      r.render(this.scene,c)
-      this.scene.overrideMaterial=null
-    }
+    this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     this.updateFixtures(p,frame,time)
     u.eye.value.copy(p)

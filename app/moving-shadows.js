@@ -1,0 +1,53 @@
+// Moving objects must not be frozen into either city cascade. Give each
+// group a separate camera but share one depth sampler across four tiles.
+// Scissoring preserves the last frame of machinery that's come to a stop.
+import * as T from 'three'
+
+const vec=()=>new T.Vector3()
+export function movingShadows(view,world,shadow){
+  const {u,r,scene}=view,span=view.mobile?512:1024
+  const map=shadow(2*span)
+  map.scissorTest=true
+  r.initRenderTarget(map)
+  const matrices=Array.from({length:4},()=>new T.Matrix4())
+  const bounds=matrices.map(()=>new T.Vector4(0,0,0,0))
+  Object.assign(u,{
+    motionMap:{value:map.depthTexture},
+    motionVP:{value:matrices},motionZone:{value:bounds},
+  })
+  const camera=new T.OrthographicCamera()
+  camera.layers.set(2)
+  const bell=vec().fromArray(world.peal.p)
+  const tiles=matrices.map(()=>({lastSun:vec(),stamp:-Infinity,centre:vec()}))
+  function draw(i,centre,radius,reach,range,eye,stamp){
+    const bound=bounds[i],tile=tiles[i],sun=u.sunDir.value
+    if(eye.distanceToSquared(centre)>range*range){
+      bound.w=0
+      return
+    }
+    bound.set(centre.x,centre.y,centre.z,reach*reach)
+    if(tile.stamp===stamp&&tile.lastSun.equals(sun)&&tile.centre.equals(centre))return
+    tile.stamp=stamp
+    tile.lastSun.copy(sun)
+    tile.centre.copy(centre)
+    camera.left=camera.bottom=-radius
+    camera.right=camera.top=radius
+    camera.near=.2
+    camera.far=reach*2
+    camera.updateProjectionMatrix()
+    camera.position.copy(centre).addScaledVector(sun,reach)
+    camera.lookAt(centre)
+    camera.updateMatrixWorld()
+    matrices[i].multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    map.viewport.set((i%2)*span,(i>>1)*span,span,span)
+    map.scissor.copy(map.viewport)
+    scene.overrideMaterial=view.depthMaterial
+    r.setRenderTarget(map)
+    r.render(scene,camera)
+    scene.overrideMaterial=null
+  }
+  view.updateShadows=(p,time)=>{
+    draw(0,u.boatPosition.value,11.4,26,170,p,time)
+    draw(1,bell,5.1,11,78,p,time-view.bellAt<26?time:-1)
+  }
+}

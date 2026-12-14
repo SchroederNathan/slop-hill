@@ -24,9 +24,9 @@ uniform sampler2D grainMap;
 uniform sampler2DShadow nearSun;
 uniform sampler2DShadow farSun;
 uniform vec3 boatPosition;
-uniform sampler2DShadow boatShade;
-uniform mat4 boatVP;
-uniform float boatCast;
+uniform sampler2DShadow motionMap;
+uniform mat4 motionVP[4];
+uniform vec4 motionZone[4];
 uniform sampler2DShadow wheelShade;
 uniform mat4 wheelVP;
 uniform vec3 wheelHub;
@@ -82,10 +82,17 @@ float movingShadow(vec3 p){
         vec3 wh=projectTo(wheelVP,p+sunDir*.033);
         if(border(wh)<.999)return texture(wheelShade,wh);
     }
-    vec3 off=p-boatPosition;
-    if(boatCast<.5||dot(off,off)>20.*20.)return 1.;
-    vec3 q=projectTo(boatVP,p+sunDir*.024);
-    return border(q)<.996?texture(boatShade,q):1.;
+    for(int i=0;i<4;i++){
+        vec3 off=p-motionZone[i].xyz;
+        if(dot(off,off)<motionZone[i].w){
+            vec3 q=projectTo(motionVP[i],p+sunDir*.025);
+            if(border(q)<.996){
+                q.xy=(q.xy+vec2(i%2,i/2))*.5;
+                return texture(motionMap,q);
+            }
+        }
+    }
+    return 1.;
 }
 float sunTap(vec3 p) {
     vec3 a=projectTo(sunNearVP,p);
