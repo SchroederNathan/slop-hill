@@ -1,3 +1,4 @@
+import {churchyard} from './churchyard.js'
 import {bellTower} from './peal.js'
 import {remembrance} from './vigil.js'
 // St Clair was built by the fishermen's guild. Its long axis faces the last
@@ -270,5 +271,6 @@ export function parish(w){
   ceiling(f)
   remembrance(f)
   bellTower(w,f)
+  churchyard(f)
 }
 
