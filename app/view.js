@@ -1,3 +1,5 @@
+import {launch} from '../world/launch.js'
+import {projector} from './cinema.js'
 import * as T from 'three'
 import {roomAt} from './space.js'
 import {fixtures} from './lights.js'
@@ -113,6 +115,8 @@ export class View {
       pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,
     })
     const u=this.u
+    this.launchHull=makeGeometry(launch().groups.values().next().value)
+    projector(this,world.cinema,this.launchHull,makeGeometry)
     fixtures(this,world)
     this.temporal=new Temporal(this)
     const solids=this.solids=material(u)
@@ -226,6 +230,7 @@ export class View {
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
+    this.updateReel(p,frame,time)
     this.updateFixtures(p,frame,time)
     u.eye.value.copy(p)
     u.invVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)

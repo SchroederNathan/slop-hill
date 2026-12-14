@@ -48,6 +48,7 @@ function lab(j){
     shot(x,y,z,yaw,pitch,time=0,progress=0){
       this.freeze(true)
       j.t=time
+      view.reelStart=0
       j.frame=sim.spawn([x,y,z,yaw,pitch],progress)
       j.draw()
     },

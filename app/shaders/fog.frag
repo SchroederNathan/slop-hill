@@ -4,6 +4,11 @@ uniform mat4 invVP;
 uniform vec3 eye;
 uniform float mist;
 uniform int steps;
+uniform sampler2D reelImage;
+uniform vec3 reelLamp;
+uniform vec3 reelCentre;
+uniform vec2 reelSize;
+uniform float reelGlow;
 void main(){
     float depth=texture(sceneDepth,tc).x;
     vec4 world=invVP*vec4(tc*2.-1.,depth*2.-1.,1.);
@@ -33,6 +38,24 @@ void main(){
             float fc=smoothstep(flashCone.x,flashCone.y,dot(normalize(rel),flashDir));
             torch+=fc*torchShadow(pos)*min(1.,range*t*.73)/(1.+dot(rel,rel)*.31);
         }
+    }
+    // Integrate the dusty air between the gate and the screen. Evaluate the
+    // projected frame inside this volume, stopping at the scene depth.
+    if(reelGlow>.001){
+        float stepD=min(distanceToEye,23.)/32.;
+        float fog=0.;
+        for(int k=0;k<32;k++){
+            vec3 q=eye+direction*stepD*(float(k)+jitter);
+            float t=(q.x-reelLamp.x)/(reelCentre.x-reelLamp.x);
+            if(t<.002||t>1.)continue;
+            vec3 s=q-mix(reelLamp,reelCentre,t);
+            vec2 uv=vec2(-s.z,s.y)/(reelSize*(t+.014))+.5;
+            if(any(greaterThan(abs(uv-.5),vec2(.5))))continue;
+            float value=textureLod(reelImage,uv,0.).r;
+            fog+=(.14+value*.86)/(.036+2.39*t*t);
+        }
+        float phase=.5+2.81*pow(saturate(direction.x),7.);
+        col+=vec3(1.,.965,.84)*fog*stepD*reelGlow*phase*.00074;
     }
     float phase=.47+.57*sun+1.55*pow(sun,6.)+8.*pow(sun,60.);
     float height=1.-smoothstep(1.,23.,eye.y+direction.y*range*.32);
