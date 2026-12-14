@@ -32,7 +32,7 @@ export const routes={
     [-35.04,.152,54.276],[-35.69,.364,53.364],[-38.21,.662,53.375],[-46,.152,53.299]],
   stairs:[[stairX,.03,24.63],via],
   ramp:[track,boarding,gangEnd,deck(-6.517,-26)],
-  bow:[deck(0,-26.82),deck(0,-17.24,12.62)],
+  bow:[deck(0,-26.82),deck(0,-17.24,12.62),10],
   pilothouse:bridge,
   return:[bridge.at(-1),...bridge.slice(0,-1).reverse(),gangEnd,boarding,track,via,[stairX,0,24.512]],
   street:[start.slice(0,3),[-6.86,0,28.65],[-9.8,.15,24.026],[stairX,0,24.63],via,track,boarding,gangEnd,...bridge],

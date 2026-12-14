@@ -1,3 +1,4 @@
+import {gear} from './seamanship.js'
 import {M,mat,PI,TAU,X,Y,Z,tar,steel,add,mix,plus,scale,random,clamp,unit,sub,cross} from './build.js'
 import {Frame,steps} from './frame.js'
 
@@ -128,7 +129,7 @@ function forecastle(w){
       }
       for(let i=0;i<19;i++){
         const c=add(anchor,[.165*side,0,.18],i)
-        link(w,c,[.67,0,.74],i%2?Y:Z,M.iron)
+        link(w,c,unit([.165*side,0,.18]),i%2?Y:Z,M.iron)
       }
     })
     for(let i=0;i<11;i++){
@@ -233,6 +234,7 @@ export function vessel(world){
   hull(w)
   forecastle(w)
   bridge(w)
+  gear(w)
   for(let i=0;i<2;i++)for(let j=0;j<3;j++)for(let h=0;h<2;h++){
     if(i===0&&j===0&&h===1)continue
     container(w,[-3.29+3.06*j,11.04+2.64*h,-31.13-i*8.84],.012*j,(i+j+h*2)%6)
