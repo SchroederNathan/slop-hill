@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {roomAt} from './space.js'
 import {fixtures} from './lights.js'
 import {firelight} from './fire.js'
 import {Temporal} from './temporal.js'
@@ -89,6 +90,8 @@ export class View {
     this.bloom2=target(fp)
     this.dummy=new T.DataTexture(new Uint8Array([0,0,0,255]),1,1)
     this.dummy.needsUpdate=true
+    this.rooms=world.rooms
+    this.adaption=1
     this.fires=world.fires
     this.options={temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.u=uniforms({
@@ -261,7 +264,15 @@ export class View {
       this.renderDepth(c,this.spot)
     }
     if(o.water)this.reflection(dir)
-    for(const k of ['mist','exposure','steps','ao','film'])u[k].value=o[k]
+    for(const k of ['mist','steps','ao','film'])u[k].value=o[k]
+    this.room=roomAt(this.rooms,p)
+    const gain=this.room.name==='bridge'?.48:this.room.name==='trolley'?.812:1.436
+    const target=1+this.room.amount*gain
+    const dt=Math.max(0,time-(this.previousTime??time))
+    this.previousTime=time
+    const adapt=(this.temporal.stable===0&&o.temporal)?1:1-Math.exp(-dt*(target>this.adaption?1.84:3.1))
+    this.adaption+=(target-this.adaption)*adapt
+    u.exposure.value=o.exposure*this.adaption
     u.strength.value=o.bloom
     r.setRenderTarget(this.image)
     r.render(this.scene,camera)

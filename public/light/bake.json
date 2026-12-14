@@ -1,1 +1,1 @@
-{"samples":48,"probes":30,"bounces":4,"texels":889608,"charts":867,"triangles":175740,"grid":{"dims":[144,12,176],"start":[-107.25,0.4,-173.25],"spacing":[1.5,1.5,1.5]}}
+{"samples":72,"probes":48,"bounces":4,"texels":891876,"charts":869,"lamps":10,"triangles":180776,"grid":{"dims":[144,12,176],"start":[-107.25,0.4,-173.25],"spacing":[1.5,1.5,1.5]}}

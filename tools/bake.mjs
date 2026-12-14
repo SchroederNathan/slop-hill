@@ -16,6 +16,10 @@ ints([ATLAS,w.triangles.length/12,w.charts.length])
 floats(frame.slice(20,23))
 floats(frame.slice(24,27))
 ints(grid.dims);floats(grid.start);floats(grid.spacing)
+// The amber receiver lamps change at runtime and must not tint the bake.
+const lights=w.lights.filter(l=>l.station<0)
+ints([lights.length])
+for(const l of lights)floats([...l.p,...l.colour,l.radius*l.radius])
 for(const c of w.charts){
   ints([c.x,c.y,c.w,c.h])
   floats([...c.a,...c.u,...c.v,...c.n])
@@ -32,4 +36,4 @@ const pack=(name,sx,sy)=>run('.work/py/bin/python','-c',
   "from PIL import Image;Image.frombytes('RGBA',("+sx+","+sy+"),open('.work/"+name+".rgba','rb').read()).save('public/light/"+name+".png',optimize=True)")
 pack('atlas',ATLAS,ATLAS)
 pack('probes',x,y*z)
-writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,texels:w.texels,charts:w.charts.length,triangles:w.triangles.length/12,grid}))
+writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,texels:w.texels,charts:w.charts.length,lamps:lights.length,triangles:w.triangles.length/12,grid}))

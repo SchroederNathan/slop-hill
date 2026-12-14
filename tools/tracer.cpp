@@ -146,6 +146,35 @@ struct Tree{
     }
 } scene;
 
+// Local lights are binned before tracing. A bounce inside a room only
+// considers nearby emitters. Trace a finite shadow ray to each bulb.
+struct Light { V pos,colour; float range2; };
+constexpr int CELLS=38;
+constexpr float CELL=8.f;
+array<vector<Light>,CELLS*CELLS> bulbs;
+int cell(float x){return clamp(int(x/CELL+19),0,CELLS-1);}
+void place(Light l){
+    float r=sqrtf(l.range2);
+    for(int z=cell(l.pos.z-r);z<=cell(l.pos.z+r);z++)
+        for(int x=cell(l.pos.x-r);x<=cell(l.pos.x+r);x++)
+            bulbs[x+CELLS*z].push_back(l);
+}
+V localLight(V p,V n){
+    V result;
+    for(const auto& l:bulbs[cell(p.x)+CELLS*cell(p.z)]){
+        V d=l.pos-p;
+        float d2=dot(d,d);
+        if(d2>=l.range2||d2<1.e-6f||dot(n,d)<=0) continue;
+        float length=sqrtf(d2);
+        V dir=d*(1.f/length);
+        length-=.055f;
+        if(scene.ray<true>(p,dir,length))continue;
+        float q=d2/l.range2,k=1.f-q*q;
+        result=result+l.colour*(dot(n,dir)*k*k/(.158f+d2));
+    }
+    return result;
+}
+
 struct Frame {
     V x,y,z;
     explicit Frame(V n):z(n){
@@ -191,6 +220,7 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
             if(dot(n,d)>0)n=n*(-1.f);
             p=p+d*dist+n*.002f;
             throughput=throughput*s->colour;
+            sum.indirect=sum.indirect+throughput*localLight(p,n);
             float weight=dot(n,sun);
             if(weight>0){
                 float end=1000.f;
@@ -234,6 +264,9 @@ int main(int argc,char**argv){
     V start,spacing;
     get(size);get(count);get(nfaces);get(sun);get(emission);
     get(px);get(py);get(pz);get(start);get(spacing);
+    int lights;
+    get(lights);
+    for(int i=0;i<lights;i++){Light l;get(l);place(l);}
     vector<Chart> faces(nfaces);
     for(auto& q:faces)get(q);
     scene.tri.resize(count);
@@ -241,7 +274,7 @@ int main(int argc,char**argv){
     for(auto& t:scene.tri){t.a=t.a-t.p;t.b=t.b-t.p;}
     scene.nodes.reserve(count);
     scene.build(0,count);
-    cout<<"Tracing "<<count<<" triangles, "<<nfaces<<" charts, "<<samples<<" samples, "<<bounces<<" bounces"<<endl;
+    cout<<"Tracing "<<count<<" triangles, "<<lights<<" lamps, "<<nfaces<<" charts, "<<samples<<" samples, "<<bounces<<" bounces"<<endl;
     vector<Pixel> atlas(size*size);
     vector<Irradiance> field(size*size);
     vector<pair<int,int>> rows;
