@@ -342,6 +342,36 @@ void main(){
         rough=.267+.367*shelf;
     }
     #else
+    if(finish==70.){
+        // Vertex colours encode forest cover, worn footpaths and the
+        // conservatory floor. Submetre variation hides the grid along edges.
+        vec3 noise=texture(grainMap,p.xz*vec2(.158,.222)).rgb;
+        float warp=(noise.g-.5)*.63+(dry-.5)*.257;
+        float brush=smoothstep(.113,.928,tint.r+warp*.6);
+        float marks=smoothstep(.121,.863,tint.g+warp);
+        float paving=smoothstep(.144,.83,tint.b+.49*warp);
+        float litter=smoothstep(.167,.75,noise.r*.393+noise.b*.256+dry*.15+wear.g*.473-.124);
+        vec2 dirtUV=st+vec2(.056,-.033)*noise.xy;
+        vec2 pathUV=st*1.346;
+        float floorLayer=tint.b>.1?28.:11.;
+        vec3 road=texture(diffuseMaps,vec3(st*1.551,floorLayer)).rgb;
+        vec3 earth=texture(diffuseMaps,vec3(dirtUV,26.)).rgb;
+        vec3 leaves=texture(diffuseMaps,vec3(st*1.194,27.)).rgb;
+        vec3 trail=texture(diffuseMaps,vec3(pathUV,22.)).rgb;
+        vec2 roadN=texture(normalMaps,vec3(st*1.551,floorLayer)).rg;
+        vec2 earthN=texture(normalMaps,vec3(dirtUV,26.)).rg;
+        vec2 leafN=texture(normalMaps,vec3(st*1.194,27.)).rg;
+        vec2 trailN=texture(normalMaps,vec3(pathUV,22.)).rg;
+        vec3 soil=mix(earth*vec3(.79,.848,.711),leaves*vec3(.888,.922,.788),litter);
+        soil=mix(soil,trail*vec3(.969,.835,.683),marks);
+        float natural=brush*(1.-paving);
+        vec3 albedo=mix(road*vec3(.786,.858,.931),soil,natural);
+        base=pow(albedo,vec3(2.2))*(.61+.58*noise.g+.13*wear.b);
+        slopes=(mix(roadN,mix(mix(earthN,leafN,litter),trailN,marks),natural)*2.-1.)*1.24;
+        metallic=0.;
+        rough=.617+.263*natural;
+        porous=natural*(1.-.6*marks);
+    }
     if(finish==51.){
         float edge=max(abs(st.x-.5),abs(st.y-.5));
         float seam=smoothstep(.479,.487,edge)+.336*smoothstep(.488,.499,abs(fract(st.x*4.0)-.5));

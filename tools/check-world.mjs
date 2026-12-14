@@ -4,6 +4,8 @@ import {ATLAS} from '../world/build.js'
 
 const model=build(), bake=build(true)
 assert.deepEqual(model.blocks,bake.blocks)
+assert.deepEqual(model.ground,bake.ground)
+assert(model.ground.samples.every(Number.isFinite))
 assert.deepEqual(model.signals,bake.signals)
 assert.deepEqual(model.lights,bake.lights)
 for(const {s,p,yaw,roll,tilt} of model.pieces){

@@ -1,3 +1,4 @@
+import {mainTrail,loop,fork,groundPoint} from '../world/parkland.js'
 import {pierPoint} from '../world/midway.js'
 import {stationY,landingX,terminalX,stepsFoot} from '../world/viaduct.js'
 import {tread,count,isle,turn} from '../world/point.js'
@@ -35,6 +36,9 @@ export const routes={
     [106.729,.139,-98.739],[106.72,.139,-113.673],[126.498,.139,-113.397]],
   elevator:[[128.803,0,-16.071],[128.803,0,-22.827],[128.803,3.229,-32.824],[125.254,3.229,-32.81],[122.91,3.229,-32.835],22],
   flourLane:[[134.438,0,-14.569],[134.394,0,-40.487],[135.151,0,-44.713],[135.18,0,-71.639],[135.18,0,-80.979]],
+  greenway:mainTrail.map(groundPoint),
+  loop:[...loop].map(groundPoint),
+  descent:fork.map(groundPoint),
   containers:highPath,
   wharfToStation:highPath.slice().reverse(),
   westYard:[...stationPath(-1),20,[-129.42,trackHeight,4.378],[-43.573,trackHeight,5.811],[-29.722,trackHeight,5.82],signalman,2],

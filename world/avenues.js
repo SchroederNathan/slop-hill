@@ -1,3 +1,4 @@
+import {riseAt} from './parkland.js'
 import {M,PI,TAU,X,Y,Z,steel,tar,add,rot,random,mat} from './build.js'
 import {Frame} from './frame.js'
 import {block} from './architecture.js'
@@ -84,7 +85,8 @@ function walk(w,x,z,yaw=0,width=12.16){
   f.rect([-width*.5,.001,1.825],[width,0,0],[0,0,-.197],white)
 }
 function wirePole(w,x,z,height=8.684){
-  const f=new Frame(w,[x,0,z])
+  const y=riseAt(x,z)
+  const f=new Frame(w,[x,y,z])
   f.tube([0,-.071,0],[0,height,0],.189,M.bark,8,.13,true)
   f.obstacle([0,height*.5,0],[.343,height,.343],M.bark)
   for(let y of [.224,1.141,3.226,height-1.581,height-.489])f.tube([0,y,0],[0,y+.106,0],.193,steel,8)
@@ -96,7 +98,7 @@ function wirePole(w,x,z,height=8.684){
     }
   }
   f.sign('notice',[0,1.789,.198],.293,.422,0,'paper')
-  return [x,height,z]
+  return [x,height+y,z]
 }
 function cables(w,path,seed){
   const r=random(seed)

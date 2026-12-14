@@ -149,7 +149,7 @@ export class District {
 
   // Vertices wind counter-clockwise around the lit side. Faces of boxes are
   // independent so the baker never filters through corners into a wall's back.
-  face(a,b,c,d,m=M.cement,density=0,uv=null,ns=null){
+  face(a,b,c,d,m=M.cement,density=0,uv=null,ns=null,tints=null){
     const u=sub(b,a),v=sub(d||c,a)
     const n=unit(cross(u,v))
     if(this.baking){
@@ -174,7 +174,7 @@ export class District {
       for(let axis=0;axis<3;axis++){
         g.p[k*3+axis]=p[axis]
         g.n[k*3+axis]=Math.round(normal[axis]*127)
-        g.ink[k*4+axis]=m.t[axis]
+        g.ink[k*4+axis]=(tints?tints[j]:m.t)[axis]
       }
       g.ink[k*4+3]=m.layer
       g.uv[k*2]=uv?uv[j][0]:dot(p,s)*scaleUV
