@@ -4,8 +4,8 @@ import {Frame,steps} from './frame.js'
 const ivory=mat('grime',0xd5ccb5,3.11)
 const kerb=mat('cement',0xa49988,1.782)
 const asphalt=mat('asphalt',0xb1ddf9,4.31)
-const oldYellow=mat('grime',0xd6a749,.84)
-const stripe=mat('grime',0xbab9a3,1.93)
+const oldYellow={...mat('grime',0xd6a749,.84),layer:50}
+const stripe={...mat('grime',0xbab9a3,1.93),layer:50}
 const trim=mat('cement',0xe2d2b6,1.75)
 const transom=mat('rust',0x546762,.94)
 const charcoal=mat('brick',0x554e4c,2.31)

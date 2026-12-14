@@ -123,7 +123,7 @@ void main(){
     float layer=floor(paint.a+.5);
     float finish=layer;
     #ifndef SALVAGE
-      if(finish>=32.)layer=finish==43.?19.:6.;
+      if(finish>=32.)layer=finish==43.||finish==50.?19.:6.;
     #else
       finish=-1.;
     #endif
@@ -216,6 +216,49 @@ void main(){
     }
     float dark=1.;
     vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
+    float porous=0.;
+    #ifndef SALVAGE
+    if(finish==11.||finish==16.||finish==50.){
+        // Shattered pavement, worn paint and leaf mould share the same
+        // fracture field, so cracks keep going through a road marking.
+        vec3 field=texture(grainMap,p.xz*vec2(.043,.068)).rgb;
+        vec2 warp=texture(grainMap,p.xz*.192).rb-.5;
+        vec2 uv=(p.xz+.49*warp+field.rb*1.65)*.234;
+        vec3 crackMap=texture(normalMaps,vec3(uv,14.)).rgb;
+        vec3 plate=texture(diffuseMaps,vec3(uv,14.)).rgb;
+        float crack=1.-smoothstep(.286,.474,plate.r);
+        float broken=smoothstep(.336,.672,field.b+.33*warp.x);
+        float edge=1.-smoothstep(.16,2.74,abs(abs(p.x)-7.26));
+        edge*=smoothstep(8.,14.,p.z)*(1.-smoothstep(47.,52.,p.z));
+        float dirt=smoothstep(.608,.78,field.r+warp.y*.177+.19*(dry-.5)+.206*edge);
+        float chips=smoothstep(.591,.804,field.g+.26*(wear.g-.5)+.385*(dry-.5));
+        if(finish==50.){
+            vec3 scratch=texture(grainMap,p.xz*1.356).rgb;
+            float pigment=.312*scratch.r+.282*dry+.19*wear.g+.216*field.r;
+            if(pigment<.428+.321*crack*broken+.214*dirt+.078*chips)discard;
+            base*=.47+1.02*(pigment-.28);
+            metallic=0.;
+        }else{
+            vec2 mixUV=p.xz*vec2(.332,-.332)+.072*warp;
+            vec3 debris=texture(diffuseMaps,vec3(mixUV,22.)).rgb;
+            vec2 dn=texture(normalMaps,vec3(mixUV,22.)).rg*2.-1.;
+            vec3 leaf=texture(diffuseMaps,vec3(mixUV*1.48,8.)).rgb;
+            vec2 ln=texture(normalMaps,vec3(mixUV*1.48,8.)).rg*2.-1.;
+            float leaves=dirt*smoothstep(.138,.381,leaf.g+dirt*.188);
+            vec3 aggregate=pow(debris*vec3(.664,.71,.704),vec3(2.2));
+            base=mix(base,aggregate,chips*.88);
+            base=mix(base,pow(leaf,vec3(2.2)),leaves);
+            base*=mix(.73,1.15,smoothstep(.326,.655,field.b));
+            slopes=mix(slopes,dn,chips);
+            slopes=mix(slopes,ln,leaves);
+            porous=max(.655*chips,.94*leaves);
+        }
+        float fissure=broken*(1.-porous);
+        base*=1.-.819*crack*fissure;
+        slopes=slopes*1.37+(crackMap.xy*2.-1.)*fissure*1.63;
+        porous=max(porous,crack*broken*.661);
+    }
+    #endif
     // Dirt settles near the flood line. A separate elongated field drives runoff.
     if(orient<.35){
         float h=p.y+.16*wear.b+.047*dry;
@@ -232,14 +275,14 @@ void main(){
     float water=0.;
     if(ng.y>.84&&p.y<.021&&p.y>-.075){
         vec3 damp=texture(grainMap,p.xz*.084).rgb;
-        float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5);
+        float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5)-porous*.13;
         float wet=smoothstep(.312,.529,wetness);
         water=smoothstep(.519,.553,wetness)*waterOn;
         base*=1.-.44*wet;
         rough=mix(rough,.325,wet);
         rough=mix(rough,.105,water);
         vec2 ripple=texture(grainMap,p.xz*.27+vec2(-time*.009,time*.004)).rg-.5;
-        slopes=mix(slopes,ripple*.039,water);
+        slopes=mix(slopes,ripple*.057,water);
     }
     base*=dark*mix(.68,1.16,wear.r)*mix(.83,1.09,dry);
     vec3 n=perturb(ng,p,local,slopes*.94);
