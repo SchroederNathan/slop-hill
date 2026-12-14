@@ -1,4 +1,5 @@
 import clips from './sounds.js'
+import voices from '../world/voices.js'
 import {strikes} from './bell.js'
 import {clamp,random} from '../world/build.js'
 
@@ -71,7 +72,7 @@ export class QuayAudio {
         this.tone=this.oscillator(178,this.master)
         this.carrier=this.oscillator(620,this.master)
         this.score=[40.887,41.398,61.327,81.97,122.82,205.74].map(x=>this.oscillator(x,this.bus))
-        const assets=['wind','fire','rain','static','sounds','reel','matinee',...Array.from({length:5},(_,i)=>'call'+i)]
+        const assets=['wind','fire','rain','static','sounds','reel','matinee',...voices.map((_,i)=>'call'+i)]
         this.ready=Promise.all(assets.map(async name=>{
           try{
             const response=await fetch('/audio/'+name+'.mp3')

@@ -129,5 +129,31 @@ export default [
         "They still have the red seats."
       ]
     ]
+  },
+  {
+    "speaker": "Anthea  /  Landing Three",
+    "duration": 14.543,
+    "captions": [
+      [
+        0.42,
+        2.974,
+        "Look, Ben. Two little red funnels."
+      ],
+      [
+        3.365,
+        6.814,
+        "He kept asking me if the little boat would be all right."
+      ],
+      [
+        7.191,
+        11.783,
+        "All that water coming over the side, and that was what he was worried about."
+      ],
+      [
+        12.204,
+        14.13,
+        "Thank you for bringing her home."
+      ]
+    ]
   }
 ]

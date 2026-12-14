@@ -49,6 +49,12 @@ calls=[
     'We’re through. We’re through the wall.',
     'I can see the street now. Look, Ben. Just like I told you.',
     'They still have the red seats.'
+  ]),
+  ('Anthea  /  Landing Three','af_sarah',.915,[
+    'Look, Ben. Two little red funnels.',
+    'He kept asking me if the little boat would be all right.',
+    'All that water coming over the side, and that was what he was worried about.',
+    'Thank you for bringing her home.'
   ])
 ]
 def filterband(x,f1,f2,sr):
@@ -63,10 +69,10 @@ for i,(speaker,voice,speed,lines) in enumerate(calls):
         speech=line.replace('Morrow Quay','Morrow Key').replace('Anthea','Ann Thea')
         seed=hashlib.sha256((speech+voice+str(speed)).encode()).hexdigest()[:16]
         raw=work/(seed+'.wav')
-        if raw.exists():x,sr=sf.read(raw)
-        else:
+        if not raw.exists():
             x,sr=synth.create(speech,voice=voice,speed=speed,lang='en-gb' if voice.startswith('b') else 'en-us')
             sf.write(raw,x,sr)
+        x,sr=sf.read(raw)
         x=x/max(.021,np.sqrt(np.mean(x*x)))*.124
         start=sum(map(len,chunks))/sr
         captions.append([round(start,3),round(start+len(x)/sr+.186,3),line])
@@ -88,6 +94,10 @@ for i,(speaker,voice,speed,lines) in enumerate(calls):
     hiss=(.021+(1.-np.clip(dropout,0,1))*.076)*noise
     mix=gate*(source*dropout+hiss+bed*.018+.0016*np.sin(2*np.pi*1440*t))+burst*noise*.243
     mix=np.clip(filterband(mix,237,4140,sr),-.916,.916)
+    # The last exchange comes from a few metres away on the dock.
+    if i==5:
+        dry=filterband(audio,116,9410,sr)
+        mix=np.tanh((dry+.074*np.roll(dry,807)+.036*np.roll(dry,2294))*2.5)*.872
     data=work/('mixed-'+str(i)+'.wav')
     sf.write(data,mix,sr)
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(data),'-map_metadata','-1','-b:a','64k',str(out/('call'+str(i)+'.mp3'))],check=True)

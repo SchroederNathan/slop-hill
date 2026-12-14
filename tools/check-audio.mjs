@@ -51,8 +51,8 @@ try{
     return {rms,bad}
   })
   assert.deepEqual(errors,[])
-  assert.equal(results.rms.length,12)
+  assert.equal(results.rms.length,13)
   for(const [name,n] of results.rms)assert(n>.008&&n<.7,name)
   assert.deepEqual(results.bad,[])
-  console.log('Decoded twelve tracks, all timed captions and all 34 sound effects')
+  console.log('Decoded thirteen tracks, all timed captions and all 34 sound effects')
 }finally{await browser.close()}
