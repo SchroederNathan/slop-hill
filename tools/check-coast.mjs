@@ -1,3 +1,4 @@
+import {midway} from '../world/midway.js'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {build} from '../world/index.js'
@@ -20,14 +21,16 @@ function line(start,end,point){
 }
 for(const side of [-1,1])line(-80,158,z=>[side*158,z])
 line(-158,158,x=>[x,158])
-for(let [l,r] of [[-158,westPath-3.92],[westPath+3.92,-5.855],[.305,eastPath-3.92],[eastPath+3.92,158]])
+for(let [l,r] of [[-158,westPath-3.92],[westPath+3.92,-5.855],[.305,eastPath-3.92],[eastPath+3.92,midway.gate-midway.opening/2],[midway.gate+midway.opening/2,158]])
   line(l,r,x=>[x,quay+.051])
 line(-5.766,.207,x=>[x,pierTip+.184])
 line(eastPath-3.92,eastPath+3.8,x=>[x,eastStop])
+line(midway.left,midway.right,x=>[x,midway.edge])
+for(const side of [midway.left,midway.right])line(midway.edge,-80,z=>[side,z])
 console.log('Sampled',count,'contacts on the boundary and quay')
 const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
 const sim=simulation(instance.exports,world)
-for(const [x,y,z,yaw,axis,limit] of [[0,.057,pierTip+1.617,0,2,pierTip],
+for(const [x,y,z,yaw,axis,limit] of [[119,.14,-115.8,0,2,midway.edge],[149.44,.14,-94,-Math.PI/2,0,midway.right],[0,.057,pierTip+1.617,0,2,pierTip],
   [westPath,.131,-124,0,2,-125.418],[eastPath,.136,-152,0,2,eastStop],
   [-17.636,.012,-77.88,0,2,-80],[114,0,-78,0,2,-80],[-155,0,13,Math.PI/2,0,-158],
   [155,0,53,-Math.PI/2,0,158],[22,0,155,Math.PI,2,158],[109,.041,151,Math.PI,2,158]]){

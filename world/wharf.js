@@ -1,3 +1,4 @@
+import {midway} from './midway.js'
 import {M,mat,steel,tar,PI,TAU,X,Y,Z,add,plus,mix,scale,sub,rot,len,random} from './build.js'
 import {Frame,steps} from './frame.js'
 import {mooring,handrail,coil,reel} from './seamanship.js'
@@ -115,14 +116,14 @@ function apron(w){
       w.box(p,[.256,2.149,.322],M.boards)
       if(j===0)w.prop('old_tyre',add(p,[0,-.197,-.316],1),0,r(1.532,2.13),r(-2.,2.))
     }
-    const near=[eastPath,westPath,jetty].some(p=>Math.abs(x-p)<6.8)
+    const near=[eastPath,westPath,jetty,midway.gate].some(p=>Math.abs(x-p)<6.8)
     if(!near){
       w.box([x,.093,quay+.141],[delta-.027,.184,.376],steel,true)
       if(i%5===0)mooring(w,[x,0,quay+.836],0,1.118)
       if(i%7===0)w.prop('lifebuoy',[x,.484,quay+.369],0,.994)
     }
   }
-  for(let [a,b] of [[-160,westPath-3.917],[westPath+3.917,jetty-3.077],[jetty+3.077,eastPath-3.919],[eastPath+3.919,160]])
+  for(let [a,b] of [[-160,westPath-3.917],[westPath+3.917,jetty-3.077],[jetty+3.077,eastPath-3.919],[eastPath+3.919,midway.gate-midway.opening/2],[midway.gate+midway.opening/2,160]])
     guard(w,[a,0,quay+.051],[b,0,quay+.051])
   for(let i=-158;i<157;i+=5.944){
     w.box([i,.011,-76.904],[4.156,.016,.147],{...safety,layer:50})

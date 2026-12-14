@@ -22,6 +22,7 @@ float shore(vec2 p){
     dist=min(dist,box(p-vec2(-61.77,-121.5),vec2(32.32,3.926)));
     dist=min(dist,box(p-vec2(77.,-150.52),vec2(11.07,3.395)));
     dist=min(dist,box(p-vec2(54.,-154.22),vec2(13.317,12.711)));
+    dist=min(dist,box(p-vec2(125.4875,-98.907),vec2(26.0325,18.907)));
     return max(0.,dist);
 }
 float fresnel(vec3 n,vec3 d){

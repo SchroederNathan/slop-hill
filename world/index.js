@@ -1,3 +1,4 @@
+import {pier} from './pier.js'
 import {yard} from './yard.js'
 import {gantries} from './gantry.js'
 import {viaduct} from './viaduct.js'
@@ -29,6 +30,7 @@ export function build(bake=false){
   terrain(w)
   bluff(w)
   wharf(w)
+  pier(w)
   gantries(w)
   yard(w)
   glassyPoint(w)

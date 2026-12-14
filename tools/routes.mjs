@@ -1,3 +1,4 @@
+import {pierPoint} from '../world/midway.js'
 import {stationY,landingX,terminalX,stepsFoot} from '../world/viaduct.js'
 import {tread,count,isle,turn} from '../world/point.js'
 import {start} from '../app/simulation.js'
@@ -29,6 +30,9 @@ const stationPath=s=>[[landingX(s),0,stepsFoot-2.033],[landingX(s),stationY,-2.6
 const highPath=[[-117.85,0,-22.449],[-117.85,2.58,-32],[-89.1,2.58,-32],[-89.1,5.16,-42.644],
   [-89.1,5.16,-57.13],[-89.1,2.58,-71.337],[-89.1,0,-79.274]]
 export const routes={
+  midway:[[135.403,0,-73.95],[135.13,.139,-84.195],pierPoint([0,0,9.074]),pierPoint([0,.398,2.941]),21],
+  boardwalk:[[135.403,0,-73.95],[135.13,.139,-84.195],[127.17,.139,-85.056],[116.739,.139,-89.627],
+    [106.729,.139,-98.739],[106.72,.139,-110.873],[126.498,.139,-111.198]],
   containers:highPath,
   wharfToStation:highPath.slice().reverse(),
   westYard:[...stationPath(-1),20,[-129.42,trackHeight,4.378],[-43.573,trackHeight,5.811],[-29.722,trackHeight,5.82],signalman,2],
