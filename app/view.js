@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {firelight} from './fire.js'
 import {Temporal} from './temporal.js'
 import printAtlas from '../world/print.js'
 import {grid} from '../world/lighting.js'
@@ -134,6 +135,7 @@ export class View {
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
     this.quad.frustumCulled=false
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
+    firelight(this)
     this.resetShadows()
   }
   add(mesh,range=0,cast=true){
@@ -232,10 +234,10 @@ export class View {
     for(let i=0;i<3;i++){
       const fire=nearFires[i]
       if(!fire){u.firePos.value[i].setScalar(1e4);continue}
-      const t=time+i
+      const t=time+fire.phase
       const jiggle=.93+.075*Math.sin(t*9)+.065*Math.sin(t*16+.5)+.054*Math.sin(t*31)
       u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
-      u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*frame[27]/frame[23])
+      u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range
     if(!this.cacheFar||p.distanceTo(this.lastSun)>10)this.arrange?.(camera,true)

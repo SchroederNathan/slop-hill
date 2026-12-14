@@ -204,7 +204,7 @@ impl Game for LowWater {
                     .shadows(true),
             );
             out.instance("brazier")
-                .look(Lamp::new([1., 0.267, 0.044], 2550., 10.));
+                .look(Lamp::new([1., 0.218, 0.038], 17200., 9.6));
         });
         out.each::<Walker>(w, |e, s, o| {
             let position = w.get::<Transform>(e).unwrap().0.translation;

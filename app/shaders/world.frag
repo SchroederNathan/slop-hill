@@ -225,6 +225,20 @@ void main(){
         c=c*.065+mix(.019,.096,wear.r)*reflected+blind*vec3(.044,.036,.027);
         c*=mix(.23,1.,step(.07,seed));
     }
+    #ifdef SALVAGE
+      if(layer==0.){
+          vec3 glow=vec3(0.);
+          for(int i=0;i<3;i++){
+              vec3 local=firePos[i]-p;
+              if(dot(local.xz,local.xz)<.24&&local.y>0.&&local.y<2.1){
+                  float lip=1.-smoothstep(.37,.731,local.y);
+                  float vent=smoothstep(.9,1.267,local.y);
+                  glow+=fireColour[i]*(lip*.51+vent*.123+.098)*(base*2.12+.016);
+              }
+          }
+          c+=glow;
+      }
+    #endif
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
     if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
