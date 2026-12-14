@@ -1,0 +1,26 @@
+[package]
+name = "low-water"
+edition = "2021"
+version = "1.0.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+exact-game-core = {path="../.work/exact3/game/core"}
+exact-game-3d = {path="../.work/exact3/game/3d"}
+exact-game-spatial = {path="../.work/exact3/game/spatial"}
+exact-game-collide = {path="../.work/exact3/game/collide"}
+exact-game-physics-kinematic = {path="../.work/exact3/game/kinematic"}
+
+[profile.dev]
+opt-level = 1
+
+[profile.release]
+lto = true
+opt-level = 3
+panic = "abort"
+codegen-units = 1
+overflow-checks = true
+strip = true

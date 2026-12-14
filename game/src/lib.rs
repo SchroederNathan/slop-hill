@@ -1,0 +1,315 @@
+//! Fixed-step exploration. All distances are in metres, Y is up and north is -Z.
+use exact_game_3d::{Lamp, Spot, Sun};
+use exact_game_collide::{self as collide, Collider, Filter, Ray, Shape};
+use exact_game_core::math::{self, Pose, Quat, Vec3};
+use exact_game_core::*;
+use exact_game_physics_kinematic::{self as kinematic, Character};
+use exact_game_spatial::Grid;
+
+mod bounce;
+pub mod host;
+#[cfg(test)]
+mod tests;
+
+const RADIUS: f32 = 0.29;
+const HEIGHT: f32 = 1.76;
+const SKIN: f32 = 0.008;
+const CENTRE: f32 = HEIGHT / 2. + SKIN;
+const GRAVITY: f32 = 15.;
+const HOME: Vec3 = Vec3::new(3.7, 1.44, 15.6);
+
+#[derive(Clone, Copy, Debug, PartialEq, Data)]
+pub struct Block {
+    centre: Vec3,
+    half: Vec3,
+    rotation: Quat,
+    // Diffuse linear reflectance for sampling indirect light.
+    albedo: Vec3,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Data)]
+pub struct Signal {
+    number: u8,
+    point: Vec3,
+    requires: u32,
+}
+
+#[derive(Clone, Default, Data)]
+pub struct District {
+    #[data(owned)]
+    blocks: Vec<Block>,
+    #[data(owned)]
+    signals: Vec<Signal>,
+    origin: Vec3,
+    yaw: f32,
+    pitch: f32,
+    progress: u32,
+}
+
+#[derive(Clone, Copy, Default, Debug, PartialEq, Data)]
+pub struct Controls {
+    right: f32,
+    forward: f32,
+    turn: f32,
+    tilt: f32,
+    buttons: u32,
+}
+
+#[derive(Clone, Copy, PartialEq, Data)]
+struct Surface(Vec3);
+
+#[derive(Clone, Copy, Default, Debug, PartialEq, Data)]
+struct Walker {
+    yaw: f32,
+    pitch: f32,
+    velocity: Vec3,
+    grounded: bool,
+    stride: f32,
+    speed: f32,
+    breath: f32,
+    impact: f32,
+    crouch: f32,
+    lamp: bool,
+    progress: u32,
+    focus: i32,
+    event: i32,
+    sequence: u32,
+    bob: f32,
+    glow: [bounce::Sample; bounce::COUNT],
+}
+
+#[derive(Clone, Copy, PartialEq)]
+struct ViewState {
+    position: Vec3,
+    state: Walker,
+}
+
+components! {
+    saved: [Walker, Surface],
+    looks: [ViewState],
+}
+
+struct Streets;
+impl Grid for Streets {
+    const CELL: f32 = 4.;
+    const COARSE: u32 = 16;
+}
+impl kinematic::Limits for Streets {
+    const PAIRS: usize = 1;
+}
+
+pub struct LowWater;
+
+fn flashlight() -> Spot {
+    Spot::new([1., 0.937, 0.815], 14500., 32., 0.135, 0.44)
+}
+
+fn camera_rotation(s: &Walker) -> Quat {
+    Quat::from_axis_angle(Vec3::Y, s.yaw) * Quat::from_axis_angle(Vec3::X, s.pitch)
+}
+
+fn eyes(position: Vec3, s: &Walker) -> Vec3 {
+    position + Vec3::Y * (0.732 - 0.59 * s.crouch + s.bob)
+}
+
+impl Game for LowWater {
+    type Args = District;
+
+    fn registration() -> Registration {
+        let reg = Registration::new()
+            .hz(60)
+            .list(list())
+            .list(exact_game_3d::list())
+            .list(exact_game_3d::lamp_list());
+        kinematic::register::<Streets>(collide::register::<Streets>(reg))
+    }
+
+    fn setup(w: &mut World, args: &District) {
+        for b in &args.blocks {
+            let pose = Pose {
+                translation: b.centre,
+                rotation: b.rotation,
+                ..Pose::IDENTITY
+            };
+            w.spawn((
+                Transform(pose),
+                Collider::new(Shape::Box { half: b.half }),
+                Surface(b.albedo),
+            ));
+        }
+        let mut character = Character::new(RADIUS, HEIGHT);
+        character.skin = SKIN;
+        character.step = 0.285;
+        character.snap = 0.34;
+        w.spawn((
+            Transform(Pose {
+                translation: args.origin + Vec3::Y * CENTRE,
+                ..Pose::IDENTITY
+            }),
+            character,
+            Walker {
+                yaw: args.yaw,
+                pitch: args.pitch,
+                grounded: true,
+                progress: args.progress,
+                focus: -1,
+                event: -1,
+                ..Walker::default()
+            },
+        ));
+    }
+
+    fn tick(w: &mut World, input: &Input, args: &District) {
+        let cmd = input
+            .messages()
+            .iter()
+            .find(|m| m.topic == "drive")
+            .and_then(|m| m.value::<Controls>().ok())
+            .unwrap_or_default();
+        let e = w.query::<&Walker>().iter().next().unwrap().0;
+        let mut s = *w.require::<Walker>(e);
+        s.yaw += cmd.turn;
+        s.pitch = (s.pitch + cmd.tilt).clamp(-1.54, 1.54);
+        if cmd.buttons & 8 != 0 {
+            s.lamp = !s.lamp;
+        }
+        let position = walk(w, e, &mut s, cmd);
+        let eye = eyes(position, &s);
+        let rotation = camera_rotation(&s);
+        let forward = rotation.rotate(-Vec3::Z);
+        s.focus = focus(w, eye, forward, &args.signals);
+        if cmd.buttons & 4 != 0 && s.focus >= 0 {
+            let n = s.focus as u8;
+            let signal = args.signals.iter().find(|i| i.number == n).unwrap();
+            let ready = s.progress & signal.requires == signal.requires;
+            s.event = if ready { s.focus } else { s.focus + 32 };
+            if ready {
+                s.progress |= 1 << n;
+            }
+            s.sequence = s.sequence.wrapping_add(1);
+        }
+        if s.lamp {
+            s.glow = bounce::sample(w, flashlight(), eye, rotation);
+        } else {
+            s.glow = Default::default();
+        }
+        *w.require_mut::<Walker>(e) = s;
+    }
+
+    fn present(w: &Read, out: &mut Present, _: &Settings) {
+        out.global(|out| {
+            out.instance("dusk").look(
+                Sun::new(Vec3::new(0.80, -0.46, 0.48).normalize_or_zero(), 42000.)
+                    .colour([1., 0.747, 0.467])
+                    .shadows(true),
+            );
+            out.instance("brazier")
+                .look(Lamp::new([1., 0.267, 0.044], 2550., 10.));
+        });
+        out.each::<Walker>(w, |e, s, o| {
+            let position = w.get::<Transform>(e).unwrap().0.translation;
+            o.look(ViewState {
+                position,
+                state: *s,
+            });
+            if s.lamp {
+                o.look(flashlight());
+            }
+        });
+    }
+}
+
+fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls) -> Vec3 {
+    let dt = w.dt();
+    let duck = cmd.buttons & 16 != 0;
+    s.crouch += (f32::from(duck) - s.crouch) * 0.165;
+    let run = cmd.buttons & 1 != 0 && !duck;
+    let speed = if run {
+        5.65
+    } else if duck {
+        1.54
+    } else {
+        2.76
+    };
+    let direction = Vec3::new(cmd.right, 0., -cmd.forward);
+    let desired = Quat::from_axis_angle(Vec3::Y, s.yaw).rotate(direction)
+        * (speed / direction.length().max(1.));
+    let mut flat = Vec3::new(s.velocity.x, 0., s.velocity.z);
+    let rate = if !s.grounded {
+        7.
+    } else if desired == Vec3::ZERO {
+        28.
+    } else {
+        18.
+    };
+    let diff = desired - flat;
+    flat += diff * ((rate * dt) / diff.length().max(rate * dt));
+    let hop = s.grounded && cmd.buttons & 2 != 0;
+    let mut dy = if hop { 4.28 } else { s.velocity.y };
+    let y = if !s.grounded || hop {
+        (dy - 0.5 * GRAVITY * dt) * dt
+    } else {
+        0.
+    };
+    let moved = kinematic::walk(w, e, flat * dt + Vec3::Y * y);
+    s.grounded = moved.grounded && dy <= 0.;
+    s.impact *= 0.81;
+    if s.grounded && dy < -2.5 {
+        s.impact = (-dy * 0.1).min(1.);
+    }
+    if !s.grounded && dy > 0. && moved.moved.y + 0.0001 < y {
+        dy = 0.;
+    }
+    s.velocity = flat + Vec3::Y * if s.grounded { 0. } else { dy - GRAVITY * dt };
+    let xz = Vec3::new(moved.moved.x, 0., moved.moved.z).length();
+    let pace = if s.grounded { xz / dt } else { 0. };
+    s.speed += (pace - s.speed) * 0.21;
+    s.breath += ((pace / 5.65).min(1.) - s.breath) * 0.009;
+    if s.grounded {
+        s.stride += xz / (0.70 + 0.074 * pace);
+    }
+    // Smooth the eye across stair treads while retaining the physical capsule.
+    s.bob = if s.grounded {
+        (s.bob - moved.moved.y).clamp(-0.28, 0.28) * 0.775
+    } else {
+        s.bob * 0.8
+    };
+    let mut p = w.require::<Transform>(e).0.translation;
+    if p.y < -7. || !p.y.is_finite() {
+        p = HOME + Vec3::Y * CENTRE;
+        w.require_mut::<Transform>(e).0.translation = p;
+        s.velocity = Vec3::ZERO;
+    }
+    p
+}
+
+fn focus(w: &mut World, eye: Vec3, dir: Vec3, signals: &[Signal]) -> i32 {
+    let mut best = -1;
+    let mut score = -1.;
+    for item in signals {
+        let delta = item.point - eye;
+        let d = delta.length();
+        if d > 2.85 {
+            continue;
+        }
+        let align = dir.dot(delta.normalize_or_zero());
+        if align < (0.41 * d - 0.04).clamp(0.1, 0.88) || align <= score {
+            continue;
+        }
+        if d > 0.28
+            && collide::of(w)
+                .raycast(&Ray {
+                    origin: eye,
+                    direction: delta,
+                    max: d - 0.26,
+                    filter: Filter::ALL,
+                })
+                .is_some()
+        {
+            continue;
+        }
+        best = i32::from(item.number);
+        score = align;
+    }
+    best
+}
