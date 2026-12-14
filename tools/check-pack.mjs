@@ -23,3 +23,12 @@ for(const {lods} of Object.values(catalogue)){
   }
 }
 console.log(Object.keys(catalogue).length,'models with three valid detail levels')
+const {default:printing}=await import('../world/print.js')
+const bounds=[]
+for(const [id,[u,v,w,h]] of Object.entries(printing)){
+  const x=u*4096-12.5,y=v*4096-12.5,x2=x+w*4096+25,y2=y+h*4096+25
+  assert(x>=0&&y>=0&&x2<=4096&&y2<=4096,id)
+  for(const a of bounds)assert(x>=a[2]||y>=a[3]||x2<=a[0]||y2<=a[1],id+' overlaps '+a[4])
+  bounds.push([x,y,x2,y2,id])
+}
+console.log(bounds.length,'isolated prints')

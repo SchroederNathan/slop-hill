@@ -274,15 +274,96 @@ for i,(f,n) in enumerate([('94.2','IRENE'),('102.8','TRAM'),('106.4','HESPER')])
     text(n,133,28,145,22,'code',coal,5)
     text(f+' FM',133,74,213,49,'marker','#4b3326',angle=-2)
 
+# Navigation chart seen in the radio repair shop and aboard Hesper.
+canvas('soundings',1032,687,'#b4cec0')
+seaInk='#3b5f58'
+def coast(points):
+    d.polygon(points,'#dcd2aa',outline=seaInk,width=3)
+    for step in range(1,4):
+        d.line([(x,y-step*(8+3*math.sin(x*.043))) for x,y in points[1:-1]],fill='#6b9a89',width=1)
+coast([(14,683),(14,392),(93,401),(156,376),(224,395),(239,465),(347,464),(369,478),(575,478),(753,478),
+    (779,423),(811,422),(855,352),(918,317),(1015,310),(1015,682)])
+coast([(44,12),(162,12),(282,59),(320,109),(302,198),(256,230),(138,241),(42,164),(14,77),(14,13)])
+coast([(551,87),(623,67),(706,41),(741,96),(726,151),(658,194),(597,158),(550,141)])
+for x,y,u,v in [(381,269,124,106),(488,197,202,123),(468,311,153,141),(840,215,117,89)]:
+    for j in range(3):
+        d.ellipse((x-u-j*5,y-v-j*5,x+u+j*5,y+v+j*5),outline='#699789')
+for j in range(193):
+    x=rng.randint(59,972);y=rng.randint(49,424)
+    text(str(rng.randint(2,38)),x,y,12,9,'normal','#48655d')
+for j in range(1,22):rule(52*j,12,52*j,673,1,'#769583')
+for j in range(1,15):rule(12,52*j,1017,52*j,1,'#769583')
+for x in range(362,749,24):
+    rule(x,483,x,550,3,'#9b7956')
+for y in range(488,566,15):
+    rule(354,y,741,y,3,'#9b7956')
+for x,h,w in [(362,37,13),(375,19,38),(493,49,19),(629,39,21),(701,62,13)]:
+    d.rectangle((x,483-h,x+w,483),fill='#95785d')
+for j in [-1,1]:
+    rule(549+j*42,338,549+j*134,323,11,seaInk)
+    rule(549+j*133,322,549+j*213,268,11,seaInk)
+    rule(546+j*42,338,549+j*133,323,5,paper)
+for x,y in [(467,300),(618,337),(681,157),(489,446),(256,215)]:
+    for k in [8,14,19]:
+        d.ellipse((x-k,y-k,x+k,y+k),outline=rust,width=2)
+    d.ellipse((x-4,y-4,x+4,y+4),fill=rust)
+d.line([(429,37),(493,244),(544,325),(531,445)],fill=rust,width=3)
+for x,y,name,span in [(160,159,'NORTH SPIT',111),(648,111,'GLASSY POINT',143),(559,397,'INLET',69),(287,348,'OUTER  BAR',129),(872,444,'EAST WHARF',137)]:
+    text(name,x,y,span,13,'code',coal,7)
+text('MORROW QUAY',556,599,415,35,'serif',seaInk,21)
+text('SOUNDINGS  IN  FATHOMS   •   REVISED  04  /  69',556,639,421,13,'code',rust,4)
+for n in [31,44,65]:d.ellipse((161-n,556-n,161+n,556+n),outline=seaInk,width=2)
+for j in range(36):
+    a=j*math.pi/18
+    u,v=math.cos(a),math.sin(a)
+    d.line([(161+u*63,556+v*63),(161+u*(39 if j%3==0 else 56),556+v*(39 if j%3==0 else 56))],width=2,fill=seaInk)
+d.polygon([(161,481),(173,556),(161,633),(149,556)],fill=seaInk)
+text('N',161,465,14,15,'code',coal)
+frame(12,3,seaInk)
+for name,msg,fill in [('beacon','GLASSY POINT','#265056'),('mast','SECTOR LIGHT','#3f443d'),('launch','ANTHEA','#1a4a4f'),
+    ('dock','LANDING   3','#734232'),('ward','HOSPITAL  →','#1d564c'),('tram','←  GULL  LINE','#284742'),
+    ('shipway','TO  PILOT HOUSE','#893623'),('mill','GULL  FOUNDRY','#4e342a'),('bread','CORTLAND','#712818'),
+    ('west','WEST YARD','#604537'),('pump','PUMP  HOUSE','#2f4847'),('outer','OUTER  BAR','#234741'),
+    ('keeper','GLASSY   POINT','#224441'),('railside','TRACK   2','#585043'),('pier','FERRY  BASIN','#274740')]:
+    canvas(name,395,98,fill)
+    frame(4,2,paper,5)
+    text(msg,198,49,min(349,len(msg)*31),48,'normal',white,9)
+
+# A MaxRects pass keeps the chart and the small frequency cards together.
+def layout(prints,size):
+    space=[(0,0,size,size)]
+    out={}
+    order=sorted(prints.items(),key=lambda pair:-max(pair[1].size))
+    for key,data in order:
+        w,h=data.width+24,data.height+24
+        valid=[(min(c-w,d-h),max(c-w,d-h),b,a) for a,b,c,d in space if w<=c and h<=d]
+        if not valid:raise RuntimeError(key+' exceeds atlas')
+        _,_,y,x=min(valid)
+        out[key]=(x,y)
+        candidates=[]
+        for a,b,c,d in space:
+            if a+c<=x or x+w<=a or b+d<=y or y+h<=b:
+                candidates.append((a,b,c,d))
+                continue
+            if a<x:candidates.append((a,b,x-a,d))
+            if x+w<a+c:candidates.append((x+w,b,a+c-x-w,d))
+            if b<y:candidates.append((a,b,c,y-b))
+            if y+h<b+d:candidates.append((a,y+h,c,b+d-y-h))
+        def inside(p,q):
+            a,b,c,d=p
+            e,f,g,h=q
+            return a>=e and b>=f and a+c<=e+g and b+d<=f+h
+        space=[p for p in candidates if not any(p!=q and inside(p,q) for q in candidates)]
+    return out
+
 # Atlas. Copy two rows of edge texels into the gutter for mipmapped signs.
 S=4096
 out=Image.new('RGBA',(S,S))
-x=y=row=0
+coordinates=layout(prints,S)
 items={}
 for key,data in sorted(prints.items(),key=lambda pair:-pair[1].height):
     w,h=data.size
-    if x+w+24>S:x=0;y+=row;row=0
-    if y+h+24>S:raise RuntimeError(key+' exceeds atlas')
+    x,y=coordinates[key]
     ar=np.array(data)
     grain=prng.normal(size=(h,w))
     dirt=zoom(prng.normal(size=(max(2,h//14),max(2,w//14))),[h/max(2,h//14),w/max(2,w//14)],order=1)
@@ -293,8 +374,7 @@ for key,data in sorted(prints.items(),key=lambda pair:-pair[1].height):
     ar=np.pad(ar,((2,2),(2,2),(0,0)),mode='edge')
     out.paste(Image.fromarray(ar),(x+10,y+10))
     items[key]=[(x+12.5)/S,(y+12.5)/S,(w-1)/S,(h-1)/S]
-    x+=w+24;row=max(row,h+24)
-print(len(items),'prints, used height',y+row)
+print(len(items),'prints, coverage',round(sum((im.width+24)*(im.height+24) for im in prints.values())/S**2,3))
 out.save('public/surface/lettering.webp',quality=86,method=5)
 sheet=Image.new('RGB',(S,S),(82,79,75))
 sheet.paste(out,(0,0),out)
