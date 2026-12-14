@@ -381,6 +381,38 @@ frame(3,3,coal,1)
 text('CAUTION',66,24,117,26,'strong',coal,2)
 text('HIGH CUBE',66,62,116,22,'strong',coal,9)
 
+# The winter garden and the lighthouse museum shared a collection before the flood.
+canvas('winter',694,85,'#21544a')
+frame(4,2,paper,1)
+text('W I N T E R    G A R D E N',347,42,635,46,'serif',paper,3)
+canvas('whalebone',366,238,'#133934')
+frame(6,2,gold)
+text('S U N D A Y',183,43,268,37,'serif',gold,8)
+text('THE   MORROW   FIN   WHALE',183,92,308,18,'normal',paper,16)
+rule(31,121,335,121,2,gold)
+columns(31,139,309,57,2,2,paper)
+text('CITY  MARINE  COLLECTION    /    1929',183,213,273,9,'code',gold,9)
+for i,name in enumerate(['BEANS','CRESS','BARLEY','FENNEL']):
+    canvas('seed'+str(i),134,73,'#d1bb87')
+    text(name,67,34,111,44,'marker',coal,i*3,angle=i-2)
+canvas('parishclock',346,346,'#e8dab1')
+for q in range(3):
+    z=3+q*9
+    d.ellipse((z,z,345-z,345-z),outline=coal,width=[7,2,2][q])
+for i,n in enumerate(['XII','I','II','III','IV','V','VI','VII','VIII','IX','X','XI']):
+    a=math.pi*i/6.
+    x=173+math.sin(a)*115
+    y=173-math.cos(a)*115
+    text(n,x,y,len(n)*14+7,33,'serif',coal,5,angle=-30*i)
+for i in range(60):
+    a=math.pi*i/30.
+    x,y=math.sin(a),math.cos(a)
+    t=137 if i%5==0 else 143
+    rule(173+x*t,173-y*t,173+x*150,173-y*150,4 if i%5==0 else 2,coal)
+for a,l in [(2.083,88),(.508,124)]:
+    rule(173,173,173+l*math.sin(a),173-l*math.cos(a),11,coal)
+d.ellipse((163,163,183,183),fill=coal)
+
 # A MaxRects pass keeps the chart and the small frequency cards together.
 def layout(prints,size):
     space=[(0,0,size,size)]
