@@ -11,7 +11,7 @@ struct Host {
 struct Session {
     sim: Sim,
     player: Entity,
-    frame: [f32; 128],
+    frame: [f32; 129],
 }
 thread_local! { static GAME: RefCell<Host> = RefCell::new(Host::default()); }
 
@@ -95,7 +95,7 @@ pub extern "C" fn wheel(x: f32, y: f32, z: f32, yaw: f32, radius: f32, drop: f32
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn marker(number: u32, x: f32, y: f32, z: f32, requires: u32, frequency: i32) {
-    assert!(number < 24 && (frequency == 0 || (870..=1080).contains(&frequency)));
+    assert!(number < 32 && (frequency == 0 || (870..=1080).contains(&frequency)));
     GAME.with_borrow_mut(|host| {
         host.layout.signals.push(Signal {
             number: number as u8,
@@ -121,7 +121,7 @@ pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: 
         host.live = Some(Session {
             sim,
             player,
-            frame: [0.; 128],
+            frame: [0.; 129],
         });
     });
 }
@@ -176,7 +176,7 @@ pub extern "C" fn present() -> *const f32 {
             s.crouch,
             f32::from(s.grounded),
             f32::from(s.lamp),
-            s.progress as f32,
+            f32::from(s.progress as u16),
             s.focus as f32,
             s.event as f32,
             s.sequence as f32,
@@ -225,6 +225,9 @@ pub extern "C" fn present() -> *const f32 {
             s.ride.status(),
             s.ride.angle(),
         ]);
+        // f32 cannot represent every u32. Preserve every discovery bit even
+        // when the very first receiver and the very last note are both set.
+        frame[128] = f32::from((s.progress >> 16) as u16);
         frame.as_ptr()
     })
 }

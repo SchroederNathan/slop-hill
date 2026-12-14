@@ -18,7 +18,11 @@ export function simulation(game,world){
   for(const node of world.signals)game.marker(...node)
   function frame(){
     const ptr=game.present()
-    return new Float32Array(game.memory.buffer,ptr,128).slice()
+    const snapshot=new Float32Array(game.memory.buffer,ptr,129)
+    const state=new Float64Array(128)
+    state.set(snapshot.subarray(0,128))
+    state[12]+=snapshot[128]*65536
+    return state
   }
   function spawn(position=start,progress=0){
     game.spawn(...position,progress)

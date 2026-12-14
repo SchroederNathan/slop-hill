@@ -10,7 +10,7 @@ export function fixtures(view,world){
   view.u.practicalColour={value:power}
   view.u.received={value:0}
   view.updateFixtures=(eye,frame,time)=>{
-    view.u.received.value=frame[12]
+    view.u.received.value=frame[12]&0xffff
     for(const l of lamps)l.d=l.pos.distanceTo(eye)-l.radius
     lamps.sort((a,b)=>a.d-b.d)
     for(let i=0;i<6;i++){
