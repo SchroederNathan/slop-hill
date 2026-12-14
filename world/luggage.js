@@ -127,6 +127,10 @@ function overhead(f){
     f.beam(add(a,Y,.105),add(b,Y,.105),.054,.214,oxide,Y)
     if(i%5===0){
       f.tube(add(a,Y,.192),[a[0],7.962,a[2]],.038,black,7)
+      if(Math.abs(a[0])>straight){
+        const x=Math.round(a[0]/2.227)*2.227
+        f.beam([a[0],7.961,a[2]],[x,7.961,a[2]+.021],.129,.138,steelwork,Y)
+      }
       f.box(add(a,Y,.32),[.284,.113,.282],amber)
     }
   }
@@ -135,7 +139,7 @@ function overhead(f){
     f.box([x,7.976,0],[.163,.224,12.83],steelwork)
     f.tube([x,7.924,0],[x,7.921+5.711*Math.sqrt(1-(x/15.8)**2),0],.046,black,7)
     for(let s of [-1,1]){
-      f.beam([x,8.013,s*6.077],[x,8.079+2.018*Math.sqrt(1-(x/15.8)**2),s*6.456],.069,.062,oxide)
+      f.beam([x,8.013,s*6.077],[x,7.962,s*7.2],.129,.138,oxide,Y)
     }
   }
   for(let s of [-1,1]){

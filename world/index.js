@@ -1,5 +1,6 @@
 import {depot,centre} from './depot.js'
 import {luggage} from './luggage.js'
+import {sorting} from './sorting.js'
 import {parish} from './parish.js'
 import {closing} from './portals.js'
 import {highPass} from './highpass.js'
@@ -56,6 +57,7 @@ export function build(bake=false){
   parish(w)
   depot(w)
   luggage(w,centre)
+  sorting(w)
   receivers(w,lots)
   diner(lots.diner)
   clinic(lots.hospital)
