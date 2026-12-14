@@ -1,0 +1,11 @@
+.work/
+.DS_Store
+node_modules/
+target/
+dist/
+.cloudflare/
+.wrangler/
+public/runtime/
+test-results/
+.env*
+__pycache__/
