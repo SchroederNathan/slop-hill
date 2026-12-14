@@ -1,0 +1,194 @@
+// A single geometric description feeds the renderer, the daylight tracer and Exact3.
+import {reflectance} from './surfaces.js'
+
+export const X=[1,0,0], Y=[0,1,0], Z=[0,0,1], PI=Math.PI, TAU=PI*2
+export const plus=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]]
+export const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
+export const scale=(a,s)=>[a[0]*s,a[1]*s,a[2]*s]
+export const add=(p,d,t)=>[p[0]+t*d[0],p[1]+t*d[1],p[2]+t*d[2]]
+export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
+export const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+export const len=a=>Math.sqrt(dot(a,a))
+export const unit=a=>scale(a,1/(len(a)||1))
+export const mix=(a,b,t)=>add(a,sub(b,a),t)
+export const clamp=(v,min=0,max=1)=>Math.max(min,Math.min(max,v))
+export const rgb=c=>[c>>16&255,c>>8&255,c&255]
+export const rot=(a,angle)=>[a[0]*Math.cos(angle)+a[2]*Math.sin(angle),a[1],a[2]*Math.cos(angle)-a[0]*Math.sin(angle)]
+export function random(seed=2024){
+  return (lo=0,hi=1)=>{
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    return lo+(hi-lo)*seed/4294967296
+  }
+}
+
+export const layers=Object.keys(reflectance)
+export const size={ruin:3.8,stucco:3.6,cement:2.7,brick:2.35,tile:1.85,rust:1.7,
+  plate:1.75,boards:2.1,leaves:2.75,rubble:2.8,stone:3.2,asphalt:3.6,bark:1.7,
+  moss:2.2,crack:3.5,panel:2.1,pave:2.65,roofing:3.2,red:2.1,grime:3.2,iron:1.25,
+  wood:2.2,path:2.65,paint:2.85}
+export function mat(name,tint=0xffffff,span=size[name],pass='solid'){
+  const t=rgb(tint)
+  const albedo=reflectance[name].map((v,i)=>v*Math.pow(t[i]/255,2.2))
+  return {name,t,span,layer:layers.indexOf(name),pass,albedo}
+}
+export const M=Object.fromEntries(layers.map(k=>[k,mat(k)]))
+export const steel=mat('rust',0xb7bfbd,.94)
+export const tar=mat('plate',0x545f66,1.15)
+export const glass=mat('grime',0xe1f7fb,2.75,'glass')
+export const ATLAS=2048
+
+// Pack rectangular light charts. Texel centres cover the interior, with two texels
+// of replicated edge lighting on each side for filtering across seams.
+function layout(charts){
+  let x=0,y=0,r=0,area=0
+  for(const c of charts.sort((a,b)=>b.h-a.h||b.w-a.w)){
+    if(x+c.w+4>ATLAS){x=0;y+=r;r=0}
+    if(y+c.h+4>ATLAS) throw new Error('Lightmap full at '+c.id)
+    c.x=x+2;c.y=y+2
+    const u=c.x/ATLAS,v=c.y/ATLAS,du=c.w/ATLAS,dv=c.h/ATLAS
+    c.batch.lm.splice(c.index,8,u,v,u+du,v,u+du,v+dv,u,v+dv)
+    x+=c.w+4;r=Math.max(r,c.h+4);area+=c.w*c.h
+  }
+  return area
+}
+function batch(){return {p:[],n:[],uv:[],ink:[],lm:[],idx:[]}}
+const ident=[X,Y,Z]
+
+export class District {
+  constructor(baking=false){
+    this.baking=baking
+    this.groups=new Map()
+    this.blocks=[]
+    this.signals=[]
+    this.fires=[]
+    this.props=[]
+    this.words=[]
+    this.plants=[]
+    this.charts=[]
+    this.triangles=[]
+    this.range=0
+    this.rays=true
+  }
+
+  // Range and shadow cost are independent. Keep heavy fragments out of the bake.
+  detail(range,draw,cast=false){
+    const old=this.range, before=this.rays
+    this.range=range;this.rays=cast
+    draw()
+    this.range=old;this.rays=before
+  }
+
+  group(p,pass){
+    const step=this.range>0&&this.range<=20?10:24
+    const key=[pass,this.range,Math.floor(p[0]/step+.5),Math.floor(p[2]/step+.5)].join('/')
+    let g=this.groups.get(key)
+    if(!g){
+      g={...batch(),pass,range:this.range}
+      this.groups.set(key,g)
+    }
+    return g
+  }
+
+  // Vertices wind counter-clockwise around the lit side. Faces of boxes are
+  // independent so the baker never filters through corners into a wall's back.
+  face(a,b,c,d,m=M.cement,density=0,uv=null,ns=null){
+    const u=sub(b,a),v=sub(d||c,a)
+    const n=unit(cross(u,v))
+    if(this.baking){
+      if(this.rays&&m.pass==='solid'&&len(u)*len(v)>.008){
+        this.triangles.push(...a,...b,...c,...m.albedo)
+        if(d)this.triangles.push(...a,...c,...d,...m.albedo)
+      }
+      if(!density)return
+    }
+    const g=this.group(a,m.pass),i=g.p.length/3
+    const points=d?[a,b,c,d]:[a,b,c]
+    const s=unit(u),t=cross(n,s)
+    // World-space projection on the face axes keeps mortar courses continuous.
+    const scaleUV=1/m.span
+    if(density&&d){
+      this.charts.push({batch:g,index:g.lm.length,a,u,v,n,
+        w:Math.max(2,Math.ceil(len(u)*density)),h:Math.max(2,Math.ceil(len(v)*density)),id:this.charts.length})
+    }
+    for(let j=0;j<points.length;j++){
+      const p=points[j]
+      g.p.push(...p)
+      g.n.push(...(ns?ns[j]:n))
+      g.ink.push(...m.t,m.layer)
+      if(uv)g.uv.push(...uv[j])
+      else g.uv.push(dot(p,s)*scaleUV,dot(p,t)*scaleUV)
+      g.lm.push(0,0)
+    }
+    g.idx.push(i,i+1,i+2)
+    if(d)g.idx.push(i,i+2,i+3)
+  }
+
+  rect(o,u,v,m,density=0,uv){
+    this.face(o,plus(o,u),plus(plus(o,u),v),plus(o,v),m,density,uv)
+  }
+
+  obstacle(p,d,m=M.cement,yaw=0,pitch=0,roll=0){
+    this.blocks.push([...p,...d,yaw,pitch,roll,...m.albedo])
+  }
+
+  cuboid(p,axes,dimensions,m,density=0){
+    const [x,y,z]=axes.map((v,i)=>scale(v,dimensions[i]))
+    const corner=add(p,plus(plus(x,y),z),-.5)
+    const large=(a,b)=>Math.min(a,b)>.245?density:0
+    const [w,h,d]=dimensions
+    this.rect(plus(corner,z),x,y,m,large(w,h))
+    this.rect(plus(corner,x),scale(x,-1),y,m,large(w,h))
+    this.rect(corner,z,y,m,large(d,h))
+    this.rect(plus(plus(corner,x),z),scale(z,-1),y,m,large(d,h))
+    this.rect(plus(plus(corner,y),z),x,scale(z,-1),m,large(w,d))
+    this.rect(corner,x,z,m,large(w,d))
+  }
+
+  box(p,d,m=M.cement,solid=false,yaw=0,density=0){
+    this.cuboid(p,yaw?[rot(X,yaw),Y,rot(Z,yaw)]:ident,d,m,density)
+    if(solid)this.obstacle(p,d,m,yaw)
+  }
+  beam(a,b,w,d,m=steel,guide=null){
+    const u=sub(b,a),j=unit(u)
+    const i=unit(cross(j,guide||(Math.abs(j[2])<.95?Z:X)))
+    this.cuboid(mix(a,b,.5),[i,j,cross(i,j)],[w,len(u),d],m)
+  }
+  tube(a,b,r,m=steel,sides=8,r2=r,cap=false){
+    const axis=unit(sub(b,a)),t=unit(cross(axis,Math.abs(axis[1])<.99?Y:Z)),s=cross(axis,t)
+    let prev=t
+    const length=len(sub(b,a))/m.span
+    const perimeter=TAU*r/m.span
+    for(let i=1;i<=sides;i++){
+      const angle=TAU*i/sides
+      const next=add(scale(t,Math.cos(angle)),s,Math.sin(angle))
+      const u=(i-1)/sides*perimeter,v=i/sides*perimeter
+      const p=add(a,prev,r),q=add(a,next,r),j=add(b,next,r2),k=add(b,prev,r2)
+      this.face(p,q,j,k,m,0,[[u,0],[v,0],[v,length],[u,length]],[prev,next,next,prev])
+      if(cap){this.face(a,q,p,null,m);this.face(b,k,j,null,m)}
+      prev=next
+    }
+  }
+  cable(a,b,sag,r,m=tar,count=12){
+    let p=a
+    for(let i=1;i<=count;i++){
+      const t=i/count,q=add(mix(a,b,t),Y,-4*sag*t*(1-t))
+      this.tube(p,q,r,m,5)
+      p=q
+    }
+  }
+  sign(id,p,w,h,yaw=0,kind='sign',tilt=0,roll=0){
+    this.words.push({id,p,w,h,yaw,kind,tilt,roll})
+  }
+  prop(id,p,yaw=0,s=1,roll=0,tilt=0){
+    this.props.push({id,p,yaw,s,roll,tilt})
+  }
+  plant(id,p,s=1,yaw=0){
+    this.plants.push({id,p,s,yaw})
+  }
+  fire(p,s=1){this.fires.push({p,s})}
+  signal(number,p,requires=0){this.signals.push([number,...p,requires])}
+  finish(){
+    this.texels=layout(this.charts)
+    return this
+  }
+}
