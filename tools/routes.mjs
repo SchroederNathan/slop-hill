@@ -1,3 +1,4 @@
+import {parishPoint} from '../world/parish.js'
 import {mainTrail,loop,fork,groundPoint} from '../world/parkland.js'
 import {pierPoint} from '../world/midway.js'
 import {stationY,landingX,terminalX,stepsFoot} from '../world/viaduct.js'
@@ -34,6 +35,7 @@ const overpass=[[-53.741,0,121.104],[-49.15,.091,121.078],[-20.398,6.569,121.042
   [38.575,6.45,121.008],[69.542,0,121.09],[78.591,0,121.145]]
 export const routes={
   overpass,
+  parish:[[0,0,-24.273],[0,.193,-16.688],[0,.196,-13.768],[0,.196,-2.684],[0,.196,8.616]].map(parishPoint),
   tunnel:[[-.094,0,89.637],[-.209,0,115.694],[-.572,0,127.136],[-3.126,0,131.417],[-3.282,0,134.992],[-3.982,0,140.882],
     [-4.014,.089,144.473],[-3.892,.089,149.212],[-3.784,.089,153.447]],
   highStreet:overpass.slice().reverse(),
