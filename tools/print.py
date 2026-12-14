@@ -413,6 +413,44 @@ for a,l in [(2.083,88),(.508,124)]:
     rule(173,173,173+l*math.sin(a),173-l*math.cos(a),11,coal)
 d.ellipse((163,163,183,183),fill=coal)
 
+# The beam scales were moved from Herring Row to West Shore when the last
+# freight trains came in. Both still have the same green enamel nameplate.
+canvas('spring',286,286)
+d.ellipse((2,2,284,284),'#f9e9bf',outline=coal,width=5)
+for i in range(80):
+    a=math.pi*i/40
+    u=math.sin(a)
+    v=-math.cos(a)
+    r=107 if i%4==0 else 118
+    rule(143+u*r,143+v*r,143+u*133,143+v*133,4 if i%4==0 else 2,coal)
+    if i%4==0:
+        text(str(i//4),143+u*92,143+v*92,10 if i<40 else 21,16,'normal',coal)
+text('HOLLIS',143,104,72,18,'serif',sea)
+text('KILOGRAMS',143,184,72,10,'normal',coal,13)
+text('No. 412',143,199,40,8,'code',rust)
+canvas('ticket',190,98,'#dfbd86')
+frame(5,2,'#92362d',4)
+text('WEST  SHORE',72,24,116,19,'normal',coal,12)
+rule(13,40,130,40,2,rust)
+text('00349',72,64,109,31,'code',rust)
+text('349',165,49,62,18,'code',coal,6,90)
+for y in range(1,98,5):rule(138,y,138,y+2,2,coal)
+canvas('claim',442,87,'#1b4e4a')
+frame(4,3,paper)
+text('BAGGAGE   CLAIM',221,43,392,45,'normal',paper,24)
+canvas('herring',608,118,'#174457')
+frame(5,3)
+text('HERRING   ROW',353,58,456,63,'slab',paper,13)
+d.polygon([(20,33),(61,58),(20,87)],paper)
+d.ellipse((38,37,110,81),paper)
+d.ellipse((85,48,96,59),coal)
+for i,name in enumerate(['C O D','OYSTERS','HAKE','MUSSELS']):
+    canvas('catch'+str(i),158,116,'#222c2b')
+    frame(3,2,paper,1)
+    text(name,79,32,118,27,'marker',paper,3,2)
+    text(['2.45','4.00','1.95','3.50'][i],66,78,92,34,'marker','#f1ca7e',2,5)
+    text('/ DZ' if i==1 else '/ LB',131,83,32,14,'marker',paper,1)
+
 # A MaxRects pass keeps the chart and the small frequency cards together.
 def layout(prints,size):
     space=[(0,0,size,size)]
@@ -447,6 +485,8 @@ out=Image.new('RGBA',(S,S))
 # size. Give the saved space to documents that can be examined closely.
 for key,*_ in shops:
     prints[key]=prints[key].resize((1008,85),Image.Resampling.LANCZOS)
+for key in ['back','quiet','flood','safe','bridge','signal','gone','listen','alive','count','notide']:
+    prints[key]=prints[key].resize((588,176),Image.Resampling.LANCZOS)
 coordinates=layout(prints,S)
 items={}
 for key,data in sorted(prints.items(),key=lambda pair:-pair[1].height):
