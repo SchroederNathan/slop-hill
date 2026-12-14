@@ -256,3 +256,38 @@ fn wheel_skip_lands_clear_of_the_chassis() {
     assert_eq!(back.state.yaw, 0.741);
     assert_eq!(back.state.progress, 1 << 21);
 }
+
+#[test]
+fn terrain_is_the_same_surface_for_feet_and_reflected_light() {
+    let mut hills = District {
+        ground: Ground {
+            corner: Vec3::new(-3., 0., -17.),
+            width: 6,
+            depth: 20,
+            spacing: 1.,
+            samples: (0..21).flat_map(|z| [0.19 * (20 - z) as f32; 7]).collect(),
+        },
+        origin: Vec3::new(0., 0.57, 0.),
+        pitch: -0.58,
+        ..District::default()
+    };
+    hills.signals.push(Signal {
+        number: 1,
+        point: Vec3::new(0., -0.4, -2.),
+        requires: 0,
+        frequency: 0,
+    });
+    let mut sim = launch(hills);
+    let at = play(&mut sim, 1, 0., 8);
+    assert_eq!(at.state.focus, -1);
+    assert!(at.state.glow[0].intensity.x > 0.);
+    let high = play(&mut sim, 140, 1., 1);
+    assert!(high.position.z < -10.);
+    assert!((high.position.y - CENTRE - (3. - high.position.z) * 0.19).abs() < 0.04);
+    let before = high.state.glow[0];
+    assert!(
+        before.normal.y > 0.95 && before.normal.z > 0.15,
+        "{before:?}"
+    );
+    assert!((before.centre.y - (3. - before.centre.z) * 0.19).abs() < 0.065);
+}

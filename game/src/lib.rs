@@ -1,6 +1,6 @@
 //! Fixed-step exploration. All distances are in metres, Y is up and north is -Z.
 use exact_game_3d::{Lamp, Spot, Sun};
-use exact_game_collide::{self as collide, Collider, Filter, Ray, Shape};
+use exact_game_collide::{self as collide, Collider, Filter, Heightfield, Ray, Shape, Source};
 use exact_game_core::math::{self, Pose, Quat, Vec3};
 use exact_game_core::*;
 use exact_game_physics_kinematic::{self as kinematic, Character};
@@ -37,8 +37,35 @@ pub struct Signal {
     frequency: i32,
 }
 
+/// A shared height grid. The exact diagonal is also used by the renderer,
+/// including when sampling foliage and paths at fractional coordinates.
+#[derive(Clone, Default, Data)]
+struct Ground {
+    corner: Vec3,
+    width: i32,
+    depth: i32,
+    spacing: f32,
+    #[data(owned)]
+    samples: Vec<f32>,
+}
+
+impl Ground {
+    fn source(&self, owner: Entity) -> impl Source + '_ {
+        Heightfield::new(
+            owner,
+            1,
+            self.corner,
+            self.spacing.max(0.01),
+            [0, 0],
+            [self.width, self.depth],
+            |[x, z]| self.samples[(z * (self.width + 1) + x) as usize],
+        )
+    }
+}
+
 #[derive(Clone, Default, Data)]
 pub struct District {
+    ground: Ground,
     #[data(owned)]
     blocks: Vec<Block>,
     wheel: wheel::Wheel,
@@ -65,6 +92,7 @@ struct Surface(Vec3);
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Data)]
 struct Walker {
+    landscape: Entity,
     yaw: f32,
     pitch: f32,
     velocity: Vec3,
@@ -145,6 +173,10 @@ impl Game for LowWater {
                 Surface(b.albedo),
             ));
         }
+        let landscape = w.spawn((
+            Transform(Pose::IDENTITY),
+            Surface(Vec3::new(0.12, 0.104, 0.069)),
+        ));
         let mut character = Character::new(RADIUS, HEIGHT);
         character.skin = SKIN;
         character.step = 0.285;
@@ -156,6 +188,7 @@ impl Game for LowWater {
             }),
             character,
             Walker {
+                landscape,
                 yaw: args.yaw,
                 pitch: args.pitch,
                 grounded: true,
@@ -187,12 +220,18 @@ impl Game for LowWater {
             s.lamp = !s.lamp;
         }
         let rotation = camera_rotation(&s);
+        let field = args.ground.source(s.landscape);
+        let sources: &[&dyn Source] = if args.ground.samples.is_empty() {
+            &[]
+        } else {
+            &[&field]
+        };
         let position = if s.ride.tick != 0 {
             wheel::advance(w, e, &mut s, args.wheel, motion)
         } else {
-            let at = walk(w, e, &mut s, motion);
+            let at = walk(w, e, &mut s, motion, sources);
             let forward = rotation.rotate(-Vec3::Z);
-            s.focus = focus(w, eyes(at, &s), forward, &args.signals);
+            s.focus = focus(w, eyes(at, &s), forward, &args.signals, sources);
             let sequence = s.sequence;
             radio::operate(&mut s, cmd, &args.signals);
             if sequence != s.sequence && s.event == 21 && args.wheel.radius > 0. {
@@ -202,7 +241,7 @@ impl Game for LowWater {
         };
         let eye = eyes(position, &s);
         if s.lamp {
-            s.glow = bounce::sample(w, flashlight(), eye, rotation);
+            s.glow = bounce::sample(w, flashlight(), eye, rotation, sources);
         } else {
             s.glow = Default::default();
         }
@@ -232,7 +271,7 @@ impl Game for LowWater {
     }
 }
 
-fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls) -> Vec3 {
+fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls, sources: &[&dyn Source]) -> Vec3 {
     let dt = w.dt();
     let duck = cmd.buttons & 16 != 0;
     s.crouch += (f32::from(duck) - s.crouch) * 0.165;
@@ -264,7 +303,7 @@ fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls) -> Vec3 {
     } else {
         0.
     };
-    let moved = kinematic::walk(w, e, flat * dt + Vec3::Y * y);
+    let moved = kinematic::walk_among(w, e, flat * dt + Vec3::Y * y, sources);
     s.grounded = moved.grounded && dy <= 0.;
     s.impact *= 0.81;
     if s.grounded && dy < -2.5 {
@@ -296,7 +335,7 @@ fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls) -> Vec3 {
     p
 }
 
-fn focus(w: &mut World, eye: Vec3, dir: Vec3, signals: &[Signal]) -> i32 {
+fn focus(w: &mut World, eye: Vec3, dir: Vec3, signals: &[Signal], sources: &[&dyn Source]) -> i32 {
     let mut best = -1;
     let mut score = -1.;
     for item in signals {
@@ -310,7 +349,7 @@ fn focus(w: &mut World, eye: Vec3, dir: Vec3, signals: &[Signal]) -> i32 {
             continue;
         }
         if d > 0.28
-            && collide::of(w)
+            && collide::among(w, sources)
                 .raycast(&Ray {
                     origin: eye,
                     direction: delta,

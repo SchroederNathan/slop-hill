@@ -66,6 +66,22 @@ pub extern "C" fn obstacle(
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn heights(x: f32, z: f32, width: i32, depth: i32, spacing: f32) -> *mut f32 {
+    assert!((1..=512).contains(&width) && (1..=512).contains(&depth) && spacing > 0.);
+    GAME.with_borrow_mut(|host| {
+        let grid = &mut host.layout.ground;
+        *grid = Ground {
+            corner: Vec3::new(x, 0., z),
+            width,
+            depth,
+            spacing,
+            samples: vec![0.; ((width + 1) * (depth + 1)) as usize],
+        };
+        grid.samples.as_mut_ptr()
+    })
+}
+
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn wheel(x: f32, y: f32, z: f32, yaw: f32, radius: f32, drop: f32) {
     GAME.with_borrow_mut(|host| {
         host.layout.wheel = wheel::Wheel {

@@ -8,7 +8,13 @@ pub struct Sample {
     pub intensity: Vec3,
 }
 
-pub fn sample(w: &mut World, light: Spot, eye: Vec3, rotation: Quat) -> [Sample; COUNT] {
+pub fn sample(
+    w: &mut World,
+    light: Spot,
+    eye: Vec3,
+    rotation: Quat,
+    sources: &[&dyn Source],
+) -> [Sample; COUNT] {
     let axis = rotation.rotate(-Vec3::Z);
     let rays = std::array::from_fn::<_, COUNT, _>(|i| {
         let radius = if i == 0 {
@@ -34,7 +40,7 @@ pub fn sample(w: &mut World, light: Spot, eye: Vec3, rotation: Quat) -> [Sample;
         }
     });
     let mut hits = [None; COUNT];
-    collide::of(w).raycast_each(&rays, &mut hits);
+    collide::among(w, sources).raycast_each(&rays, &mut hits);
     hits.map(|hit| {
         let Some(hit) = hit else {
             return Sample::default();

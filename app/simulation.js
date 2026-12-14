@@ -9,6 +9,11 @@ export async function loadGame(world){
 export function simulation(game,world){
   game.clear()
   game.wheel(...spindle,bearing,radius,suspension)
+  if(world.ground){
+    const {x,z,width,depth,spacing,samples}=world.ground
+    const ptr=game.heights(x,z,width,depth,spacing)
+    new Float32Array(game.memory.buffer,ptr,samples.length).set(samples)
+  }
   for(const block of world.blocks)game.obstacle(...block)
   for(const node of world.signals)game.marker(...node)
   function frame(){
