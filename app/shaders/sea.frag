@@ -115,6 +115,12 @@ void main(){
     float lace=smoothstep(.36,.51,micro.g)*(.493+.495*small.g);
     vec3 white=vec3(.131,.172,.165)+sunTint*shadow*.493;
     c=mix(c,white,foam*(.391+.609*lace)*(.39+.61*calm));
+    if(beaconOn>.5){
+        vec3 off=p-lightPoint;
+        float beam=beamEnergy(off);
+        float focus=max(0.,dot(n,normalize(v-normalize(off))));
+        c+=beaconTint*beam*(.036+3.61*pow(focus,153.));
+    }
     float haze=smoothstep(167.,715.,depth);
     c=mix(c,skyLight(normalize(vec3(-v.x,.001,-v.z)))*.534,haze);
     gl_FragColor=vec4(c,1.);

@@ -9,6 +9,10 @@ uniform vec3 boatPosition;
 uniform sampler2DShadow boatShade;
 uniform mat4 boatVP;
 uniform float boatCast;
+uniform vec3 lightPoint;
+uniform float beaconOn;
+uniform vec3 beaconAxis;
+const vec3 beaconTint=vec3(1.,.763,.39);
 uniform mat4 sunNearVP;
 uniform mat4 sunFarVP;
 uniform vec2 sunPixel;
@@ -90,4 +94,18 @@ float attenuation(float d2,float range){
     float x=d2/(range*range);
     float k=max(0.,1.-x*x);
     return k*k/max(d2,.0001);
+}
+
+// Opposed lenses dip slightly towards the water. Cross-sectional area grows
+// quadratically, so the same optical power reaches every slice of a beam.
+vec3 lensAxis(vec3 offset){
+    return dot(offset.xz,beaconAxis.xz)>0.?beaconAxis:beaconAxis*vec3(-1.,1.,-1.);
+}
+float beamEnergy(vec3 off){
+    vec3 axis=lensAxis(off);
+    float s=max(.1,dot(off,axis));
+    vec3 d=off-s*axis;
+    float w=.886+.055*s;
+    float cone=exp(-2.*dot(d,d)/(w*w));
+    return cone*32.*exp(-.0079*s)/(w*w);
 }

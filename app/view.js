@@ -110,7 +110,7 @@ export class View {
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
       boatVP:matrix(),boatShade:this.boatShadow.depthTexture,boatCast:0,
-      radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),pull:0,
+      radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),beaconAxis:vec(),beaconOn:0,pull:0,
       gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
       fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,
@@ -243,6 +243,10 @@ export class View {
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
+    // One pair of rotating Fresnel lenses. A flash passes every four seconds.
+    const phase=time*Math.PI/4
+    u.beaconOn.value=frame[12]&32768?1:0
+    u.beaconAxis.value.set(Math.sin(phase),-.079,Math.cos(phase)).normalize()
     if(!(frame[12]&16))this.rescueAt=null
     else if(this.rescueAt==null)this.rescueAt=time
     this.boat=passage(this.rescueAt==null?-1:time-this.rescueAt)

@@ -21,7 +21,6 @@ uniform vec4 practical[6];
 uniform vec3 practicalColour[6];
 uniform float received;
 uniform vec3 radarOrigin;
-uniform vec3 lightPoint;
 uniform vec3 bPosition[9];
 uniform vec3 bNormal[9];
 uniform vec3 bPower[9];
@@ -133,6 +132,11 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
     if(nl>-.045){
         float sh=directShadow(p,ng);
         result+=sh*sunTint*brdf(base,f0,n,v,sunDir,rough)*smoothstep(-.05,.055,nl);
+    }
+    if(beaconOn>.5&&p.y>6.&&p.z< -61.){
+        vec3 off=p-lightPoint;
+        float beam=beamEnergy(off);
+        result+=beaconTint*beam*brdf(base,f0,n,v,-normalize(off),max(.31,rough));
     }
     if(flashOn>.5){
         vec3 d=flashOrigin-p;
@@ -451,7 +455,14 @@ void main(){
     if(finish==64.||finish==65.||finish==66.){
         float on=mod(floor(received/32768.),2.);
         if(finish==64.)c+=mix(vec3(.681,.093,.015),vec3(.083,1.477,.677),on);
-        if(finish==66.)c+=on*vec3(6.184,4.847,1.932);
+        if(finish==66.){
+            vec3 r=p-lightPoint;
+            float a=dot(normalize(r.xz),normalize(beaconAxis.xz));
+            float lens=pow(abs(a),18.)*exp(-r.y*r.y*1.67);
+            float ring=abs(fract(length(vec2(a,r.y))*19.)-.5);
+            vec3 enamel=vec3(.009,.021,.027)+.047*min(skyLight(reflect(-v,ng)),vec3(1.));
+            c=enamel+beaconTint*on*(.287+(.731+ring)*12.138*lens);
+        }
         if(finish==65.){
             vec2 screen=st*2.-1.;
             float t=screen.x*12.517+2.23*time;
