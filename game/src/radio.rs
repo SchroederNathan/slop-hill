@@ -70,6 +70,14 @@ pub fn operate(s: &mut Walker, cmd: Controls, signals: &[Signal]) {
         return;
     };
     let ready = s.progress & item.requires == item.requires;
+    // Local machinery can be switched off and back on. Each pull is
+    // independent of the receiver and fog signal state.
+    if ready && matches!(item.number, 14 | 15) {
+        s.progress ^= 1 << item.number;
+        s.event = i32::from(item.number);
+        s.sequence = s.sequence.wrapping_add(1);
+        return;
+    }
     // Two distinct pulls with time for the fog signal to decay in between.
     // The first pull and a completed rescue both survive a reload.
     if item.number == 4 && ready {

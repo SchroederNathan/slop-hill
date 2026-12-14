@@ -157,6 +157,24 @@ fn leaving_a_receiver_discards_partial_tuning() {
     );
 }
 #[test]
+fn local_switches_resume_without_affecting_the_rescue() {
+    let mut hall = room();
+    hall.progress = 0x1000f;
+    hall.signals.push(Signal {
+        number: 14,
+        point: Vec3::new(0., 1.5, -1.3),
+        requires: 0,
+        frequency: 0,
+    });
+    let mut sim = launch(hall);
+    let start = play(&mut sim, 1, 0., 4).state;
+    assert_eq!((start.event, start.progress), (14, 0x1400f));
+    let mut loaded = Sim::load::<LowWater>(&sim.save()).unwrap();
+    assert_eq!(play(&mut loaded, 90, 0., 0).state.progress, start.progress);
+    let stop = play(&mut loaded, 1, 0., 4).state;
+    assert_eq!((stop.sequence, stop.progress), (2, 0x1000f));
+}
+#[test]
 fn horn_needs_two_distinct_pulls_after_the_pilot_call() {
     let mut district = room();
     district.signals.push(Signal {

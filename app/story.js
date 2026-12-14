@@ -22,6 +22,8 @@ export const objective=bits=>rescued(bits)?'Explore Morrow Quay':has(bits,3)?'So
 export const current=bits=>[0,1,2,3,4].find(id=>!has(bits,id))??-1
 export function interaction(id,bits){
   if(id<0)return ''
+  if(id===14)return has(bits,14)?'Stop the film':'Start the projector'
+  if(id===15)return has(bits,15)?'Shut down the beacon':'Start the beacon'
   if(id>4)return 'Read '+(notes[id]?.[0]??'note')
   if(id===4)return !has(bits,3)?'Check the fog signal':has(bits,16)&&!has(bits,4)?'Sound the second blast':'Sound the foghorn'
   if(id===3&&heard(bits)<3)return 'Check pilot channel'

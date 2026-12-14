@@ -29,7 +29,7 @@ export class Checkpoint {
     if(Array.isArray(p)&&p.length===5&&p.every(Number.isFinite)&&
        Math.abs(p[0])<=115&&Math.abs(p[2])<=146&&p[1]>=-4&&p[1]<62&&Number.isInteger(c.progress)){
       this.pose=p
-      this.progress=c.progress&0x13fff
+      this.progress=c.progress&0x1ffff
       this.lamp=!!c.lamp
     }
   }
