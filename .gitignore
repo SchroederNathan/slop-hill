@@ -9,3 +9,5 @@ public/runtime/
 test-results/
 .env*
 __pycache__/
+
+public/trails.bin
