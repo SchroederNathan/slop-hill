@@ -78,7 +78,7 @@ export class Journey {
     $('#new').onclick=()=>this.open('confirm')
     $('#reset').onclick=()=>this.start(true)
     $('#recover').onclick=()=>{
-      this.frame=this.sim.spawn(start,this.frame[12])
+      this.frame=this.sim.spawn(start,this.frame[12],this.frame.subarray(128,132))
       this.view.temporal.stable=0
       this.hud.bearing(this.t)
       this.checkpoint()

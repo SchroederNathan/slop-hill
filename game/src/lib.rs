@@ -7,6 +7,7 @@ use exact_game_physics_kinematic::{self as kinematic, Character};
 use exact_game_spatial::Grid;
 
 mod bounce;
+mod conveyor;
 pub mod host;
 mod radio;
 #[cfg(test)]
@@ -69,6 +70,8 @@ pub struct District {
     #[data(owned)]
     blocks: Vec<Block>,
     wheel: wheel::Wheel,
+    line: conveyor::Line,
+    circuit: f32,
     #[data(owned)]
     signals: Vec<Signal>,
     origin: Vec3,
@@ -109,6 +112,7 @@ struct Walker {
     sequence: u32,
     radio: radio::Radio,
     ride: wheel::Ride,
+    line: conveyor::Line,
     horn_delay: u32,
     bob: f32,
     glow: [bounce::Sample; bounce::COUNT],
@@ -193,6 +197,7 @@ impl Game for LowWater {
                 pitch: args.pitch,
                 grounded: true,
                 progress: args.progress,
+                line: args.line,
                 focus: -1,
                 event: -1,
                 ..Walker::default()
@@ -239,6 +244,8 @@ impl Game for LowWater {
             }
             at
         };
+        s.line
+            .advance(w.dt(), args.circuit, s.progress & (1 << 27) != 0);
         let eye = eyes(position, &s);
         if s.lamp {
             s.glow = bounce::sample(w, flashlight(), eye, rotation, sources);

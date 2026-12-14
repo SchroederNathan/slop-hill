@@ -72,7 +72,7 @@ pub fn operate(s: &mut Walker, cmd: Controls, signals: &[Signal]) {
     let ready = s.progress & item.requires == item.requires;
     // Local machinery can be switched off and back on. Each pull is
     // independent of the receiver and fog signal state.
-    if ready && matches!(item.number, 14 | 15) {
+    if ready && matches!(item.number, 14 | 15 | 27) {
         s.progress ^= 1 << item.number;
         s.event = i32::from(item.number);
         s.sequence = s.sequence.wrapping_add(1);

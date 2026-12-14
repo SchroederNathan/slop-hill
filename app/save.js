@@ -31,6 +31,9 @@ export class Checkpoint {
       this.pose=p
       this.progress=c.progress>>>0
       this.lamp=!!c.lamp
+      const a=c.line
+      if(Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<100&&
+        a[1]>=0&&a[1]<=1.54&&Math.abs(a[2])<1&&Math.abs(a[3])<3)this.line=a
     }
   }
   update(frame){
@@ -40,10 +43,11 @@ export class Checkpoint {
       this.pose=[frame[0],frame[16],frame[2],frame[3],frame[4]]
     }
     this.lamp=!!frame[11]
-    this.persisted=store(slot,{pose:this.pose,progress:this.progress,lamp:this.lamp})
+    this.line=Array.from(frame.subarray(128,132))
+    this.persisted=store(slot,{pose:this.pose,progress:this.progress,lamp:this.lamp,line:this.line})
   }
   resume(sim){
-    const f=sim.spawn(this.pose,this.progress)
+    const f=sim.spawn(this.pose,this.progress,this.line)
     if(!this.lamp)return f
     sim.drive(0,0,0,0,8,0)
     return sim.frame()

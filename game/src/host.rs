@@ -11,7 +11,7 @@ struct Host {
 struct Session {
     sim: Sim,
     player: Entity,
-    frame: [f32; 129],
+    frame: [f32; 133],
 }
 thread_local! { static GAME: RefCell<Host> = RefCell::new(Host::default()); }
 
@@ -94,6 +94,19 @@ pub extern "C" fn wheel(x: f32, y: f32, z: f32, yaw: f32, radius: f32, drop: f32
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn conveyor(length: f32, distance: f32, speed: f32, pitch: f32, rate: f32) {
+    GAME.with_borrow_mut(|host| {
+        host.layout.circuit = length;
+        host.layout.line = conveyor::Line {
+            distance,
+            speed,
+            pitch,
+            rate,
+        };
+    });
+}
+
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn marker(number: u32, x: f32, y: f32, z: f32, requires: u32, frequency: i32) {
     assert!(number < 32 && (frequency == 0 || (870..=1080).contains(&frequency)));
     GAME.with_borrow_mut(|host| {
@@ -121,7 +134,7 @@ pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: 
         host.live = Some(Session {
             sim,
             player,
-            frame: [0.; 129],
+            frame: [0.; 133],
         });
     });
 }
@@ -228,6 +241,12 @@ pub extern "C" fn present() -> *const f32 {
         // f32 cannot represent every u32. Preserve every discovery bit even
         // when the very first receiver and the very last note are both set.
         frame[128] = f32::from((s.progress >> 16) as u16);
+        frame[129..133].copy_from_slice(&[
+            s.line.distance,
+            s.line.speed,
+            s.line.pitch,
+            s.line.rate,
+        ]);
         frame.as_ptr()
     })
 }

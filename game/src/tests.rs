@@ -322,3 +322,31 @@ fn keepsake_can_be_found_early_and_returned_only_once_the_ferry_is_in_port() {
     assert_eq!(end.event, 18);
     assert_eq!(end.progress, 31 | (1 << 17) | (1 << 18));
 }
+
+#[test]
+fn lost_property_line_swings_wraps_saves_and_brakes() {
+    let mut depot = room();
+    depot.circuit = 45.06;
+    depot.signals.push(Signal {
+        number: 27,
+        point: Vec3::new(0., 1.45, -1.48),
+        requires: 0,
+        frequency: 0,
+    });
+    let mut game = launch(depot);
+    let on = play(&mut game, 1, 0., 4).state;
+    assert_eq!(on.progress, 1 << 27);
+    let before = play(&mut game, 55, 0., 0).state.line;
+    assert!(before.speed > 0.53 && before.pitch < -0.034);
+    let mut copy = Sim::load::<LowWater>(&game.save()).unwrap();
+    let full = play(&mut game, 1860, 0., 0).state.line;
+    assert_eq!(full, play(&mut copy, 1860, 0., 0).state.line);
+    assert!(full.distance > 0.1 && full.distance < 5.2 && full.speed == 1.53);
+    let off = play(&mut game, 1, 0., 4).state;
+    assert_eq!(off.progress, 0);
+    let braking = play(&mut game, 35, 0., 0).state.line;
+    assert!(braking.pitch > 0.04 && braking.speed > 0.);
+    let stopped = play(&mut game, 1200, 0., 0).state.line;
+    assert_eq!((stopped.speed, stopped.pitch, stopped.rate), (0., 0., 0.));
+    assert_eq!(stopped, play(&mut game, 120, 0., 0).state.line);
+}

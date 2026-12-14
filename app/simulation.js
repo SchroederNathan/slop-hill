@@ -18,13 +18,15 @@ export function simulation(game,world){
   for(const node of world.signals)game.marker(...node)
   function frame(){
     const ptr=game.present()
-    const snapshot=new Float32Array(game.memory.buffer,ptr,129)
-    const state=new Float64Array(128)
+    const snapshot=new Float32Array(game.memory.buffer,ptr,133)
+    const state=new Float64Array(132)
     state.set(snapshot.subarray(0,128))
     state[12]+=snapshot[128]*65536
+    state.set(snapshot.subarray(129,133),128)
     return state
   }
-  function spawn(position=start,progress=0){
+  function spawn(position=start,progress=0,line=[0,0,0,0]){
+    game.conveyor(world.circuit||0,...line)
     game.spawn(...position,progress)
     return frame()
   }
