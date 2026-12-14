@@ -1,6 +1,6 @@
 // Keep the dependency private to this build. Never change the user's Exact3 checkout.
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync } from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)))
@@ -10,10 +10,6 @@ if (!/^[a-f0-9]{40}$/.test(pin)) throw Error('Invalid engine pin')
 const run = (cmd, ...args) => execFileSync(cmd, args, {stdio:'inherit'})
 const git = (...args) => run('git', '-C', dir, ...args)
 const read = (...args) => execFileSync('git', ['-C', dir, ...args], {encoding:'utf8'}).trim()
-const canApply = (...args) => {
-  try { execFileSync('git', ['-C', dir, 'apply', '--check', ...args], {stdio:'ignore'}); return true }
-  catch { return false }
-}
 if (!existsSync(dir + '/.git')) {
   mkdirSync('.work', {recursive:true})
   run('git', 'init', '--quiet', dir)
@@ -23,14 +19,6 @@ if (!existsSync(dir + '/.git')) {
 }
 if (read('rev-parse', 'HEAD') !== pin) {
   throw Error('Engine pin changed. Review local changes and check out the commit in exact3.rev inside .work/exact3.')
-}
-if (existsSync('engine-patches')) {
-  for (const file of readdirSync('engine-patches').filter(f => f.endsWith('.patch')).sort()) {
-    const path = '../../engine-patches/' + file
-    if (canApply('-R', path)) continue
-    if (!canApply(path)) throw Error('Review the Exact3 patch against the pinned engine: ' + file)
-    git('apply', path)
-  }
 }
 console.log('Exact3', pin.slice(0, 12))
 const cmd = process.argv[2]
