@@ -1,3 +1,4 @@
+import {parish} from './parish.js'
 import {closing} from './portals.js'
 import {highPass} from './highpass.js'
 import {winterGarden} from './winter.js'
@@ -50,6 +51,7 @@ export function build(bake=false){
   avenues(w)
   highPass(w)
   closing(w)
+  parish(w)
   receivers(w,lots)
   diner(lots.diner)
   clinic(lots.hospital)

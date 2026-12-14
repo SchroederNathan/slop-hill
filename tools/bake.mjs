@@ -2,6 +2,7 @@ import {writeFileSync,readFileSync,mkdirSync,openSync,writeSync,closeSync} from 
 import {execFileSync} from 'node:child_process'
 import {build} from '../world/index.js'
 import {ATLAS} from '../world/build.js'
+import {rose} from '../world/parish.js'
 import {grid} from '../world/lighting.js'
 
 const [samples=32,probes=18,threads=6,bounces=3]=process.argv.slice(2).map(Number)
@@ -15,6 +16,11 @@ const floats=a=>writeSync(out,new Float32Array(a))
 ints([ATLAS,w.triangles.length/12,w.charts.length])
 floats(frame.slice(20,23))
 floats(frame.slice(24,27))
+floats([...rose.p,...rose.n,.5/rose.radius])
+const pane=execFileSync('.work/py/bin/python',['-c',
+  "from PIL import Image;import sys;sys.stdout.buffer.write(Image.open('public/surface/mariners.webp').convert('RGB').resize((256,256)).tobytes())"])
+if(pane.length!==256*256*3)throw Error('Invalid Mariners rose')
+writeSync(out,pane)
 ints(grid.dims);floats(grid.start);floats(grid.spacing)
 // The amber receiver lamps change at runtime and must not tint the bake.
 const lights=w.lights.filter(l=>l.station<0)

@@ -135,7 +135,12 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
     float nl=dot(ng,sunDir);
     if(nl>-.045){
         float sh=directShadow(p,ng);
-        result+=sh*sunTint*brdf(base,f0,n,v,sunDir,rough)*smoothstep(-.05,.055,nl);
+        #ifdef SALVAGE
+          vec3 filterLight=mariners(p,rockMaps);
+        #else
+          vec3 filterLight=mariners(p,diffuseMaps);
+        #endif
+        result+=sh*sunTint*filterLight*brdf(base,f0,n,v,sunDir,rough)*smoothstep(-.05,.055,nl);
     }
     if(beaconOn>.5&&p.y>6.&&p.z< -61.){
         vec3 off=p-lightPoint;
@@ -543,6 +548,15 @@ void main(){
         float done=mod(floor(received/exp2(finish-54.)),2.);
         vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
         c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
+    }
+    if(finish==70.){
+        vec3 panel=texture(diffuseMaps,vec3(st,roseIndex)).rgb;
+        float inside=step(dot(v,roseAxis),0.);
+        float warm=pow(max(0.,dot(-v,sunDir)),73.);
+        vec3 glass=pow(panel,vec3(2.32));
+        vec3 surface=mix(vec3(.041,.053,.067),sunTint,inside);
+        c=c*.074+glass*surface*(.661+warm*5.87);
+        c+=vec3(.006,.009,.013)*pow5(1.-abs(dot(ng,v)));
     }
     if(finish==67.)c=radar(st*2.-1.);
     if(finish==62.)c+=vec3(1.376,1.658,1.603);

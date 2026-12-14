@@ -193,6 +193,33 @@ struct Irradiance {
     Irradiance operator*(float k)const{return {indirect*k,sky*k};}
 };
 V sun,emission;
+struct Rose {
+    V p,n;
+    float scale;
+    unsigned char pane[256][256][3];
+    V transmittance[256][256];
+    void prepare(){
+        for(int y=0;y<256;y++)for(int x=0;x<256;x++){
+            auto t=pane[y][x];
+            transmittance[y][x]={.822f*powf(t[0]/255.f,2.32f),
+                                .86f*powf(t[1]/255.f,2.32f),.916f*powf(t[2]/255.f,2.32f)};
+        }
+    }
+    V sample(V pos,V d,float end)const{
+        const V clear{1,1,1};
+        if(pos.x<87.f||pos.z<78.f||pos.y>24.f)return clear;
+        V delta=p-pos;
+        float denom=dot(d,n);
+        if(abs(denom)<.0001f)return clear;
+        float t=dot(delta,n)/denom;
+        if(t<=.002f||t>=end)return clear;
+        V q=delta-d*t;
+        float x=(q.x*n.z-q.z*n.x)*scale,y=q.y*scale;
+        if(x*x+y*y>.25f)return clear;
+        return transmittance[min(255,int((.5f+y)*256.f))][min(255,int((.5f+x)*256.f))];
+    }
+} rose;
+
 constexpr V sky{.178f,.227f,.264f};
 int bounces;
 Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
@@ -209,9 +236,11 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
         for(int k=0;k<=bounces;k++){
             float dist=1000.f;
             const Tri *s=scene.ray(p,d,dist);
+            V tint=rose.sample(p,d,dist);
+            throughput=throughput*tint;
             if(!s){
                 float dome=.38f+.62f*max(0.f,d.y);
-                if(k==0)sum.sky+=dome;
+                if(k==0&&tint.x==1.f)sum.sky+=dome;
                 else sum.indirect=sum.indirect+throughput*sky*dome;
                 break;
             }
@@ -224,7 +253,7 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
             float weight=dot(n,sun);
             if(weight>0){
                 float end=1000.f;
-                if(!scene.ray<true>(p,sun,end))sum.indirect=sum.indirect+throughput*emission*weight;
+                if(!scene.ray<true>(p,sun,end))sum.indirect=sum.indirect+throughput*emission*rose.sample(p,sun,end)*weight;
             }
             if(k>0){
                 float survival=clamp(throughput.high()*3.f,.1f,.8f);
@@ -263,6 +292,7 @@ int main(int argc,char**argv){
     int size,count,nfaces,px,py,pz;
     V start,spacing;
     get(size);get(count);get(nfaces);get(sun);get(emission);
+    get(rose.p);get(rose.n);get(rose.scale);get(rose.pane);rose.prepare();
     get(px);get(py);get(pz);get(start);get(spacing);
     int lights;
     get(lights);

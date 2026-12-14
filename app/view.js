@@ -1,5 +1,6 @@
 import {observationWheel} from './wheel.js'
-import {grades} from '../world/build.js'
+import {rose} from '../world/parish.js'
+import {grades,layers} from '../world/build.js'
 import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
 import {ocean} from './sea.js'
@@ -112,6 +113,7 @@ export class View {
     this.u=uniforms({
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
+      rosePlane:new T.Vector4(...rose.p,.5/rose.radius),roseAxis:vec(...rose.n),roseIndex:layers.length,
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
       boatVP:matrix(),boatShade:this.boatShadow.depthTexture,boatCast:0,
       radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),beaconAxis:vec(),beaconOn:0,pull:0,
@@ -146,7 +148,7 @@ export class View {
       if(g.pass==='solid')this.rays.add(mesh.geometry)
       if(g.pass==='leaf')this.leafMeshes.push(mesh)
       this.buildings.push({mesh,bounds:mesh.geometry.boundingBox,range:g.range,counts:g.counts})
-      this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters')
+      this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
     }
     world.groups.clear()
     world.charts.length=0

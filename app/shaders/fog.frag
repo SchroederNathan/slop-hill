@@ -3,6 +3,7 @@ uniform sampler2D sceneDepth;
 uniform mat4 invVP;
 uniform vec3 eye;
 uniform float mist;
+uniform highp sampler2DArray diffuseMaps;
 uniform int steps;
 uniform sampler2D reelImage;
 uniform vec3 reelLamp;
@@ -49,7 +50,8 @@ void main(){
     vec3 col=vec3(0.);
     float range=min(distanceToEye,66.);
     float stepLength=range/float(steps);
-    float light=0.,torch=0.,smoke=0.;
+    vec3 light=vec3(0.);
+    float torch=0.;
     vec3 u=projectTo(sunNearVP,eye);
     vec3 k=projectTo(sunNearVP,eye+direction*range)-u;
     vec3 u2=projectTo(sunFarVP,eye);
@@ -61,7 +63,7 @@ void main(){
         vec3 a=u+t*k;
         float trans=exp(-.019*range*t);
         float shadow=border(a)<.998?texture(nearSun,a):texture(farSun,u2+t*k2);
-        light+=shadow*trans;
+        light+=mariners(pos,diffuseMaps)*shadow*trans;
         if(flashOn>.5){
             vec3 rel=pos-flashOrigin;
             float fc=smoothstep(flashCone.x,flashCone.y,dot(normalize(rel),flashDir));

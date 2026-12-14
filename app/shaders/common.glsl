@@ -1,6 +1,24 @@
 precision highp sampler2DShadow;
 uniform vec3 sunDir;
 uniform vec3 sunTint;
+uniform vec4 rosePlane;
+uniform vec3 roseAxis;
+uniform float roseIndex;
+// Intersect the ray to the sun with the real leadwork plane. The finite
+// solar disc softens the projected image with distance from the glass.
+vec3 mariners(vec3 from,highp sampler2DArray table){
+    if(from.x<96.||from.z<86.||from.y>13.1)return vec3(1.);
+    vec3 r=from-rosePlane.xyz;
+    float t=-dot(r,roseAxis)/max(.003,dot(sunDir,roseAxis));
+    if(t<.026||t>37.)return vec3(1.);
+    vec3 q=r+t*sunDir;
+    vec2 panel=vec2(dot(q.xz,vec2(roseAxis.z,-roseAxis.x)),q.y)*rosePlane.w;
+    if(dot(panel,panel)>.25)return vec3(1.);
+    float pixels=float(textureSize(table,0).x)*rosePlane.w;
+    float level=log2(max(1.,pixels*t*.00426));
+    vec3 transmission=textureLod(table,vec3(.5-panel,roseIndex),level).rgb;
+    return pow(transmission,vec3(2.32))*vec3(.822,.86,.916);
+}
 uniform sampler2D sky;
 uniform sampler2D grainMap;
 uniform sampler2DShadow nearSun;
