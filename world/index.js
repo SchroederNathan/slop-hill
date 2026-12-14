@@ -1,6 +1,7 @@
 import {lettering,wayfinding} from './lettering.js'
 import {camp} from './camp.js'
 import {damage} from './damage.js'
+import {pharmacy} from './pharmacy.js'
 import {clinic} from './clinic.js'
 import {diner} from './diner.js'
 import {receivers} from './receivers.js'
@@ -23,6 +24,7 @@ export function build(bake=false){
   receivers(w,lots)
   diner(lots.diner)
   clinic(lots.hospital)
+  pharmacy(w,lots.pharmacy)
   reclaim(w,lots)
   wayfinding(w,lots)
   beacons(w)
