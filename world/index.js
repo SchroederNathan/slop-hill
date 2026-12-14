@@ -1,3 +1,4 @@
+import {highPass} from './highpass.js'
 import {winterGarden} from './winter.js'
 import {woodland} from './wood.js'
 import {grainMill} from './grain.js'
@@ -46,6 +47,7 @@ export function build(bake=false){
   access(w)
   const lots=streets(w)
   avenues(w)
+  highPass(w)
   receivers(w,lots)
   diner(lots.diner)
   clinic(lots.hospital)
