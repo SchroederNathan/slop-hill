@@ -101,8 +101,9 @@ function pilot(world){
 }
 export function receivers(w,lots){
   for(const name of ['diner','pharmacy','radio','bakery','foundry','cinema','hospital']){
-    const {w:f,door,depth}=lots[name]
-    w.rooms.push({name,p:f.at([0,2.23,-depth*.5]),yaw:f.yaw,half:[-door/.412,2.26,depth*.5]})
+    const {w:f,door,depth,width}=lots[name]
+    const h=name==='foundry'?4.92:2.23
+    w.rooms.push({name,p:f.at([0,h,-depth*.5]),yaw:f.yaw,half:[width?width*.5:-door/.412,h+.03,depth*.5]})
   }
   const {diner,hospital}=lots
   const d=diner.w

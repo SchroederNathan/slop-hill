@@ -51,11 +51,12 @@ export function wayfinding(w,lots){
       const id=['lost','safety','poster','note2'][Math.floor(r()*4)]
       f.sign(id,[x,r(.419,.664),.213+j*.003],.418,.575,0,'paper',0,r(-.14,.14))
     }
-    f.sign('triage',[u-1.953,.542,.214],1.076,.638,0,'sign',0,.087)
+    const tag=({hospital:'triage',pharmacy:'rx',hotel:'gone',radio:'listen',club:'cash',cinema:'cash',
+      diner:'alive',grocer:'flood',laundry:'notide',quay:'dock',store:'logistics',bank:'count',harbor:'outer'})[k]
+    if(tag)f.sign(tag,[u-1.953,.542,.214],tag==='rx'?.636:1.076,tag==='rx'?.636:.461,0,'sign',0,.087)
   }
   for(const [name,id,x,y,wid,h] of [
     ['hotel','gone',4.47,.558,4.007,.71],['diner','safe',3.586,.5,2.316,.623],
     ['radio','signal',5.33,.506,2.692,.644],['cinema','quiet',2.317,.46,3.233,.735],
-    ['foundry','bridge',4.484,.532,2.725,.657]
   ])lots[name].w.sign(id,[x,y,.231],wid,h,0,'paint')
 }

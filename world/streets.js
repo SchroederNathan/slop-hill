@@ -1,3 +1,4 @@
+import {foundry} from './foundry.js'
 import {M,mat,PI,TAU,X,Y,Z,tar,steel,add,mix,plus,scale,random,clamp,unit,sub,cross} from './build.js'
 import {Frame,steps} from './frame.js'
 
@@ -206,7 +207,7 @@ export function streets(w){
   }
   records.bakery=facade(w,34.53,11.18,PI,17.18,4,2,'bakery',true)
   records.quay=facade(w,53.627,11.18,PI,20.89,5,4,'quay',false)
-  records.foundry=facade(w,-43.65,13.45,PI,23.11,3,1,'foundry',true)
+  records.foundry=foundry(w)
   records.hospital=facade(w,37.78,-9.08,0,20.429,6,0,'hospital',true)
   records.bank=facade(w,57.17,-9.08,0,18.,3,1,'bank',false)
   records.cinema=facade(w,-37.39,47.14,PI,24.128,4,3,'cinema',true)
