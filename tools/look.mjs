@@ -14,14 +14,14 @@ try{
   const scenarios=JSON.parse(process.argv[2])
   if(process.env.EVAL)await page.evaluate(process.env.EVAL)
   for(const [name,params] of Object.entries(scenarios)){
-    const stats=await page.evaluate(({args,options,fov,sun,time=1.13,samples=9})=>{
+    const stats=await page.evaluate(({args,options,fov,sun,progress=0,time=1.13,samples=9})=>{
       let m=window.lab,v=m.view,c=v.camera
       m.freeze(true)
       if(fov){c.fov=fov;c.updateProjectionMatrix()}
       if(sun){v.u.sunDir.value.fromArray(sun).normalize();v.resetShadows()}
       if(options)Object.assign(v.options,options)
       v.temporal.stable=0
-      if(args)m.shot(...args,time)
+      if(args)m.shot(...args,time,progress)
       else m.draw()
       for(let i=1;i<samples;i++)m.draw()
       return [m.view.r.info.render.calls,m.view.r.info.render.triangles,Math.round(performance.now())]

@@ -18,7 +18,9 @@ export function fixtures(view,world){
       if(!l||l.d>38){p.set(0,0,0,0);continue}
       p.set(l.pos.x,l.pos.y,l.pos.z,l.radius)
       c.fromArray(l.colour)
-      if(l.station>=0){
+      if(l.station===14){
+        c.multiplyScalar(view.u.reelGlow?.value??0)
+      }else if(l.station>=0){
         if(frame[12]&(1<<l.station))c.set(.011,.057,.041)
         else c.multiplyScalar(.813+.327*Math.sin(time*4.86))
       }else c.multiplyScalar(.985+.015*Math.sin(l.p[0]+time*15.53))

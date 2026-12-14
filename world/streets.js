@@ -150,7 +150,7 @@ function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
     }
     w.box([0,.076,-depth/2],[width,.152,depth],shop==='diner'?{...M.stone,layer:52}:shop==='hospital'?{...M.stone,layer:63}:k%2?M.wood:M.stone,true,0,6)
     w.rect([-width/2,4.345,-depth],[width,0,0],[0,0,depth],M.cement,3)
-    for(let i=0;i<3;i++){
+    if(!['cinema','foundry','radio'].includes(shop))for(let i=0;i<3;i++){
       const p=[i*3.39-3.464,3.012,-depth/2]
       w.prop('hanging_industrial_lamp',p,0,.974)
     }

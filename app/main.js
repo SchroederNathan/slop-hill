@@ -45,10 +45,10 @@ function lab(j){
       }else if(!on&&j.frozen){j.frozen=false;j.modeTo(j.mode)}
     },
     draw(){j.draw()},
-    shot(x,y,z,yaw,pitch,time=0){
+    shot(x,y,z,yaw,pitch,time=0,progress=0){
       this.freeze(true)
       j.t=time
-      j.frame=sim.spawn([x,y,z,yaw,pitch])
+      j.frame=sim.spawn([x,y,z,yaw,pitch],progress)
       j.draw()
     },
   }
