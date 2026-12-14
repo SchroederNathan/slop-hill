@@ -4,16 +4,20 @@ import {build} from '../world/index.js'
 import {ATLAS} from '../world/build.js'
 import {rose} from '../world/parish.js'
 import {grid} from '../world/lighting.js'
+import {tracedProps} from './traced-props.mjs'
 
 const [samples=32,probes=18,threads=6,bounces=3]=process.argv.slice(2).map(Number)
 const w=build(true)
+const shells=await tracedProps(w)
+if(!shells.every(Number.isFinite))throw Error('Invalid scan in lighting pass')
+const geometry=(w.triangles.length+shells.length)/12
 const {instance:{exports:g}}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
 g.spawn(0,0,0,0,0,0)
 const ptr=g.present(), frame=new Float32Array(g.memory.buffer,ptr,128)
 const out=openSync('.work/bake.bin','w')
 const ints=a=>writeSync(out,new Int32Array(a))
 const floats=a=>writeSync(out,new Float32Array(a))
-ints([ATLAS,w.triangles.length/12,w.charts.length])
+ints([ATLAS,geometry,w.charts.length])
 floats(frame.slice(20,23))
 floats(frame.slice(24,27))
 floats([...rose.p,...rose.n,.5/rose.radius])
@@ -31,6 +35,7 @@ for(const c of w.charts){
   floats([...c.a,...c.u,...c.v,...c.n])
 }
 floats(w.triangles)
+writeSync(out,shells)
 closeSync(out)
 console.log(w.texels,'surface texels')
 const run=(cmd,...args)=>execFileSync(cmd,args,{stdio:'inherit'})
@@ -42,4 +47,4 @@ const pack=(name,sx,sy)=>run('.work/py/bin/python','-c',
   "from PIL import Image;Image.frombytes('RGBA',("+sx+","+sy+"),open('.work/"+name+".rgba','rb').read()).save('public/light/"+name+".png',optimize=True)")
 pack('atlas',ATLAS,ATLAS)
 pack('probes',x,y*z)
-writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,texels:w.texels,charts:w.charts.length,lamps:lights.length,triangles:w.triangles.length/12,grid}))
+writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,texels:w.texels,charts:w.charts.length,lamps:lights.length,triangles:geometry,scans:shells.length/12,grid}))

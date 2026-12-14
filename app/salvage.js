@@ -8,32 +8,7 @@ import {stack} from './assets.js'
 import worldF,{worldV} from './surface.js'
 import common from './shaders/common.glsl?raw'
 
-function decode(bytes,{n,count,factor,v,i}){
-  const range=([a,b])=>bytes.subarray(a,a+b)
-  const raw=new Uint8Array(n*16),idx=new Uint32Array(count)
-  decoder.decodeVertexBuffer(raw,n,16,range(v))
-  decoder.decodeIndexBuffer(new Uint8Array(idx.buffer),count,4,range(i))
-  const signed=new Int8Array(raw.buffer),short=new Int16Array(raw.buffer)
-  const pos=new Float32Array(n*3),normals=new Int8Array(n*3),st=new Float32Array(n*2)
-  const ink=new Uint8Array(n*4)
-  for(let j=0;j<n;j++){
-    for(let axis=0;axis<3;axis++){
-      pos[j*3+axis]=short[j*8+axis]/factor
-      normals[j*3+axis]=signed[j*16+6+axis]
-      ink[j*4+axis]=255
-    }
-    ink[j*4+3]=raw[j*16+9]
-    st[j*2]=short[j*8+5]/4096;st[j*2+1]=short[j*8+6]/4096
-  }
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.BufferAttribute(pos,3))
-  geo.setAttribute('normal',new T.BufferAttribute(normals,3,true))
-  geo.setAttribute('ink',new T.BufferAttribute(ink,4))
-  geo.setAttribute('uv',new T.BufferAttribute(st,2))
-  geo.setAttribute('chart',new T.BufferAttribute(new Float32Array(n*2),2))
-  geo.setIndex(new T.BufferAttribute(idx,1))
-  return geo
-}
+import {decode,placement} from './scans.js'
 
 async function modelData(){
   const data=new Uint8Array(bundles.reduce((n,p)=>n+p.size,0))
@@ -77,9 +52,7 @@ export function populate(view,world,pack){
   const sets=new Map(),groups=[]
   for(const {id,p,yaw,s,roll=0,tilt=0} of [...world.props,...world.plants,...world.pieces]){
     if(typeof id!=='number'&&!catalogue[id])throw Error('Missing model '+id)
-    const matrix=new T.Matrix4().compose(new T.Vector3(...p),
-      new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,roll,'YXZ')),
-      Array.isArray(s)?new T.Vector3(...s):new T.Vector3(s,s,s))
+    const matrix=placement({p,yaw,s,roll,tilt})
     if(!sets.has(id))sets.set(id,[])
     sets.get(id).push({matrix,x:p[0],y:p[1],z:p[2],scale:Array.isArray(s)?Math.max(...s):s})
   }
