@@ -1,3 +1,4 @@
+import {grainMill} from './grain.js'
 import {pier} from './pier.js'
 import {yard} from './yard.js'
 import {gantries} from './gantry.js'
@@ -33,6 +34,7 @@ export function build(bake=false){
   pier(w)
   gantries(w)
   yard(w)
+  grainMill(w)
   glassyPoint(w)
   vessel(w)
   railway(w)

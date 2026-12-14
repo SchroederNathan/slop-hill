@@ -17,7 +17,7 @@ const soot=mat('grime',0x312d28)
 const gutter=mat('grime',0x6f7169)
 const base=9.534,depth=14.704,span=23.11
 
-function window(w,p,width,h,nx,ny,r){
+export function factoryWindow(w,p,width,h,nx,ny,r){
   const f=new Frame(w,p)
   const dx=width/nx,dy=h/ny
   for(let i=0;i<=nx;i++)f.box([-width*.5+i*dx,h*.5,.026],[i%3?.049:.118,h,.127],i%3?oxide:redlead)
@@ -66,7 +66,7 @@ function longWall(w,side){
       }
       if(i===3)f.prop('utility_box_02',[centre,1.061,.518],0,1.161)
     }
-    window(f,[centre,5.675,0],len,2.925,7,4,r)
+    factoryWindow(f,[centre,5.675,0],len,2.925,7,4,r)
     f.box([centre,9.061,0],[len,.899,.426],M.red,true)
     f.box([centre,5.668,.153],[len,.134,.737],M.stone)
   }
