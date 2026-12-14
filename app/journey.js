@@ -241,6 +241,11 @@ export class Journey {
     }
     if(id===14||id===15){
       audio.fx('switch',.971,.657)
+      if(id===15){
+        const lit=has(this.frame[12],15)
+        hud.say(lit?'Glassy Point light restored':'Glassy Point light off',t,3.25)
+        if(lit)for(let i=0;i<2;i++)audio.ping(412,.061,.39,.126+i*.44,.996)
+      }
       hud.helpTime=hud.guideTime=hud.taskTime=0
       return
     }

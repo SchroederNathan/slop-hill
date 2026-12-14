@@ -1,3 +1,4 @@
+import {station} from './station.js'
 import {cinema} from './cinema.js'
 import {lettering,wayfinding} from './lettering.js'
 import {camp} from './camp.js'
@@ -27,6 +28,7 @@ export function build(bake=false){
   clinic(lots.hospital)
   pharmacy(w,lots.pharmacy)
   cinema(w,lots.cinema)
+  station(w,lots.radio)
   reclaim(w,lots)
   wayfinding(w,lots)
   beacons(w)

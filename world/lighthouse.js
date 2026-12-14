@@ -10,7 +10,7 @@ const zinc=mat('roofing',0x474747)
 const ledge=mat('stone',0xc8c1ad)
 const quartz=mat('stone',0x766959)
 
-export function tower(f,p){
+export function tower(f,p,bulb=lens()){
   const a=new Frame(f,p)
   const radius=y=>3.33-1.273*y/20
   for(const [y,h,m] of [[0,1.11,ledge],[1.11,7.5,enameled],[7.5,11.957,crimson],[11.957,16.457,enameled],[16.457,20,crimson]]){
@@ -30,7 +30,7 @@ export function tower(f,p){
   a.tube([0,19.853,0],[0,20.63,0],2.137,enameled,28,3.024,true)
   a.tube([0,20.63,0],[0,20.898,0],3.224,zinc,32,3.256,true)
   a.tube([0,20.882,0],[0,21.812,0],1.828,enameled,22,1.828,true)
-  a.tube([0,21.804,0],[0,23.593,0],1.816,lens(),20,1.816,true)
+  a.tube([0,21.804,0],[0,23.593,0],1.816,bulb,20,1.816,true)
   a.tube([0,23.589,0],[0,23.851,0],2.248,copper,24,2.149,true)
   a.tube([0,23.851,0],[0,25.212,0],2.12,copper,24,.483,true)
   a.tube([0,25.14,0],[0,27.512,0],.147,steel,7,.055,true)

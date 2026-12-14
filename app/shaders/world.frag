@@ -420,6 +420,25 @@ void main(){
         c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
     }
     if(finish==62.)c+=vec3(1.376,1.658,1.603);
+    if(finish==64.||finish==65.||finish==66.){
+        float on=mod(floor(received/32768.),2.);
+        if(finish==64.)c+=mix(vec3(.681,.093,.015),vec3(.083,1.477,.677),on);
+        if(finish==66.)c+=on*vec3(6.184,4.847,1.932);
+        if(finish==65.){
+            vec2 screen=st*2.-1.;
+            float t=screen.x*12.517+2.23*time;
+            float wave=.114*sin(t*5.)*sin(t*.3)+.035*sin(t*8.619);
+            wave=mix(wave,.49*sin(t)*(.84+.14*sin(t*3.3)),on);
+            float sweep=fract(.814*time-st.x);
+            float trail=exp(-1.948*sweep);
+            float line=abs(screen.y-wave);
+            float stroke=1.-smoothstep(.0,.029+min(.14,fwidth(line)),line);
+            vec2 tick=abs(fract(screen*vec2(5.,4.)+.5)-.5);
+            float grid=1.-smoothstep(.004,.025,min(tick.x,tick.y));
+            vec3 glow=vec3(.066,.713,.397);
+            c=mix(c,.011*glow,.917)+glow*(.036*grid+trail*(stroke+.062*exp(-line*7.)));
+        }
+    }
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
     if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
