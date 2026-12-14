@@ -27,7 +27,7 @@ void main(){
       }
     #endif
     #ifdef SALVAGE
-      if(ink.a>=33.&&ink.a<40.){
+      if((ink.a>=33.&&ink.a<40.)||ink.a==93.||ink.a==96.){
         vec3 p=worldPos;
         float turf=step(36.5,ink.a);
         float gust=.049*sin(p.x*.79+p.z*.474+time*1.18)+.014*sin(p.y*2.67+p.z*1.98+time*2.917);

@@ -92,7 +92,7 @@ export function populate(view,world,pack){
       view.cutout.push({mesh,depth})
       return mesh
     })
-    if(!['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02'].includes(id)){
+    if(!['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02','fir_tree_01','grass_medium_02'].includes(id)){
       for(const item of items)view.rays.add(meshes[2].geometry,item.matrix)
     }
     groups.push({items,meshes,span:Math.max(...model.size)})

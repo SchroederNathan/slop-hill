@@ -33,8 +33,11 @@ def texture(k,g,index):
         mask=resized(cache/k/file(g,arm))
         occ=np.array(mask.getchannel(0))[:,:,None].astype('float32')/255
         albedo=Image.fromarray((np.array(albedo)*(.39+.61*occ)).astype('uint8'))
-    if k in vegetation and ('alphaMode' in m or 'leaves' in m['name']):
-        alpha=Image.open(cache/k/'alpha.png').convert('L').resize(albedo.size,Image.Resampling.LANCZOS)
+    if (k in vegetation and ('alphaMode' in m or 'leaves' in m['name'])) or k=='grass_medium_02' or (k=='fir_tree_01' and 'twig' in m['name']):
+        alpha=Image.open(cache/k/'alpha.png')
+        if alpha.mode.startswith('I'): alpha=Image.fromarray((np.array(alpha)/257).astype('uint8'))
+        alpha=alpha.convert('L').resize(albedo.size,Image.Resampling.LANCZOS)
+        if k=='fir_tree_01':alpha=alpha.point(lambda x:min(255,x*1.59))
         albedo.putalpha(alpha)
     normal=m.get('normalTexture')
     n=resized(cache/k/file(g,normal)) if normal else Image.new('RGB',albedo.size,(128,128,255))
@@ -64,6 +67,8 @@ def read_prop(k):
         if k=='vintage_suitcase' and '_02' in name:return
         if k=='fern_02' and number!=0:return
         if k=='nettle_plant' and number!=4:return
+        if k in ('grass_medium_02','fir_tree_01') and number!=0:return
+        if k=='root_cluster_02' and number!=1:return
         if k=='rubber_boots' and 'dirt' not in name:return
         local=np.eye(4)
         local[:3,3]=node.get('translation',[0,0,0])
@@ -74,6 +79,20 @@ def read_prop(k):
         for p in g['meshes'][node['mesh']]['primitives']:
             m=g['materials'][p['material']]
             attrs=p['attributes']
+            if k=='fir_tree_01' and 'twig' in m['name']:
+                layer=texture(k,g,p['material'])
+                data=read(attrs['POSITION'])
+                pts=data[np.random.default_rng(61).choice(len(data),120000,replace=False)]
+                pts=pts@mat[:3,:3].T+mat[:3,3]
+                top=pts[:,1].max()
+                span=np.ptp(pts,axis=0).max()
+                grid=np.round(pts/(span/29)).astype('int32')
+                _,i,n=np.unique(grid,axis=0,return_index=True,return_counts=True)
+                crown=pts[i[n>=6]].copy()
+                crown.astype('<f4').tofile(work/(k+'.centres'))
+                (work/(k+'.branch')).write_text(str(layer))
+                print('Crown',len(crown),top,span,layer)
+                continue
             pos=read(attrs['POSITION'])@mat[:3,:3].T+mat[:3,3]
             if k in ('jacaranda_tree','tree_small_02') and 'leaves' in m['name']:
                 # One cluster centre for each part of the actual high-poly crown.
@@ -102,6 +121,11 @@ def read_prop(k):
     centre=(lower+upper)/2
     centre[1]=lower[1]
     if k in ('tree_small_02','jacaranda_tree'):centre[:]=0.
+    if k=='fir_tree_01':
+        centre[0]=centre[2]=0.
+        crown=np.fromfile(work/(k+'.centres'),dtype='<f4').reshape(-1,3)
+        crown-=centre
+        crown.astype('<f4').tofile(work/(k+'.centres'))
     factor=.1 if k=='steel_frame_shelves_01' else 1
     size=(upper-lower)*factor
     print(k,np.round(size,2))

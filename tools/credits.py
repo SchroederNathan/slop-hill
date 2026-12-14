@@ -23,6 +23,7 @@ https://github.com/thewh1teagle/kokoro-onnx
 
 Harbour sound
   Original fog signals, receiver electronics and synthesizer score.
+  The Last Ferry is an original silent short with a synthesized piano waltz.
   Additional field recordings and effects adapted from CC0 contributors
   on OpenGameArt. Tremendous thanks to the original recordists.
 

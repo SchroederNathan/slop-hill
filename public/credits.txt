@@ -15,6 +15,7 @@ https://github.com/thewh1teagle/kokoro-onnx
 
 Harbour sound
   Original fog signals, receiver electronics and synthesizer score.
+  The Last Ferry is an original silent short with a synthesized piano waltz.
   Additional field recordings and effects adapted from CC0 contributors
   on OpenGameArt. Tremendous thanks to the original recordists.
 
@@ -133,6 +134,28 @@ Surface photography, object scans and skies
   https://polyhaven.com/a/vintage_oil_lamp
   https://polyhaven.com/a/vintage_spacecraft_instrument
   https://polyhaven.com/a/wall_clock
+  https://polyhaven.com/a/bench_vice_01
+  https://polyhaven.com/a/cement_bag
+  https://polyhaven.com/a/overhead_crane
+  https://polyhaven.com/a/portable_welding_cart
+  https://polyhaven.com/a/tool_cart
+  https://polyhaven.com/a/drill_press_01
+  https://polyhaven.com/a/industrial_wall_lamp
+  https://polyhaven.com/a/sledgehammer_01
+  https://polyhaven.com/a/lateral_sea_marker
+  https://polyhaven.com/a/tree_stump_01
+  https://polyhaven.com/a/coast_land_rocks_02
+  https://polyhaven.com/a/coastal_cliff_02
+  https://polyhaven.com/a/coastal_cliff_04
+  https://polyhaven.com/a/bronze_whale_statue
+  https://polyhaven.com/a/old_military_compressor
+  https://polyhaven.com/a/carved_wooden_plate
+  https://polyhaven.com/a/food_apple_01
+  https://polyhaven.com/a/CoffeeCart_01
+  https://polyhaven.com/a/root_cluster_02
+  https://polyhaven.com/a/grass_medium_02
+  https://polyhaven.com/a/fir_tree_01
+  https://polyhaven.com/a/rusted_wheel_rim_01
 
 Type
   Barlow Condensed, Caveat, Space Mono, Libre Baskerville, Lobster,

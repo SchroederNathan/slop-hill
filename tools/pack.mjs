@@ -38,6 +38,38 @@ function crown(k,lod,indices,vertices){
     }
   }
 }
+// Replace millions of photographed twig triangles by crossed boughs at
+// occupied sample cells. Keep the direction and lengths of the real crown.
+function boughs(k,lod,indices,vertices){
+  const centres=read(k+'.centres',Float32Array)
+  const texture=Number(file(k+'.branch'))
+  const r=random(30641)
+  const step=[1,2,5][lod]
+  const n=[3,2,1][lod]
+  for(let i=0;i<centres.length;i+=3){
+    const p=[centres[i],centres[i+1],centres[i+2]]
+    const a=Math.atan2(p[2],p[0])+r(-.287,.287)
+    const t=Math.max(.52,1-.52*(p[1]/19)**3)
+    const outward=[Math.cos(a),0,Math.sin(a)]
+    const tangent=[-Math.sin(a),0,Math.cos(a)]
+    for(let j=0;j<3;j++){
+      const size=r(.408,.841)*t*[1,1.26,1.92][lod]
+      const pitch=r(-.79,.39)+(j===2?.741:0)
+      const angle=r(-.53,.53)+(j===0?0:j===1?1.44:-1.132)
+      if(i/3%step||j>=n)continue
+      const v=add(scale(outward,Math.cos(pitch)),[0,1,0],Math.sin(pitch))
+      const u=add(scale(tangent,Math.cos(angle)),cross(v,tangent),Math.sin(angle))
+      const normal=unit(add(outward,[0,.479,0],1))
+      const base=vertices.length/9
+      for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+        const q=add(add(p,u,x*size*.99),v,y*size)
+        vertices.push(...q,...normal,.472+x*.167,.588-y*.19,texture)
+      }
+      indices.push(base,base+1,base+2,base,base+2,base+3)
+    }
+  }
+}
+
 const log={}
 for(const [k,{parts,size}] of Object.entries(data)){
   const tree=k==='jacaranda_tree'||k==='tree_small_02'
@@ -64,10 +96,11 @@ for(const [k,{parts,size}] of Object.entries(data)){
       }
     }
     if(tree)crown(k,lod,indices,vertices)
+    if(k==='fir_tree_01')boughs(k,lod,indices,vertices)
     const idx=Uint32Array.from(indices)
     const [remap,count]=encoder.reorderMesh(idx,true,true)
     const encoded=new ArrayBuffer(16*count),pack=new DataView(encoded)
-    const factor=tree?1024:Math.max(...size)>7?512:8192
+    const factor=tree?1024:Math.max(...size)>7?512:Math.max(...size)>3.992?4096:8192
     for(let n=0;n<remap.length;n++){
       const i=remap[n]*16,j=n*9
       for(let a=0;a<3;a++){
