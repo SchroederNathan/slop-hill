@@ -399,13 +399,21 @@ export class View {
     u.gi.value=o.bounce?1:0
     u.waterOn.value=o.water?1:0
     u.traceFire.value=o.rays?1:0
-    u.flashOn.value=frame[133]?0:frame[11]
+    const inspect=frame.panel?.id===27
+    u.flashOn.value=inspect?1:frame[133]||frame.panel?.id?0:frame[11]
     // Jacket lamp. The hot centre crosses the gaze at about 3.2 m.
     this.torchCamera.quaternion.copy(camera.quaternion)
     this.torchCamera.rotateY(.01882).rotateX(.03538)
-    this.torchCamera.getWorldDirection(u.flashDir.value)
     u.flashOrigin.value.copy(this.plate?.centre||p).add(vec(.059,-.111,-.065).applyQuaternion(camera.quaternion))
     u.flashColour.value.fromArray(frame,32).multiplyScalar(frame[35]/frame[23])
+    if(inspect){
+      // A warm inspection light mounted on the underside of the gantry.
+      u.flashOrigin.value.set(-125.983,3.478,27.578)
+      this.torchCamera.position.copy(u.flashOrigin.value)
+      this.torchCamera.lookAt(-125.689,3.104,26.164)
+      u.flashColour.value.set(2.136,1.417,.813)
+    }
+    this.torchCamera.getWorldDirection(u.flashDir.value)
     for(let i=0;i<9;i++){
       u.bPosition.value[i].fromArray(frame,40+9*i)
       u.bNormal.value[i].fromArray(frame,43+9*i)
@@ -440,7 +448,7 @@ export class View {
       this.sunMap(this.nearSun,u.sunNearVP.value,p,33)
     }
     this.shadowLeaves?.(time,this.motionAtlas,this.motionAtlas.height)
-    if(frame[11]){
+    if(u.flashOn.value){
       const c=this.torchCamera
       c.position.copy(u.flashOrigin.value)
       matrixOf(c,u.flashVP.value)

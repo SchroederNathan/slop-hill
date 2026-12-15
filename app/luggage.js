@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {suitcase,ribbon,station,count,circuit} from '../world/luggage.js'
 import {centre} from '../world/depot.js'
+import {checks} from './claim-checks.js'
 import {random} from '../world/build.js'
 
 export function goodsLine(view,geometry){
@@ -26,13 +27,17 @@ export function goodsLine(view,geometry){
   const y=new T.Vector3(0,1,0),z=new T.Vector3(0,0,1),x=new T.Vector3(1,0,0)
   const {u}=view
   u.drive={value:0}
-  let lastDistance,lastSpeed,lastPitch
+  let lastDistance,lastSpeed,lastPitch,tags
   view.bagStamp=0
   view.updateLuggage=(f,eye)=>{
     const distance=f[128],speed=f[129],pitch=f[130]
-    u.drive.value=f[12]&(1<<27)?1:0
+    u.drive.value=f.panel?.id===27&&(f.panel.roll||!f.panel.still)?1:0
     group.visible=eye.distanceToSquared(here)<68*68
     if(!group.visible)return
+    if(eye.distanceToSquared(here)<22**2&&!tags){
+      tags=checks(view,group)
+      lastDistance=null
+    }
     if(lastDistance===distance&&lastPitch===pitch&&lastSpeed===speed)return
     lastDistance=distance;lastPitch=pitch;lastSpeed=speed
     view.bagStamp++
@@ -47,11 +52,13 @@ export function goodsLine(view,geometry){
       cart.quaternion.multiply(roll.setFromAxisAngle(x,-carry*speed*speed*.21))
       cart.updateMatrix()
       bags[i%8].setMatrixAt(i>>3,cart.matrix)
+      tags?.step(i,cart.matrix,pitch)
       if(i===0){
         bow.position.copy(cart.position)
         bow.quaternion.copy(cart.quaternion)
       }
     }
+    if(tags)tags.sheet.instanceMatrix.needsUpdate=true
     for(const bag of bags)bag.instanceMatrix.needsUpdate=true
   }
 }

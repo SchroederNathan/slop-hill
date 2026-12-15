@@ -17,6 +17,17 @@ const steelwork=mat('plate',0x476957,1.417)
 
 export const straight=6.686,radius=3.543,circuit=straight*4+TAU*radius
 export const count=40
+const inks=['#721d1e','#1e4654','#275643','#232123']
+export function issue(n){
+  const id=(n*31)%count
+  return {
+    ink:inks[id%12===0?(id===36?1:0):Math.floor(id/12)],
+    symbol:[8,4,0,5][id%4],
+    bands:1+(Math.floor(id/4)+1)%3,
+    notch:Math.floor(id/12)%3,
+    locker:((n*5+6)%8)+1,
+  }
+}
 // Distance round the track is continuous at the four tangencies. The long
 // cam gradually lowers bags for inspection at the eastern end of the hall.
 export function station(metres){
@@ -52,7 +63,10 @@ function rounded(w,cx,y,z,xr,yr,r,depth,m){
   }
 }
 // Measured from the floor when set down, or below the hook on the goods line.
-export function bag(w,k,bottom=0){
+export function stubAt(k){
+  return [-.079,-1.27-(k%3)*.086+.215+(k%4)*.022,.111+.02*(k%3)+.017]
+}
+export function bag(w,k,bottom=0,checked=false){
   const leather=mat(k%3?'grime':'plate',body[k],.586+.131*k)
   const x=.338+(k%3)*.047,h=.215+(k%4)*.022
   const top=bottom+2*h,y=bottom+h
@@ -65,8 +79,37 @@ export function bag(w,k,bottom=0){
       const u=s*x*.616
       w.box([u,y,t*(d+.002)],[.042,2*h-.023,.011],k%2?rubber:salt)
       w.box([u,y+t*h,0],[.042,.012,d*2],k%2?rubber:salt)
-      w.box([u,y+h*.48,t*(d+.009)],[.051,.067,.008],brass)
-      w.box([u,y+h*.48,t*(d+.014)],[.032,.041,.005],tuck)
+      if(checked&&t===1){
+        const by=y+h*.48
+        for(const r of [-1,1]){
+          w.tube([u+r*.0239,by-.029,d+.012],[u+r*.0239,by+.031,d+.012],.004,bronze,7)
+          w.tube([u-.025,by+r*.03,d+.012],[u+.025,by+r*.03,d+.012],.0046,bronze,7,.0046,true)
+          for(let j=0;j<33;j++){
+            const v=bottom+.013+(h*2-.029)*j/32
+            const a=u+.016*r
+            w.face([a-.0006,v-.004,d+.008],[a+.0013,v-.003,d+.008],
+              [a+.0006,v+.004,d+.008],[a-.0012,v+.003,d+.008],k%2?salt:oxide)
+          }
+          for(let j=0;j<9;j++){
+            const lo=z=>[r*(x-.061)+(r*.049)*Math.sin(z*Math.PI/16),
+              y+s*(h-.06)+s*.048*Math.cos(z*Math.PI/16),d+.004]
+            if(j)w.tube(lo(j-1),lo(j),.0035,lac,5)
+          }
+        }
+        w.tube([u-.022,by,d+.012],[u+.022,by,d+.012],.003,brass,7)
+        w.tube([u,by-.031,d+.016],[u,by+.009,d+.011],.0027,brass,6)
+        for(let j=1;j<=6;j++){
+          const hole=[u,by-j*.042,d+.0067]
+          w.tube(hole,add(hole,Z,.0018),.004,black,9,.0038,true)
+        }
+        for(const v of [-.076,.054]){
+          w.box([u,by+v,d+.009],[.046,.009,.008],tuck)
+          w.box([u,by+v-.0061,d+.011],[.045,.0018,.003],bronze)
+        }
+      }else{
+        w.box([u,y+h*.48,t*(d+.009)],[.051,.067,.008],brass)
+        w.box([u,y+h*.48,t*(d+.014)],[.032,.041,.005],tuck)
+      }
       const a=s*(x-.045)
       for(const v of [-1,1]){
         w.box([a,y+v*(h-.034),t*d],[.064,.054,.014],tuck)
@@ -78,6 +121,17 @@ export function bag(w,k,bottom=0){
     w.beam([b,top+.005,0],[b*.836,top+.083,0],.015,.026,brass)
   }
   w.tube([-.092,top+.079,0],[.092,top+.079,0],.019,tuck,9,.019,true)
+  if(checked){
+    const [cx,cy,cz]=stubAt(k)
+    const pin=[cx,cy+.112,cz+.001]
+    for(let s of [-1,1]){
+      const root=[cx+s*.003,top+.035,.012],edge=[cx+s*.008,top+.003,d+.007]
+      w.tube(root,edge,.0026,cream,6)
+      w.tube(edge,pin,.0021,cream,5)
+    }
+    w.tube(pin,add(pin,Z,.004),.0074,brass,12,.0062,true)
+    return {top,x,d}
+  }
   const side=k%3===1?-.131:.147
   w.beam([side,top,0],[side,y+.14,d+.017],.005,.005,cream)
   w.box([side,y+.076,d+.021],[.082,.133,.008],label,false,-.122)
@@ -87,7 +141,7 @@ export function bag(w,k,bottom=0){
 }
 export function suitcase(k){
   const w=new District()
-  const {top}=bag(w,k,-1.27-(k%3)*.086)
+  const {top}=bag(w,k,-1.27-(k%3)*.086,true)
   const hook=top+.093
   w.tube([0,-.121,0],[0,hook+.034,0],.014,chain,7)
   for(let i=0;i<6;i++){
@@ -115,7 +169,7 @@ export function ribbon(){
     }
     let a=o
     for(let j=1;j<=8;j++){
-      const b=[o[0]+s*(.018+.127*j/8),o[1]-.033*j,o[2]+.129*Math.min(1,j/2)+.01*Math.sin(j)]
+      const b=[o[0]+s*(.009+.079*j/8)+.076*j/8+.008*Math.sin(j*.779),o[1]-(s<0?.036:.029)*j,o[2]+.129*Math.min(1,j/2)+.01*Math.sin(j)]
       w.face(a,b,add(b,X,.036),add(a,X,.036),lemon)
       a=b
     }

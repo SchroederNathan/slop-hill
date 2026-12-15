@@ -7,6 +7,15 @@ import {populateStreets} from '../world/haunts.js'
 import {build} from '../world/index.js'
 import {Harbour} from '../app/routes.js'
 import {approach} from '../world/bearings.js'
+import {issue,count,circuit,station} from '../world/luggage.js'
+const dies=new Set()
+for(let i=0;i<count;i++){
+  const {ink,symbol,bands,notch,locker}=issue(i)
+  dies.add([ink,symbol,bands,notch].join('/'))
+  assert(locker>0&&locker<=8)
+}
+assert.equal(dies.size,count)
+assert.deepEqual(issue(0),{ink:'#721d1e',symbol:8,bands:2,notch:0,locker:7})
 const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
 const harbour=new Harbour(readFileSync('public/trails.bin').buffer)
 const world=populateStreets(Object.assign(build(),{harbour}))
@@ -57,6 +66,14 @@ function solve(id,bits,k=0){
 for(const id of [1,14,27,15,26])assert.equal(arrive(id,0)[14],128+id)
 const first=arrive(35,0)[12]
 assert.equal(first,2**35)
+arrive(27,first)
+for(let i=0;i<count;i++){
+  const f=wait(130,0,1)
+  assert(f.panel.still)
+  assert.equal(f.panel.choice,(count+8-i)%count)
+  const {p}=station(f[128]+circuit*f.panel.choice/count)
+  assert(Math.hypot(p[0]-4.340198,p[1]-4.105124,p[2]-3.543)<.001)
+}
 const orders=[[1,14,27],[14,1,27],[1,27,14],[14,27,1],[27,1,14],[27,14,1]]
 for(const order of orders){
   let bits=first

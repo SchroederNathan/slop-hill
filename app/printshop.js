@@ -8,11 +8,19 @@ const vertexShader=`
   varying vec2 st;
   varying vec3 p;
   varying vec3 n;
+  varying vec2 page;
   void main(){
     st=uv;
-    vec4 world=modelMatrix*vec4(position,1.);
+    #ifdef USE_INSTANCING
+    page=(st+vec2(gl_InstanceID%8,gl_InstanceID/8))/vec2(8.,5.);
+    mat4 model=modelMatrix*instanceMatrix;
+    #else
+    page=st;
+    mat4 model=modelMatrix;
+    #endif
+    vec4 world=model*vec4(position,1.);
     p=world.xyz;
-    n=mat3(modelMatrix)*normal;
+    n=normalize(mat3(model)*normal);
     gl_Position=projectionMatrix*viewMatrix*world;
   }
 `
@@ -20,13 +28,14 @@ const fragmentShader=common+`
   varying vec2 st;
   varying vec3 p;
   varying vec3 n;
+  varying vec2 page;
   uniform sampler2D plate;
   uniform float lamp;
   uniform float wear;
   uniform vec4 trim;
   uniform vec3 emissive;
   void main(){
-    vec4 base=texture(plate,trim.xy+trim.zw*st);
+    vec4 base=texture(plate,trim.xy+trim.zw*page);
     if(base.a<.4)discard;
     vec3 delta=p-cameraPosition;
     vec3 watch=normalize(delta);
@@ -101,13 +110,14 @@ export function lettering(text,{paper:base='#dbd0b1',ink='#31211a',font='bold 54
     stain(c,w,h)
   })
 }
-export function plaque(view,group,where,width,height,texture,light=.43,wear=1){
+export function plaque(view,group,where,width,height,texture,light=.43,wear=1,count=0){
   const material=new T.ShaderMaterial({
     vertexShader,fragmentShader,
     uniforms:{...view.u,plate:{value:texture},lamp:{value:light},wear:{value:wear},
       trim:{value:new T.Vector4(0,0,1,1)},emissive:{value:new T.Vector3()}},
   })
-  const mesh=new T.Mesh(new T.PlaneGeometry(width,height),material)
+  const geom=new T.PlaneGeometry(width,height)
+  const mesh=count?new T.InstancedMesh(geom,material,count):new T.Mesh(geom,material)
   mesh.position.fromArray(where)
   group.add(mesh)
   return mesh

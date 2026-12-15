@@ -311,7 +311,7 @@ export class QuayAudio {
     }
     this.lastTooth=tooth
     const [gap,balance]=this.locate(this.world.freight,f)
-    const drive=clamp(f[129]/1.53),power=drive*clamp((39-gap)/28)*duck
+    const drive=clamp(Math.abs(f[129])/1.53),power=drive*clamp((39-gap)/28)*duck
     for(let i=0;i<this.gears.length;i++){
       const tone=this.gears[i]
       volume(tone.volume,power*(.056/(i+1)),now,.091)
