@@ -76,6 +76,7 @@ function reserve(g,n){
   g.uv=grow(g.uv,Float32Array,2)
   g.ink=grow(g.ink,Uint8Array,4)
   g.lm=grow(g.lm,Uint16Array,2)
+  if(g.end)g.end=grow(g.end,Int8Array,2)
   g.idx=grow(g.idx,Uint32Array,2)
   g.lod=grow(g.lod,Uint8Array,1)
   g.capacity=size
@@ -95,6 +96,7 @@ function trim(g){
   g.p=g.p.subarray(0,n*3);g.n=g.n.subarray(0,n*3)
   g.ink=g.ink.subarray(0,n*4);g.uv=g.uv.subarray(0,n*2)
   g.lm=g.lm.subarray(0,n*2)
+  if(g.end)g.end=g.end.subarray(0,n*2)
   const idx=n<65535?new Uint16Array(g.elements):new Uint32Array(g.elements)
   const ends=new Uint32Array(grades.length)
   for(let i=0;i<g.elements;i+=3)ends[g.lod[i/3]]+=3
@@ -109,6 +111,14 @@ function trim(g){
     next[k]+=3
   }
   g.idx=idx;g.counts=ends;g.lod=null
+}
+// Log distances let a 2 mm brass bezel and a 22 m retaining wall
+// share two bytes per vertex. The signs select the corner of the face.
+const extent=m=>clamp(Math.round(74+6*Math.log2(m)),1,127)
+function trackEdges(g,i,w,h){
+  const e=g.end??=new Int8Array(2*g.capacity)
+  const x=extent(w),y=extent(h)
+  e.set([-x,-y, x,-y, x,y, -x,y],2*i)
 }
 const ident=[X,Y,Z]
 
@@ -157,7 +167,7 @@ export class District {
 
   // Vertices wind counter-clockwise around the lit side. Faces of boxes are
   // independent so the baker never filters through corners into a wall's back.
-  face(a,b,c,d,m=M.cement,density=0,uv=null,ns=null,tints=null){
+  face(a,b,c,d,m=M.cement,density=0,uv=null,ns=null,tints=null,edges=false){
     const u=sub(b,a),v=sub(d||c,a)
     const n=unit(cross(u,v))
     if(this.baking){
@@ -170,6 +180,7 @@ export class District {
     }
     const g=this.group(a,m.pass),i=g.vertices
     reserve(g,i+4)
+    if(edges)trackEdges(g,i,len(u),len(v))
     const points=d?[a,b,c,d]:[a,b,c]
     const s=unit(u),t=cross(n,s)
     // World-space projection on the face axes keeps mortar courses continuous.
@@ -206,8 +217,8 @@ export class District {
     return this.lookouts.push({p})
   }
 
-  rect(o,u,v,m,density=0,uv){
-    this.face(o,plus(o,u),plus(plus(o,u),v),plus(o,v),m,density,uv)
+  rect(o,u,v,m,density=0,uv,edges=false){
+    this.face(o,plus(o,u),plus(plus(o,u),v),plus(o,v),m,density,uv,null,null,edges)
   }
 
   obstacle(p,d,m=M.cement,yaw=0,pitch=0,roll=0){
@@ -222,13 +233,14 @@ export class District {
     const longest=Math.max(w,h,d)
     const size=w+h+d-longest-Math.min(w,h,d)
     const before=this.grade
+    const edges=!this.baking&&m.pass==='solid'&&size>.019&&(m.layer<31||m.layer===finishes.NICKEL)
     this.grade=grade(size*(longest>2?1.62:1))
-    this.rect(plus(corner,z),x,y,m,large(w,h))
-    this.rect(plus(corner,x),scale(x,-1),y,m,large(w,h))
-    this.rect(corner,z,y,m,large(d,h))
-    this.rect(plus(plus(corner,x),z),scale(z,-1),y,m,large(d,h))
-    this.rect(plus(plus(corner,y),z),x,scale(z,-1),m,large(w,d))
-    this.rect(corner,x,z,m,large(w,d))
+    this.rect(plus(corner,z),x,y,m,large(w,h),null,edges)
+    this.rect(plus(corner,x),scale(x,-1),y,m,large(w,h),null,edges)
+    this.rect(corner,z,y,m,large(d,h),null,edges)
+    this.rect(plus(plus(corner,x),z),scale(z,-1),y,m,large(d,h),null,edges)
+    this.rect(plus(plus(corner,y),z),x,scale(z,-1),m,large(w,d),null,edges)
+    this.rect(corner,x,z,m,large(w,d),null,edges)
     this.grade=before
   }
 

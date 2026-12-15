@@ -69,10 +69,12 @@ function matrixOf(camera,m){
   return m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
 }
 function material(u,params={}){
-  return new T.ShaderMaterial({
+  const m=new T.ShaderMaterial({
     vertexShader:worldV,fragmentShader:common+worldF,
     uniforms:u,side:T.DoubleSide,...params
   })
+  m.defaultAttributeValues.extents=[0,0]
+  return m
 }
 export function makeGeometry(g){
   const geo=new T.BufferGeometry()
@@ -80,6 +82,7 @@ export function makeGeometry(g){
   geo.setAttribute('normal',new T.BufferAttribute(g.n,3,true))
   geo.setAttribute('uv',new T.BufferAttribute(g.uv,2))
   geo.setAttribute('chart',new T.BufferAttribute(g.lm,2,true))
+  if(g.end)geo.setAttribute('extents',new T.BufferAttribute(g.end,2))
   geo.setAttribute('ink',new T.BufferAttribute(g.ink,4))
   geo.setIndex(new T.BufferAttribute(g.idx,1))
   geo.computeBoundingBox()
