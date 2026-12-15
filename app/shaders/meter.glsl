@@ -38,7 +38,7 @@ vec3 meterLight(vec3 paper,vec3 n,vec3 v){
     if(!band)warm=mix(warm,vec3(.541,1.14,.548)*falloff,lock);
     float lateral=max(0.,1.-border.x/132.);
     float ends=exp(-.013*max(0.,border.x))*(.25+border.y/size.y);
-    light*=state.w*(warm+vec3(.777,.269,.058)*ends+vec3(.181,.031,.003)*lateral);
+    light*=state.w*.633*(warm+vec3(.777,.269,.058)*ends+vec3(.181,.031,.003)*lateral);
     // Reflection in slightly convex glass over the printed face.
     vec2 xy=q/size-.5;
     vec3 axis=normalize(vec3(n.z,0.,-n.x));
@@ -46,5 +46,5 @@ vec3 meterLight(vec3 paper,vec3 n,vec3 v){
     float window=dot(v,normal);
     float strip=dot(v,axis)+.29*v.y-.046;
     float glare=pow(max(0.,1.-abs(strip)),17.);
-    return light+(.005+.093*glare+.132*pow5(1.-saturate(window)))*vec3(.56,.691,.784);
+    return light+(.005+.035*glare+.132*pow5(1.-saturate(window)))*vec3(.56,.691,.784);
 }

@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict'
+import {impulse} from '../app/detents.js'
 import {readout} from '../app/receivers.js'
 import {sub,len,cross} from '../world/build.js'
 import {band} from '../world/receivers.js'
 import {build} from '../world/index.js'
 import {dial} from '../world/instruments.js'
 
+for(const rate of [44100,48000,96000])for(let i=0;i<5;i++){
+  const click=impulse(rate,i)
+  const peak=Math.max(...click.map(Math.abs))
+  assert(peak>.38&&peak<1)
+  assert(Math.abs(click.at(-1))<.0004)
+}
 const f=new Float64Array(133)
 const w=build(true)
 assert.equal(w.tuners.length,4)

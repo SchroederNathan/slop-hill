@@ -1,3 +1,4 @@
+import {detents} from './detents.js'
 import {hydrophone} from './hydrophone.js'
 import clips from './sounds.js'
 import {engineTone,radial,rate} from './radial.js'
@@ -77,6 +78,7 @@ export class QuayAudio {
         this.air=filter(ctx,this.bus,8300)
         this.motor=this.oscillator(58,this.bus)
         this.gears=[49,99.7,203].map(n=>this.oscillator(n,this.bus))
+        this.notch=detents(ctx,this.master)
         this.tone=this.oscillator(178,this.master)
         this.carrier=this.oscillator(620,this.master)
         this.score=[40.887,41.398,61.327,81.97,122.82,205.74].map(x=>this.oscillator(x,this.bus))
@@ -355,6 +357,7 @@ export class QuayAudio {
       this.fx('wave'+Math.floor(r()*2),.416*(water===1?.67:clamp((-f[2]-61)/17)),r(.65,1.1),r(-.7,.7))
       this.waveAt=t+r(1.16,2.28)
     }
+    this.notch(f[121]?f[122]:0)
     // The hum narrows to a single beat when the tuner locks.
     let level=0,stereo=0
     if(f[121]){
