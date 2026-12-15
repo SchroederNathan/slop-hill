@@ -116,6 +116,8 @@ export class Company {
       else if(pass==='torch')level=dist<4.6?1:dist<10.6?2:3
       else a.lod=level
       a.mesh.geometry=a.levels[level]
+      a.shell.visible=pass==='colour'&&level===0
+      if(a.shell.visible)a.shell.geometry=a.mesh.geometry
     }
   }
 }

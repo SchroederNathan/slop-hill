@@ -38,6 +38,8 @@ export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','To
     ...names.map(name=>skin(loader,name).then(asset=>{tick();return asset})),
   ])
   const models=new Map(packed)
+  const depth=new T.ShaderMaterial({vertexShader,vertexColors:true,side:T.DoubleSide,
+    fragmentShader:'void main(){gl_FragColor=vec4(0.);}',colorWrite:false})
   return (view,name,seed=0)=>{
     const {master,levels}=models.get(name)
     const root=clone(master)
@@ -54,7 +56,19 @@ export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','To
     mesh.layers.enable(7)
     mesh.layers.enable(8)
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,name==='Creel'?.61:1.27,.21),2.16)
+    // The bell, ribs and coats can cover one pixel many times over.
+    // Share the exact joint palette and projection with a depth-only
+    // draw before the street. Kit clips a hood in first person.
+    let shell
+    if(!own){
+      shell=new T.SkinnedMesh(levels[0],depth)
+      shell.bind(mesh.skeleton,mesh.bindMatrix)
+      shell.boundingSphere=mesh.boundingSphere
+      shell.visible=false
+      shell.renderOrder=-3
+      root.add(shell)
+    }
     const pose=new Pose(mesh)
-    return {mesh,root,levels,pose,tension,tint}
+    return {mesh,root,levels,pose,tension,tint,shell}
   }
 }
