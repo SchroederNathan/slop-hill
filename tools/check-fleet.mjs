@@ -9,6 +9,8 @@ for(let style=0;style<4;style++){
     let count=0
     for(const g of groups.values()){
       assert(g.p.every(Number.isFinite)&&g.uv.every(Number.isFinite))
+      for(let j=0;j<g.n.length;j+=3)
+        assert(Math.abs(Math.hypot(g.n[j],g.n[j+1],g.n[j+2])-127)<1)
       assert(g.idx.every(x=>x>=0&&x<g.p.length/3))
       assert(['solid','glass'].includes(g.pass))
       count+=g.idx.length/3

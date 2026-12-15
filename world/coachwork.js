@@ -195,7 +195,7 @@ function cab(f,m,wagon,broken,tier){
       }else if(tier<2){
         // Small scallops of glass left standing inside the rubber.
         const rng=random(413+j*251)
-        let previous=0
+        let previous=.371
         for(let i=1;i<=22;i++){
           const s=i/22,t=Math.max(.033,Math.pow(Math.abs(s*2-1),6)*.42+rng(-.031,.18))
           f.face(frame(s-1/22,0),frame(s,0),frame(s,t),frame(s-1/22,previous),glass)
