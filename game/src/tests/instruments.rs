@@ -155,3 +155,15 @@ fn brake_the_carousel_then_match_the_claim() {
     }
     assert_eq!(g.hash(), copy.hash());
 }
+
+#[test]
+fn a_postal_call_does_not_consume_the_first_message() {
+    let letters = 7 << 32;
+    for mask in [0, 1 << 35, letters, letters | 1 << 35] {
+        let mut g = opening(35, mask, 0);
+        let s = view(&mut g).state;
+        let expected = if mask == 15 << 32 { 49 } else { 35 };
+        assert_eq!(s.event, expected);
+        assert_eq!(s.progress, mask | 1 << expected);
+    }
+}

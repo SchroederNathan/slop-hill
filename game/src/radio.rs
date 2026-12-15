@@ -97,6 +97,14 @@ pub fn operate(s: &mut Walker, cmd: Controls, district: &District, eye: Vec3) {
         return;
     };
     let ready = s.progress & item.requires == item.requires;
+    // The street phone carries the air post after all three letters.
+    // Always answer the original call first, even if the player came
+    // here by way of the postal round.
+    const ADDRESSES: u64 = (1 << 32) | (1 << 33) | (1 << 34) | (1 << 35);
+    if ready && item.number == 35 && s.progress & ADDRESSES == ADDRESSES {
+        receive(s, 49, true);
+        return;
+    }
     if ready && item.number == recorder::UNIT {
         s.recorder = recorder::Recorder::begin();
         s.velocity = Vec3::ZERO;
