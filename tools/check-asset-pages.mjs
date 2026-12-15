@@ -3,6 +3,7 @@
 // damaged pieces should retry. Neither preset may load the other one's textures.
 import {assetPages} from './asset-pages.mjs'
 import bundles from '../world/bundles.js'
+import pools from '../world/pools.js'
 import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 import {chromium} from 'playwright'
@@ -37,6 +38,11 @@ try{
     const counts=new Map([...blobs.map(([url])=>url),...scans,...textures].map(url=>[url,0]))
     const errors=[]
     await page.addInitScript(()=>{
+      const decode=window.createImageBitmap
+      window.createImageBitmap=(...args)=>{
+        window.started??=Object.keys(cacheModes)
+        return decode(...args)
+      }
       const send=window.fetch
       window.cacheModes={}
       window.fetch=(path,options)=>{
@@ -72,7 +78,10 @@ try{
     await page.waitForFunction(()=>document.documentElement.dataset.ready||!document.getElementById('retry').hidden)
     assert.deepEqual(errors,[])
     assert(await page.evaluate(()=>document.documentElement.dataset.ready&&window.lab===undefined))
-    const modes=await page.evaluate(()=>cacheModes)
+    const {modes,started}=await page.evaluate(()=>({modes:cacheModes,started}))
+    for(const url of [...textures,...pools.map(name=>'/light/'+name)]){
+      assert(started.includes(url),'Download waited for the decoder '+url)
+    }
     for(const [url,hits] of counts){
       const retry=[broken,wrong,damaged,scans[0]].includes(url)
       assert.equal(hits,1+Number(retry),url)

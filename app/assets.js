@@ -46,22 +46,29 @@ async function bitmap(url,slice){
   return createImageBitmap(source,{premultiplyAlpha:'none',colorSpaceConversion:'none'})
 }
 
-// Only the requested texture size is in this queue. Each array has its
-// own cache, released after upload. Slices share the compressed Blob.
-function sheets(pages){
-  const slices=new Map()
+// Start all compressed pages for the selected size together. Decoding
+// stays bounded to three layers per array. Slices share the original Blob.
+function sheets(pages,keys){
+  const slices=new Map(),loading=[]
   for(const [url,total,entries] of pages||[]){
-    let request,offset=0
+    const request=download(url,total)
+    loading.push(request)
+    let offset=0
     for(const [key,length] of entries){
       const start=offset
       offset+=length
-      slices.set(key,async()=>{
-        request??=download(url,total)
-        return (await request).slice(start,start+length,'image/webp')
-      })
+      slices.set(key,async()=>(await request).slice(start,start+length,'image/webp'))
     }
   }
-  return slices
+  // The depth charts occupy adjacent layers. Waiting for one to decode
+  // before requesting the next costs a network round trip per chart.
+  for(const key of keys){
+    if(typeof key!=='string'||!key.endsWith('.png'))continue
+    const request=asset('/light/'+key,'image/png')
+    loading.push(request)
+    slices.set(key,()=>request)
+  }
+  return {slices,loading}
 }
 
 export async function picture(url,repeat=false){
@@ -102,7 +109,7 @@ export async function stack(r,size,suffix,progress,keys=layers,dir="surface"){
     data.buffer.transfer?.(0)
     progress()
   }
-  const packed=sheets(texturePages[dir+suffix+'-'+size])
+  const {slices,loading}=sheets(texturePages[dir+suffix+'-'+size],keys)
   const stride=Math.ceil(keys.length/3)
   async function fill(first){
     const canvas=document.createElement('canvas')
@@ -117,7 +124,7 @@ export async function stack(r,size,suffix,progress,keys=layers,dir="surface"){
       }
       const depths=typeof keys[n]==='string'&&keys[n].endsWith('.png')
       const url=depths?'/light/'+keys[n]:'/'+dir+'/'+keys[n]+suffix+'.webp'
-      const image=await bitmap(url,packed.get(String(keys[n])))
+      const image=await bitmap(url,slices.get(String(keys[n])))
       ctx.clearRect(0,0,size,size)
       ctx.imageSmoothingEnabled=!depths
       ctx.drawImage(image,0,0,size,size)
@@ -137,7 +144,8 @@ export async function stack(r,size,suffix,progress,keys=layers,dir="surface"){
       upload(n,new Uint8Array(source.buffer,source.byteOffset,source.byteLength))
     }
   }
-  await Promise.all([fill(0),fill(stride),fill(2*stride)])
+  // Observe early failures even if the decoder for that page is busy.
+  await Promise.all([...loading,fill(0),fill(stride),fill(2*stride)])
   return tex
 }
 
