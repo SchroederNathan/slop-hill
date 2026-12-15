@@ -19,6 +19,8 @@ let size=0
 for(const dirent of readdirSync(dist,{recursive:true,withFileTypes:true})){
   if(!dirent.isFile())continue
   const file=join(dirent.parentPath,dirent.name),key='/'+relative(dist,file)
+  // These are deployment controls. Never serve the Function as a static file.
+  if(key==='/_worker.js'||key==='/_routes.json')continue
   const ext=extname(key).slice(1)
   if(!mime[ext]||key.includes('/.')||key.includes('..'))throw Error('Unexpected build output '+key)
   const bytes=readFileSync(file)
@@ -29,7 +31,7 @@ for(const dirent of readdirSync(dist,{recursive:true,withFileTypes:true})){
   size+=bytes.length
 }
 assetPages().verify(dist)
-for(const key of ['/index.html','/runtime/the-bell-below.wasm',...bundles.map(({file})=>'/salvage/'+file)]){
+for(const key of ['/index.html','/trailer/index.html','/trailer.mp4','/trailer.vtt','/trailer/poster.webp','/runtime/the-bell-below.wasm',...bundles.map(({file})=>'/salvage/'+file)]){
   if(!manifest[key])throw Error('Incomplete game, missing '+key)
 }
 const files=[...byHash.values()]
@@ -37,11 +39,13 @@ mkdirSync('.work',{recursive:true})
 writeFileSync('.work/pages.json',JSON.stringify({files,manifest}))
 console.log(Object.keys(manifest).length+' files, '+(size/1e6).toFixed(2)+' MB'+
   ', '+files.length+' unique uploads, largest '+(Math.max(...files.map(f=>f.size))/1e6).toFixed(2)+' MB')
-if(process.argv[2]==='publish'||process.argv[2]==='dry-run'){
+const command=process.argv[2]
+if(['publish','preview','dry-run'].includes(command)){
   const rev=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
   const args=['pages','deployments','create',config.name,'--manifest',JSON.stringify(manifest),
-    '--branch','main','--commit-hash',rev,'--commit-message','The Bell Below / Morrow Quay']
-  if(process.argv[2]==='dry-run')args.push('--dry-run')
+    '--worker-js',join(dist,'_worker.js'),'--routes-json',join(dist,'_routes.json'),
+    '--branch',command==='preview'?'film':'main','--commit-hash',rev,'--commit-message','The Bell Below / Morrow Quay']
+  if(command==='dry-run')args.push('--dry-run')
   const result=JSON.parse(execFileSync('cf',args,{encoding:'utf8'}))
   if(result.bodyKind==='multipart')console.log('Pages manifest validated by cf')
   else console.log({id:result.id,url:result.url,environment:result.environment,status:result.latest_stage?.status})
