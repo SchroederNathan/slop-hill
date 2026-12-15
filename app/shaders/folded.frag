@@ -21,6 +21,7 @@ void main(){
 }
 #else
 uniform sampler2D signatures;
+uniform float hasInk;
 uniform vec3 wick;
 varying float paper;
 varying vec3 nWorld;
@@ -52,7 +53,7 @@ void main(){
         vec3 ink=texture(signatures,(printed.xy+at)/20.).rgb;
         if(paper>.5&&paper<1.5){
             float inside=1.-smoothstep(.447,.493,max(abs(local.x-.5),abs(local.y-.5)));
-            base*=mix(vec3(1.),ink*ink,inside);
+            base*=mix(vec3(1.),ink*ink,inside*hasInk);
         }
         float wet=smoothstep(.006,.041,model.y+.017*grain.x);
         base*=mix(.314,.963,wet)*(.826+.344*grain.y);

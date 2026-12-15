@@ -25,10 +25,13 @@ export function vigil(v){
   const boats=fleet(),count=boats.length
   const instance=()=>new T.InstancedBufferAttribute(new Float32Array(4*count),4).setUsage(T.DynamicDrawUsage)
   const keel=instance(),card=instance()
-  const name=new T.TextureLoader().load('/surface/folds.webp')
-  name.flipY=false
-  name.anisotropy=4
-  const uniforms={...u,signatures:{value:name},wick:{value:new T.Vector3(...wick)}}
+  const uniforms={...u,signatures:{value:v.dummy},hasInk:{value:0},wick:{value:new T.Vector3(...wick)}}
+  new T.TextureLoader().load('/surface/folds.webp',page=>{
+    page.flipY=false
+    page.anisotropy=4
+    uniforms.signatures.value=page
+    uniforms.hasInk.value=1
+  })
   const model=(g,define)=>{
     const emit=!!define
     const m=new T.ShaderMaterial({
