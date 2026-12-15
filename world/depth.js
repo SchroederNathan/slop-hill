@@ -123,5 +123,9 @@ export const depths = {
  "talus": [
   0.018,
   0.61304
+ ],
+ "trunk": [
+  0.018,
+  0.34028
  ]
 }

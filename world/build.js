@@ -33,7 +33,7 @@ export const layers=Object.keys(reflectance)
 export const size={ruin:3.8,stucco:3.6,cement:2.7,brick:2.35,tile:1.85,rust:1.7,
   plate:1.75,boards:2.1,leaves:2.75,rubble:2.8,stone:3.2,asphalt:3.6,bark:1.7,
   moss:2.2,crack:3.5,panel:2.1,pave:2.65,roofing:3.2,red:2.1,grime:3.2,iron:1.25,
-  wood:2.2,path:2.65,paint:2.85,granite:13.8,basalt:6.92,loam:3.52,mulch:2.76,cobbles:1.27,pitch:3.528,talus:6.31}
+  wood:2.2,path:2.65,paint:2.85,granite:13.8,basalt:6.92,loam:3.52,mulch:2.76,cobbles:1.27,pitch:3.528,talus:6.31,trunk:1.17}
 export function mat(name,tint=0xffffff,span=size[name],pass='solid'){
   const t=rgb(tint)
   const albedo=reflectance[name].map((v,i)=>v*Math.pow(t[i]/255,2.2))
@@ -251,7 +251,7 @@ export class District {
     const longest=Math.max(w,h,d)
     const size=w+h+d-longest-Math.min(w,h,d)
     const before=this.grade
-    const edges=!this.baking&&m.pass==='solid'&&size>.019&&(m.layer<31||m.layer===finishes.NICKEL)
+    const edges=!this.baking&&m.pass==='solid'&&size>.019&&(m.layer<layers.length||m.layer===finishes.NICKEL)
     this.grade=grade(size*(longest>2?1.62:1))
     this.rect(plus(corner,z),x,y,m,large(w,h),null,edges)
     this.rect(plus(corner,x),scale(x,-1),y,m,large(w,h),null,edges)
