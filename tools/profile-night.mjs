@@ -4,7 +4,6 @@ import {chromium} from 'playwright'
 import {strict as assert} from 'node:assert'
 import {mkdirSync,writeFileSync} from 'node:fs'
 mkdirSync('.work/shots',{recursive:true})
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 const errors=[]
 const touch=!!process.env.TOUCH
 const width=+(process.env.W||1440),height=+(process.env.H||810)
@@ -15,8 +14,11 @@ const length=+(process.env.N||(traverse?840:126))
 // With BATCH set, drain the GPU only on batch boundaries. This measures
 // throughput above the refresh limit. Use the default mode for frame pacing.
 const batch=+(process.env.BATCH||0)
+const realtime=!!process.env.REALTIME
+if(realtime)assert(traverse&&process.argv.length===3&&!batch,'REALTIME requires Traverse without BATCH')
 assert(Number.isInteger(batch)&&batch>=0&&Number.isInteger(length)&&length>0)
 const capture=process.env.CANVAS
+const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 try{
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
   page.on('pageerror',e=>errors.push(e.message))
@@ -37,6 +39,7 @@ try{
   await page.click('#enter')
   const setup=await page.evaluate(async preset=>{
     const {journey:j,view:v}=lab
+    window.advance=j.update.bind(j)
     j.update=()=>{}
     await j.audio.ready
     j.display.select(preset)
@@ -47,7 +50,7 @@ try{
     if(j.display.loadedTextures!==j.settings.textures)throw Error('Profile requires a texture reload')
     return [v.width,v.height,preset,j.display.loadedTextures,v.r.getContext().getParameter(v.r.getContext().MAX_TEXTURE_IMAGE_UNITS)]
   },preset)
-  console.log('Render',setup,batch?'batch size '+batch:'presented')
+  console.log('Render',setup,batch?'batch size '+batch:realtime?'real time':'presented')
   const cases=[
     ['Square',0,0,0,false,0],
     ['Clerk',6,3.45,0,true,.92],
@@ -66,7 +69,7 @@ try{
   if(traverse)cases.push(['Traverse',0,0,0,false,.73,[4.18,0,85.9,.06337,-.062]])
   for(const [name,...scene] of cases){
     if(process.argv.length>2&&!process.argv.slice(2).includes(name))continue
-    const {stats,png}=await page.evaluate(async ({name,scene,length,batch,capture})=>{
+    const {stats,png}=await page.evaluate(async ({name,scene,length,batch,capture,realtime})=>{
       const [id,d,pitch,torch,weather,pose]=scene
       const {journey:j,world:w,sim,view:v}=lab
       const h=w.haunts[id-1]
@@ -89,22 +92,30 @@ try{
       let then=await next(),start=0,travel=0,cascades=0
       const previous=v.lastSun.clone()
       const size=[v.width,v.height]
-      for(let k=-31;k<length;k++){
+      let startTime=0,tick=-31,torchOn=false,swung=false
+      for(let k=-31;tick<length;k++){
         const stamp=batch&&k>=0?0:await next(),dt=1/60
         if(batch&&k===0){drain();start=performance.now()}
         const at=performance.now()
         if(name==='Walk'&&k===0)j.input.keys.add('KeyW')
         if(name==='Traverse'){
           if(k===0){j.input.keys.add('KeyW');j.input.keys.add('ShiftLeft')}
-          if(k===92)j.input.pulse('torch')
-          if(k===690)j.input.pulse('swing')
+          if(!torchOn&&tick>=92){j.input.pulse('torch');torchOn=true}
+          if(!swung&&tick>=690){j.input.pulse('swing');swung=true}
         }
         if(id&&k===28)j.input.keys.add('KeyK')
         if(id&&k===63)j.input.keys.delete('KeyK')
         if(id&&k===76)j.input.pulse('swing')
         const before=j.frame
-        j.t+=dt
-        j.tick(dt)
+        if(realtime&&k>=0){
+          // Use the live update loop, including display timing, catch-up
+          // physics steps and the same stall clamp as normal play.
+          window.advance(stamp)
+          if(k>length*10||j.mode!=='play')throw Error('Traverse stopped advancing')
+        }else{
+          j.t+=dt
+          j.tick(dt)
+        }
         const end=performance.now()
         if(k>=0){
           if(!batch)timings.push(stamp-then)
@@ -125,7 +136,12 @@ try{
           draws.push(calls)
           if(id)levels.add(v.cast.members.get(id)?.lod)
         }
-        if(k===-1)previous.copy(v.lastSun)
+        if(k===-1){
+          previous.copy(v.lastSun)
+          startTime=j.t
+          j.prev=stamp
+        }
+        tick=realtime&&k>=0?(j.t-startTime)*60:k+1
         then=stamp
       }
       const mean=a=>a.reduce((o,n)=>o+n)/a.length
@@ -134,12 +150,13 @@ try{
       if(v.width!==size[0]||v.height!==size[1])throw Error('Render size changed during measurement')
       const png=capture?v.r.domElement.toDataURL('image/png').split(',')[1]:null
       return {png,stats:{fps:dec(1000/mean(timings)),ms:dec(mean(timings)),
+        ...(realtime?{frames:timings.length,gameSeconds:dec(j.t-startTime),wallMs:Math.round(timings.reduce((a,b)=>a+b,0))}:{}),
         ...(batch?{}:{median:dec(q(timings,.5)),p95:dec(q(timings,.95)),p99:dec(q(timings,.99)),
           max:dec(Math.max(...timings)),
           over50:timings.filter(t=>t>50.5).length,submit:dec(mean(costs))}),
         ...(name==='Traverse'?{metres:dec(travel),cascades}:{}),calls:Math.round(mean(draws)),triangles:Math.round(mean(counts)),
         levels:[...levels],active:v.cast.closest.length,gl:gl.getError()}}
-    },{name,scene,length,batch,capture:!!capture})
+    },{name,scene,length,batch,realtime,capture:!!capture})
     if(png)writeFileSync('.work/shots/'+capture+name+'.png',Buffer.from(png,'base64'))
     console.log(name,JSON.stringify(stats))
     assert.equal(stats.gl,0)
