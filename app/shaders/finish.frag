@@ -7,6 +7,7 @@ uniform mat4 invVP;
 uniform vec3 eye;
 uniform vec2 pixel;
 uniform float exposure;
+uniform float sampleOffset;
 uniform sampler2D meter;
 uniform float film;
 uniform float ao;
@@ -18,7 +19,7 @@ vec3 positionAt(vec2 st){
     return h.xyz/h.w;
 }
 float occlusion(vec3 p,vec2 uv,vec3 n,float d){
-    float theta=hash(gl_FragCoord.xy)*6.283;
+    float theta=fract(hash(gl_FragCoord.xy)+sampleOffset)*6.283;
     vec2 offset=vec2(cos(theta),sin(theta));
     vec2 radius=pixel*min(122.,.392/(pixel.y*d));
     float total=0.;

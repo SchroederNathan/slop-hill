@@ -143,7 +143,7 @@ export class View {
       bPosition:vectors(9),bNormal:vectors(9),bPower:vectors(9),
       waterImage:this.dummy,sceneImage:this.image.texture,sceneDepth:this.image.depthTexture,
       air:this.haze.texture,bloomTex:this.bloom2.texture,
-      pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,rain:0,
+      pixel:new T.Vector2(1,1),sampleOffset:0,mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,rain:0,
     })
     const u=this.u
     this.lightWeather=lightWeather(this,initial)
@@ -304,6 +304,7 @@ export class View {
     const {camera,r,u,options:o}=this
     r.info.reset()
     this.temporal.begin(this)
+    u.sampleOffset.value=(this.temporal.index*5%12)/12
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
