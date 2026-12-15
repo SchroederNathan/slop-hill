@@ -5,6 +5,7 @@ import assert from 'node:assert/strict'
 import {simulation,start} from '../app/simulation.js'
 import {has} from '../app/story.js'
 import {Checkpoint} from '../app/save.js'
+import {circuit} from '../world/luggage.js'
 
 const store=new Map()
 Object.defineProperty(globalThis,'localStorage',{value:{
@@ -39,17 +40,26 @@ assert.equal(frame[14],31)
 assert.equal(frame[12],0x80000001)
 new Checkpoint().update(frame)
 assert.equal(new Checkpoint().resume(sim)[12],0x80000001)
-console.log('Legacy, current and high-bit checkpoints round-trip through Exact3 and localStorage')
-const depot=simulation(instance.exports,{blocks:[ground],signals:[],circuit:47.32})
-const on=1<<27
-depot.spawn([0,0,0,0,0],on)
-for(let i=0;i<87;i++)depot.drive(0,0,0,0,0,0)
-const before=depot.frame()
-new Checkpoint().update(before)
-const resumed=new Checkpoint().resume(depot)
-assert(before[128]>0&&before[129]>.1&&before[130]<0)
-assert.deepEqual(before.slice(128),resumed.slice(128))
-console.log('Moving luggage resumes at the saved distance, speed and angle')
+console.log('Legacy, current and high-bit checkpoints round-trip through WebAssembly and localStorage')
+// Answering the street phone unlocks the manual carousel. Bit 27 means
+// the claim has already been matched and the controls have shut down.
+const phone=2**35
+const depot=simulation(instance.exports,{blocks:[ground],signals:[[27,0,1.4,-1.3,phone,0]],circuit})
+for(const direction of [-1,1]){
+  depot.spawn([0,0,0,0,0],phone)
+  depot.drive(0,0,0,0,4,0)
+  assert.equal(depot.frame().panel.id,27)
+  depot.drive(0,0,0,0,0,direction)
+  for(let i=0;i<23;i++)depot.drive(0,0,0,0,0,0)
+  const before=depot.frame()
+  assert(!before.panel.still&&before[128]>0&&before[128]<circuit)
+  assert(before[129]*direction>.81&&before[130]*direction<-.05)
+  new Checkpoint().update(before)
+  const resumed=new Checkpoint().resume(depot)
+  assert.equal(resumed[12],phone)
+  assert.deepEqual(before.slice(128,132),resumed.slice(128,132))
+}
+console.log('Moving luggage resumes at the saved distance, speed and angle in both directions')
 const postal=simulation(instance.exports,{blocks:[ground],signals:[[52,0,1.4,-1.3,2**32+1,0]]})
 for(const mask of [1,2**32,2**32+1]){
   postal.spawn([0,0,0,0,0],mask)
