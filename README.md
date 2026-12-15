@@ -53,15 +53,19 @@ The browser saves checkpoints and settings in local storage. The separate photo 
 
 ## Graphics
 
+[Start in Performance mode](https://the-bell-below.pages.dev/?quality=performance) if the game struggles to load. This link applies the lighter preset before the first frame and keeps your checkpoint. Your usual graphics settings return on the next visit unless you save changes.
+
 Open **Settings** from the title screen or Pause. The number below the preset is the current render size. The menus and text stay at screen resolution.
 
 - **Balanced** is the desktop default. It keeps nearby creatures detailed and reuses reflections briefly between frames.
 - **Performance** is the touch default. It drops real-time reflections, ambient occlusion and ray-traced fire shadows. The volumetric fog, flashlight and rigged creatures remain.
 - **High**, **Ultra** and **Native** trade speed for finer detail. Native uses the display pixel density up to the device limit. It can be expensive on a high-density screen.
 
-**Render scale** sets the maximum as a percentage of the preset resolution. **Adaptive resolution** can aim for 30, 45 or 60 fps by reducing the drawing buffer during sustained slowdowns. It raises the resolution again after a steady run. The setting has no effect on simulation time. Select **Off** for a fixed resolution. **Show frame rate** displays the measured rate and current render size while exploring.
+**Render scale** sets the maximum as a percentage of the preset resolution. **Adaptive resolution** can aim for 30, 45 or 60 fps by reducing the drawing buffer during sustained slowdowns. It raises the resolution again after a steady run. The setting has no effect on simulation time. Select **Off** for a fixed resolution. **Show frame rate** displays the measured rate and current render size while exploring. The title screen draws its idle scene at up to 30 fps. Begin or continue the game to measure gameplay.
 
 Use **Advanced graphics** to tune shadows, surface and creature detail, volumetric fog, reflections, ambient occlusion, ray-traced fire shadows, bounced light, temporal anti-aliasing and bloom. Lower reflections or shadows first for a slower GPU. Selecting a preset restores its graphics values and preserves fog density, weather, sound and encounter settings.
+
+In **Advanced graphics → Textures**, choose **Reduced** to use less graphics memory or **Full** for the finest detail. Performance and all touch presets use Reduced by default. Most changes apply immediately. A change of texture size needs a reload. Choose **Save and reload game** during play, then **Continue** to return to your last safe position. If the browser interrupts the graphics device, the game offers a retry in Performance mode.
 
 ## Photo mode
 
@@ -120,6 +124,7 @@ node tools/check-save.mjs
 
     npm test
     npm run build
+    node tools/check-texture-pages.mjs
     node tools/check-save.mjs
     node tools/check-rest.mjs
     node tools/check-register.mjs
@@ -140,7 +145,10 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-survival.mjs
     node tools/check-attack-input.mjs
     node tools/check-graphics.mjs
+    node tools/check-branch-shadow.mjs
     node tools/check-display.mjs
+    node tools/check-textures.mjs
+    node tools/check-cast-detail.mjs
     node tools/check-field-guide.mjs
     node tools/check-skin-motion.mjs
     node tools/check-shell.mjs
@@ -152,15 +160,18 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-photo-mode.mjs
     node tools/check-print-area.mjs
     node tools/check-print.mjs
-    node tools/profile-night.mjs
+    W=1920 H=1080 QUALITY=balanced node tools/profile-night.mjs
+    W=1920 H=1080 QUALITY=eco node tools/profile-night.mjs
 
-The browser playthrough builds an instrumented copy in `.work/rehearsal` for steering feedback. Publish only `dist/`. The production build splits large lighting and geometry data into checked pieces. `node tools/check-asset-pages.mjs` simulates truncated and corrupt downloads. After publishing to Pages, run `node tools/pages.mjs` and `node tools/check-release.mjs` to compare each public response with the local build.
+The browser playthrough builds an instrumented copy in `.work/rehearsal` for steering feedback. Publish only `dist/`. The production build splits lighting and geometry into checked pieces. It also packs the WebP textures into separate downloads for each size. Full keeps the original files. Reduced uses smaller maps made at build time, so the browser only requests the size it needs. The material channels retain their independent values to keep normal maps sharp. `node tools/check-texture-pages.mjs` verifies the images, channels and alpha masks. `node tools/check-asset-pages.mjs` simulates truncated and corrupt downloads in both sizes. After publishing to Pages, run `node tools/pages.mjs` and `node tools/check-release.mjs` to compare each public response with the local build.
 
 ### Trailer
 
 [Watch the film](https://the-bell-below.pages.dev/trailer/) or [download the web edition](https://the-bell-below.pages.dev/trailer.mp4). The player waits for a click before requesting video. Its 1,920 × 864 MP4 has a separate English WebVTT track. The game title menu links to the player and loads no video.
 
-The cut runs for exactly 720 frames at 24 fps. It uses 13 shots staged in the browser with the game's meshes, animated characters, materials, weather, light and optical renderer. Each frame samples several moments and positions across the iris. The camera paths, grade, score and titles were made for the trailer. The bell and telephone cues use the in-game contact times.
+The cut runs for exactly 720 frames at 24 fps. Fifteen shots were staged in the browser with the game’s meshes, animated characters, materials, weather and lighting. Each frame combines 20 to 40 samples across the virtual lens and the time the shutter is open. The camera paths, colour grade, score and titles are specific to the film.
+
+There’s no narration. A telephone, two sets of knocks and the visitors’ movements lead into three abrupt silences. The phone rings in time with the light in the booth. Sixteen optional English captions describe the sounds. The film includes lightning flashes and a sudden close encounter.
 
 To make the film again, start the development server on port 5174 and install Playwright Chromium. The render requires WebGL 2 with floating-point colour buffers and a few GB of temporary storage. For sound and finishing, use FFmpeg with libx264 and libx264rgb, ffprobe, and Python 3 with NumPy, SciPy, SoundFile and Pillow.
 
