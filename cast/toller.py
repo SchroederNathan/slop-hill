@@ -232,7 +232,141 @@ def wimple(m,index):
             m.tube(path,t0*(1.-t*.854),'241e19',HAIR,name,4)
 
 
+def foundry(m):
+    # A lathed bell with a separate return surface. The wall is thickest
+    # at the striking ring and thinner at the middle of the waist.
+    profile=np.array([
+        [.003,1.972],[.041,1.969],[.057,1.954],[.109,1.938],[.112,1.926],
+        [.114,1.911],[.119,1.911],[.119,1.899],[.112,1.894],
+        [.115,1.867],[.119,1.812],[.13,1.747],[.151,1.682],[.191,1.617],
+        [.196,1.618],[.198,1.606],[.219,1.579],[.229,1.571],[.23,1.562],
+        [.222,1.558],[.2,1.561],[.178,1.588],[.151,1.652],[.11,1.751],
+        [.099,1.829],[.093,1.902],[.076,1.919],[.024,1.931],[.002,1.93]
+    ])
+    x,z=.006,.067
+    a=np.linspace(0.,tau,m.steps(86,18),endpoint=False)[None,:]
+    u=np.linspace(0.,len(profile)-1,m.steps(64,22))[:,None]
+    r,y=PchipInterpolator(np.arange(len(profile)),profile)(u).transpose(2,0,1)
+    chip=.0023*np.sin(6*a+8.*u)*gauss((u-17.4)*.94)
+    r=r+chip-.0094*gauss((np.sin(a-.524)*27.))*gauss((u-17.41)*.71)
+    v=vec(x+r*np.sin(a),y,z+r*np.cos(a))
+    rust=.39*np.sin(11*a+2.71*u)+.43*np.sin(4*a+2.*np.sin(u*.611))+.272*np.cos(23*a-u*.674)
+    dye=mix('695232','b08e54',.47+.46*rust)
+    dye=mix(dye,'38534b',smooth(.04,.72,rust+.096*np.cos(a*71.+u*1.836)))
+    dye=mix(dye,'403826',smooth(19.,23.,u)*.967)
+    m.grid(v,dye,BRASS,'Bell',reverse=True)
+    if m.lod<3:
+        for height,radius in [(1.592,.216),(1.611,.197),(1.716,.141),(1.729,.137),
+                              (1.866,.116),(1.884,.114),(1.9,.119)]:
+            m.ring(np.array([x,height,z]),Y,radius,.0031,'c4a861',BRASS,'Bell',54,7)
+    if m.lod<2:
+        a=np.linspace(0.,tau,m.steps(132,72),endpoint=False)
+        for sign in (-1.,1.):
+            y=1.791+.038*np.sin(a*12.)*sign
+            r=.126+.184*(1.791-y)
+            nodes=vec(x+r*np.sin(a),y,z+r*np.cos(a))
+            m.tube(nodes,.00293,'957849',BRASS,'Bell',5,closed=True)
+        for i in range(12):
+            a=(i+.5)*tau/12.
+            normal=vec(np.sin(a),0.,np.cos(a))
+            spot=np.array([x,1.81,z])+.12*normal
+            stud(m,spot,normal,.0092,'Bell','ad9351',False)
+    # Crown, swinging clapper and leather suspension straps.
+    m.ring(np.array([x,2.009,z]),Z,.053,.015,'64533d',BRASS,'Bell',33,11)
+    m.tube([[x,1.943,z],[x,1.863,z],[x,1.636,z],[x,1.532,z],[x,1.436,z]],
+           [.026,.021,.017,.023,.008],'443725',BRASS,'Clapper',17,23)
+    m.ellipsoid([x,1.546,z],[.056,.074,.056],'923d21',BRASS,'Clapper',25,17,detail=1.)
+    for side,s in sides:
+        path=[[.264*side,2.116,-.082],[.196*side,2.069,-.017],[.094*side,2.051,.06],
+              [.011*side,2.044,.057]]
+        m.tube(path,.0249,'422b20',LEATHER,'Yoke',12,16,flatten=.72)
+    m.ring(np.array([x,2.068,z]),X,.04,.014,'80663a',BRASS,'Yoke',25,9)
+
+
+def ribcage(m):
+    # The heavy timber arch has grown a fan of tapered whalebone ribs.
+    body=[(1.112,0.,-.073,.191,.102),(1.274,0.,-.101,.248,.137),
+          (1.376,.004,-.175,.246,.112),(1.511,-.01,-.213,.173,.084),
+          (1.673,.0,-.249,.164,.079),(1.843,.0,-.207,.196,.103),
+          (1.963,.0,-.157,.249,.117),(2.058,.0,-.098,.349,.14),
+          (2.147,.0,-.064,.383,.137),(2.211,.006,-.028,.239,.109),
+          (2.241,.011,-.006,.093,.083)]
+    p,a,y=loft(body,m.steps(62,17),m.steps(43,13))
+    r=.0091*np.sin(14*a+1.81*np.cos(y*16.8))+.0056*np.cos(a*3.51+y*61.)
+    p+=r[...,None]*vec(np.sin(a),0.,np.cos(a))
+    def spine(y):
+        return chain(y,[(1.161,'Hips'),(1.347,'Waist'),(1.571,'Frame'),(1.84,'Frame'),
+                        (2.109,'Yoke'),(2.24,'Mast')])
+    m.grid(p,shade('4c3929',.87+r*9.),SHELL,spine(y))
+    for side,s in sides:
+        scale=np.array([side,1.,1.])
+        line=np.array([[.168,1.261,-.141],[.244,1.39,-.229],[.271,1.662,-.177],
+                       [.305,1.856,-.119],[.38,2.039,-.076],[.251,2.119,-.053]])*scale
+        m.tube(line,[.077,.068,.049,.055,.073,.097],'68422f',SHELL,
+               lambda t,a,v:spine(v[...,1]),17,38)
+        # A dark, uneven pectoral diaphragm behind the bell.
+        q=np.linspace(0.,1.,m.steps(37,13))[:,None]
+        u=np.linspace(0.,1.,m.steps(28,8))[None,:]
+        y=1.321+.741*q+.031*u*u
+        fold=.008*np.sin(u*31.+q*8.3)+.0068*np.cos(q*53.+8.3*u)
+        x=(.042+.244*u+.034*q+.011*np.sin(7.*q))*side
+        z=-.217+.095*u*u+fold+.041*np.cos(q*5.84)
+        p=vec(x,y,z)
+        m.grid(p,shade('483027',.92+fold*6.),SKIN,spine(y),loop=False,reverse=side<0)
+        for j in range(7):
+            h=j/6
+            start=1.32+.108*j+.021*np.sin(side*j)
+            x=.144+.068*h
+            w=.311+.076*np.sin(h*1.937)
+            drift=.063-.084*h
+            line=np.array([[x,start,-.232],[.262+.037*h,start+.019,-.178],[w,start+.031,-.031],
+                           [w-.016,start+.017,.121],[w-.076,start+drift-.026,.226],
+                           [.143+.086*np.sin(pi*h),start+drift-.044,.292],
+                           [.109+.091*np.sin(pi*h),start+drift+.006,.313]])*scale
+            line[:,1]+=.013*np.sin(np.arange(len(line))*2.679+j*4.731+side)
+            def helix(v,t,a,n):
+                r=(.00184*np.sin(a*7.+t*4.3)+.00123*np.cos(t*66.+j))*(1-t**3)
+                return v+r[...,None]*n
+            def skin(t,a,v):
+                return blend(spine(v[...,1]),'Ribs'+s,smooth(.15,.519,t))
+            def dye(t,a,v):
+                color=mix('613d2b','d5bd90',smooth(.06,.74,t+.048*np.sin(51.*t)))
+                color=mix(color,'633b27',.28*gauss((t-.627)*26.)+.18*gauss((t-.884)*33.))
+                return shade(color,.885+.061*np.cos(a*6.+8.1*t)+.047*np.sin(a*2.+57.7*t))
+            r=np.array([.049,.047,.039,.031,.023,.016,.0015])*(.881+.162*np.cos(j*2.3))
+            if side<0 and j in (2,5):
+                line=line[:-1]
+                r=r[:-1]
+                line[-1]=line[-2]+(line[-1]-line[-2])*.69
+                r[-1]=.0114
+            p=m.tube(line,r,dye,SHELL,skin,17,35,axis=Y,flatten=.676,deform=helix)
+            if m.lod<2:
+                for index in [round(len(p)*.26),round(len(p)*.414)]:
+                    pin=p[index]
+                    m.tube(pin,.00321,'3e2820',CORD,skin(index/(len(p)-1),0,pin.mean(0)),6,closed=True)
+        # Desiccated cords between the arches.
+        if m.lod<3:
+            rng=np.random.default_rng(405+side)
+            for k in range([16,11,5][m.lod]):
+                x=(.311+.039*rng.random())*side
+                z=rng.uniform(-.033,.173)
+                t=np.linspace(0,1,m.steps(21,6))
+                length=rng.uniform(.091,.331)
+                y=rng.uniform(1.654,2.0)-t*length
+                q=vec(x+.026*np.sin(t*7.07+k),y,z+.047*np.sin(t*8.3+k*2.14))
+                q[:,0]-=.082*side*np.exp(-t*12.)
+                radius=rng.uniform(.0017,.0065)*(.5+.49*np.cos(t*5.41)**4)
+                m.tube(q,radius,'854c34' if k%3 else '3e2c20',CORD,
+                       blend(spine(q[:,1:2]),'Ribs'+s,.61),6)
+        # Tarnished support straps over the top of the shoulders.
+        shackle=np.array([[.071,2.169,.024],[.186,2.167,.091],[.36,2.117,.088],
+                          [.446,2.083,.038],[.486,2.06,-.044]])*scale
+        m.tube(shackle,[.046,.064,.071,.06,.021],'4e3828',LEATHER,'Yoke',17,23)
+    foundry(m)
+
+
 def sculpt(m):
+    ribcage(m)
     for index in range(len(masks)):
         mask(m,index)
         wimple(m,index)
