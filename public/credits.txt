@@ -53,6 +53,8 @@ Surface photography, object scans, skies and interior panoramas
   https://polyhaven.com/license
 
   https://polyhaven.com/a/farm_field_puresky
+  https://polyhaven.com/a/overcast_soil_puresky
+  https://polyhaven.com/a/kloppenheim_02_puresky
   https://polyhaven.com/a/damaged_plaster
   https://polyhaven.com/a/worn_mossy_plasterwall
   https://polyhaven.com/a/dirty_concrete

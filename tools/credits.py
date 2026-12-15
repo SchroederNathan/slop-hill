@@ -1,6 +1,6 @@
 """Collect web runtime licences and the sources of every processed capture."""
 from pathlib import Path
-from sources import props,sky,surfaces,extra,rooms
+from sources import props,skies,surfaces,extra,rooms
 from shutil import copyfile
 import json
 public=Path('public')
@@ -37,7 +37,7 @@ Surface photography, object scans, skies and interior panoramas
   https://polyhaven.com/license
 
 """
-for asset in [sky]+list(surfaces.values())+props+extra+list(rooms):
+for asset in skies+list(surfaces.values())+props+extra+list(rooms):
     text+='  https://polyhaven.com/a/'+asset+'\n'
 text+="""
 Type
@@ -60,4 +60,4 @@ for lib,path in [('exact3','.work/exact3/LICENSE'),('three','node_modules/three/
     copyfile(path,licenses/(lib+'.txt'))
     text+='  /licenses/'+lib+'.txt\n'
 (public/'credits.txt').write_text(text)
-print('Collected credits and licences for',len(props)+len(extra)+len(surfaces)+len(rooms)+1,'source assets')
+print('Collected credits and licences for',len(props)+len(extra)+len(surfaces)+len(rooms)+len(skies),'source assets')

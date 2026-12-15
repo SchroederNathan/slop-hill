@@ -2,7 +2,7 @@
 import numpy as np
 from PIL import Image
 from scipy.ndimage import gaussian_filter, zoom
-from sources import cache,surfaces,sky,Path,json,ThreadPoolExecutor
+from sources import cache,surfaces,skies,Path,json,ThreadPoolExecutor
 output=Path('public/surface')
 output.mkdir(exist_ok=True)
 
@@ -46,14 +46,19 @@ def rgbe(src):
     return a[:,:,:3]*np.exp2(a[:,:,3:]-136.)
 
 def sky_texture():
-    env=rgbe(cache/sky/'sky.hdr')
-    y,x=np.unravel_index(env.sum(axis=2).argmax(),env.shape[:2])
-    print('Sun at',x/4096,y/2048,'radiance max',env[y,x],'med',np.median(env[:900],axis=(0,1)))
-    # Rotate the sun to the centre column. Keep the horizon at the equator.
-    env=np.roll(env,2048-x,axis=1)
-    env=env/np.median(env[:900])
-    img(np.log2(1.+env*4)*25.5).save(output/'sky.webp',quality=93,method=6)
-    img((env/(1.+env))**(1/2.2)*255).resize((1200,600)).save('.work/ref/sky.jpg',quality=90)
+    # A single sampler holds three upper hemispheres. Discarding the
+    # unused nadirs leaves the direct solar and lunar discs at full 4K.
+    out=Image.new('RGB',(4096,1024*len(skies)))
+    for i,sky in enumerate(skies):
+        env=rgbe(cache/sky/'sky.hdr')[:1024]
+        assert env.shape==(1024,4096,3)
+        y,x=np.unravel_index(env.sum(axis=2).argmax(),env.shape[:2])
+        print(sky,'source altitude',90-y*90/1024,'peak',env[y,x])
+        env=np.roll(env,2048-x,axis=1)
+        env=env/np.median(env[:900])
+        out.paste(img(np.log2(1.+env*4)*25.5),(0,i*1024))
+    out.save(output/'sky.webp',quality=95,method=6)
+    out.resize((1200,900)).save('.work/ref/sky.jpg',quality=90)
 
 def noise():
     rng=np.random.default_rng(1953)

@@ -63,7 +63,7 @@ vec3 skyLight(vec3 d) {
     float angle=max(0.,h);
     float v=.5-atan(tan(angle)*2.27)/PI;
     v=angle>1.57?.0001:v;
-    vec3 c=textureLod(sky,vec2(u+time*.00004,clamp(v,.0,.493)),0.).rgb;
+    vec3 c=textureLod(sky,vec2(u+time*.00004,clamp(v,.00042,.493)*2./3.),0.).rgb;
     c=(exp2(c*10.)-1.)*.25;
     float sun=max(dot(d,sunDir),0.);
     vec3 air=vec3(.187,.215,.225)+sunTint*(.06+.117*sun);

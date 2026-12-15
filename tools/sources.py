@@ -40,6 +40,7 @@ rooms = dict(abandoned_bakery=.495, abandoned_factory_canteen_02=.389,
              abandoned_workshop=.276, old_hall=.712,
              old_room=.219, reading_room=.291)
 sky = 'farm_field_puresky'
+skies = [sky,'overcast_soil_puresky','kloppenheim_02_puresky']
 
 def fetch(url, path, md5=None):
     if path.exists() and (not md5 or hashlib.md5(path.read_bytes()).hexdigest() == md5):
@@ -59,7 +60,7 @@ def get(name):
     files=details(name)
     def grab(info, local):
         fetch(info['url'], cache/name/local, info['md5'])
-    if name==sky:
+    if name in skies:
         grab(files['hdri']['4k']['hdr'], 'sky.hdr')
     elif name in rooms:
         grab(files['hdri']['2k']['hdr'],'inside.hdr')
@@ -80,7 +81,7 @@ def get(name):
     print(name,flush=True)
 
 if __name__ == '__main__':
-    keys=sys.argv[1:] or list(surfaces.values())+[sky]+props+extra+list(rooms)
+    keys=sys.argv[1:] or list(surfaces.values())+skies+props+extra+list(rooms)
     with ThreadPoolExecutor(4) as pool:
         jobs=[(k,pool.submit(get,k)) for k in keys]
         for k,job in jobs:
