@@ -72,6 +72,15 @@ function panels(f,m,side,style,tier){
     if(Math.abs(z)<1.076)sill.push(add(band[1],Y,.032))
   }
   loft(f,rows,[liner,m,m,m,m,m,m],{fold:[1,4],span:1.284})
+  // Fold the wing back into the nose and the gate. Otherwise the engine
+  // cavity is visible through a triangular hole above the side light.
+  for(const [s,row] of [[-1,rows[0]],[1,rows.at(-1)]]){
+    const edge=row.at(-1),k=s>0?.017:.016
+    const end=[edge[0],.672,edge[2]+s*k]
+    f.face(row[4],row[5],row[6],end,m)
+    f.face(row[6],edge,add(add(edge,Z,k*s),Y,-.021),end,m)
+    f.face(row[3],row[4],end,[edge[0],row[3][1],edge[2]],m)
+  }
   if(tier<2){
     trim(f,mould,.0177,rubber,tier?4:7)
     trim(f,sill,.024,liner,5)

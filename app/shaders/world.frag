@@ -35,6 +35,39 @@ varying vec3 geom;
 varying vec2 st;
 varying vec2 lightUV;
 varying vec4 paint;
+varying vec4 localProbe;
+uniform float firstReflection;
+
+// Reuse the colour array. Four pixels of mirrored border inside each tile
+// allow bilinear filtering through the fold of the lower hemisphere.
+vec4 captureAt(vec3 ray,float lod){
+    vec3 p=ray/(abs(ray.x)+abs(ray.y)+abs(ray.z));
+    vec2 s=p.xz;
+    if(p.y<0.)s=(1.-abs(s.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),s));
+    float i=floor(localProbe.w+.5);
+    vec2 tile=vec2(mod(i,4.),mod(floor(i*.25),4.));
+    vec2 uv=(tile+.5+s*(124./256.))*.25;
+    return textureLod(diffuseMaps,vec3(uv,firstReflection+floor(i/16.)),lod);
+}
+vec3 streetLight(vec3 ray,float r){
+    if(localProbe.w<-.5||firstReflection<0.)return min(skyLight(ray),vec3(.57));
+    vec3 delta=localProbe.xyz;
+    // Intersect a sphere at the sampled depth, then refine the hit using
+    // a new depth from the corrected direction. Bound the correction by
+    // the size of the car when the capture sees a tyre or a nearby curb.
+    vec3 q=ray;
+    float h=dot(delta,ray);
+    float miss=dot(delta,delta)-h*h;
+    for(int i=0;i<2;i++){
+        float t=clamp((captureAt(q,1.38).a-.41)/.59,.006,.68);
+        float d=max(3.192,(1.-t)/(.146*t));
+        q=normalize(delta+ray*(sqrt(max(d*d-miss,.03))-h));
+    }
+    float ds=float(textureSize(diffuseMaps,0).x)/1024.;
+    float blur=clamp(4.24*r-.273+log2(ds),0.,2.33);
+    vec3 code=captureAt(q,blur).rgb;
+    return max(vec3(0.),(exp2(7.4*code)-1.)/42.)+lightning*smoothstep(.2,.62,q.y);
+}
 
 vec4 irradiance(vec3 p,vec3 ng) {
     if(lightUV.x>0.) return textureLod(atlas,lightUV,0.);
@@ -384,11 +417,32 @@ void main(){
     float dark=1.;
     vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
     if(finish==F_NICKEL){
-        float corrosion=smoothstep(.56,.74,wear.g*.39+dry*.37+maps.b*.35);
+        float rust=texture(grainMap,vec2(p.x-p.z*.877,p.y)*4.).g;
+        float corrosion=smoothstep(.485,.689,wear.g*.39+rust*.254+dry*.246+maps.b*.196);
         base=mix(pow(tint,vec3(2.2))*(.768+.35*d.r),vec3(.098,.053,.025),corrosion);
         rough=.155+.113*wear.b+.592*corrosion;
         metallic=.881-.44*corrosion;
         slopes*=.118+.4*corrosion;
+    }
+    if(finish==F_COAT){
+        vec2 q=vec2(p.x+.741*p.z,p.y-.22*p.x+.418*p.z);
+        vec2 run=vec2(p.x-.959*p.z,p.y);
+        vec3 oxide=texture(diffuseMaps,vec3(q*1.34,20.)).rgb;
+        vec3 grime=texture(diffuseMaps,vec3(q*.643,19.)).rgb;
+        vec3 crust=texture(grainMap,q*2.573).rgb;
+        float wash=texture(grainMap,run*vec2(3.1,.216)).g;
+        float rim=clamp(-localProbe.y-.529,0.,.34);
+        float humidity=wear.b*.285+dry*.26+wash*.087+crust.r*.206+oxide.r*.193+rim*.321;
+        float spot=smoothstep(.468,.56,humidity);
+        float chip=smoothstep(.529,.567,humidity+.053*(crust.b-.5));
+        float mud=smoothstep(.34,.72,rim+dry*.23+crust.g*.3+wash*.21);
+        vec3 coat=pow(tint,vec3(2.2))*(.49+.318*grime.g+.17*d.g)*(.497+.619*wash);
+        coat=mix(coat,vec3(.083,.057,.029)*(.371+.871*crust.r),spot*.871);
+        base=mix(coat,pow(oxide,vec3(2.16))*vec3(.481,.378,.334),chip);
+        base=mix(base,vec3(.039,.028,.015)*(.376+dry),.78*mud);
+        metallic=mix(.131,.21,chip);
+        rough=mix(.216+.155*wear.g,.79,max(mud,chip));
+        slopes*=.157+chip*.827+mud*.264;
     }
     if(finish==F_SAFETY){
         slopes*=.016;
@@ -405,7 +459,7 @@ void main(){
         float ridge=abs(fract(q.y*.15915)-.5);
         float tarnish=smoothstep(.582,.71,dry*.62+d.r*.43);
         slopes=vec2(.271*rib,.119*cos(q.y)*resolved)+.041*slopes;
-        vec3 crown=vec3(.439,.421,.349)*(.812+.196*rib+ridge*.114);
+        vec3 crown=vec3(.246,.235,.201)*(.776+.217*rib+ridge*.161);
         base=mix(crown,vec3(.122,.069,.037),tarnish);
         rough=.163+.283*tarnish;
         metallic=.412;
@@ -636,9 +690,17 @@ void main(){
           c+=glow;
       }
     #endif
-    if(finish==47.||finish==48.||finish==49.||finish==F_NICKEL||finish==F_PRISM){
+    if(finish==F_COAT||finish==F_NICKEL||finish==F_PRISM||finish==49.){
+        float polished=1.-smoothstep(.27,.76,rough);
+        float layer=finish==F_COAT?.058:finish==F_NICKEL?.456:finish==49.?.127:.29;
+        float angle=pow5(1.-saturate(dot(ng,v)));
+        vec3 ray=reflect(-v,normalize(mix(ng,n,finish==F_PRISM?.69:.326)));
+        vec3 env=streetLight(ray,rough);
+        c+=env*(layer+.453*angle)*polished;
+    }
+    if(finish==47.||finish==48.){
         vec3 ray=reflect(-v,normalize(mix(ng,n,finish==47.?.289:.071)));
-        float glass=finish==48.?1.:finish==F_NICKEL?1.7:finish==F_PRISM?2.1:.326;
+        float glass=finish==48.?1.:.326;
         float visibility=.24+.761*smoothstep(.12,.65,ray.y);
         float fresnel=.074+pow5(1.-saturate(dot(ng,v)))*.67;
         vec3 env=skyLight(ray)*visibility;
@@ -709,6 +771,14 @@ void main(){
         float grime=smoothstep(.35,.92,wear.g*.74+dry*.51);
         c=mix(c*.92+.006,refl,.054+.612*fres);
         gl_FragColor=vec4(c,.126+.40*grime+.39*fres);
+        if(finish==F_SAFETY){
+            float runs=texture(grainMap,st*vec2(6.43,.57)).r;
+            float dirt=smoothstep(.361,.747,.33*wear.r+.36*dry+.286*runs);
+            float g=.47+.31*dirt+.22*fres;
+            vec3 dirtColour=vec3(.016,.016,.012)*dirt;
+            vec3 street=streetLight(reflect(-v,n),.157+dirt*.216);
+            gl_FragColor=vec4(dirtColour+c*.228+street*(.124+.59*fres)*(1.-.515*dirt),g);
+        }
     #else
         gl_FragColor=vec4(c,1.);
     #endif

@@ -5,6 +5,10 @@ varying vec3 geom;
 varying vec2 st;
 varying vec2 lightUV;
 varying vec4 paint;
+#ifdef USE_INSTANCING_COLOR
+attribute float cell;
+#endif
+varying vec4 localProbe;
 uniform float time;
 uniform float pull;
 uniform float drive;
@@ -21,8 +25,10 @@ void main(){
     st=uv;
     lightUV=chart;
     paint=ink;
+    localProbe=vec4(0.,0.,0.,-1.);
     #ifdef USE_INSTANCING_COLOR
-      if(ink.a==47.)paint.rgb*=instanceColor;
+      if(ink.a==F_COAT)paint.rgb*=instanceColor;
+      localProbe=vec4(pos-instanceMatrix[3].xyz-vec3(0.,1.158,0.),cell);
     #endif
     #ifndef SALVAGE
       if(ink.a==F_PRISM)st=position.xy;

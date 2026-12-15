@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {layers} from '../world/build.js'
 import pools from '../world/pools.js'
+import {maps} from '../world/reflections.js'
 
 async function bitmap(url){
   const res=await fetch(url)
@@ -54,9 +55,9 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
 
 export async function materials(mobile,progress){
   let done=0
-  function advance(){progress(++done/(2*layers.length+8+pools.length))}
+  function advance(){progress(++done/(2*layers.length+8+pools.length+maps.length))}
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range]=await Promise.all([
-    stack(mobile?512:1024,'',advance,[...layers,'mariners',...pools]),stack(mobile?256:512,'-n',advance),
+    stack(mobile?512:1024,'',advance,[...layers,'mariners',...pools,...maps]),stack(mobile?256:512,'-n',advance),
     ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp'].map(async(path,i)=>{
       const t=await picture('/'+path,i<2||i>=4)
       if(i===4)t.anisotropy=4
@@ -65,5 +66,6 @@ export async function materials(mobile,progress){
     }),
     fetch('/surface/range.bin').then(r=>r.arrayBuffer()),
   ])
-  return {diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range}
+  const firstReflection=layers.length+1+pools.length
+  return {diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,firstReflection}
 }

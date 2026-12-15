@@ -1,11 +1,11 @@
 // The port fleet predates the surge. Pressed steel body sections, tyres,
 // wheel wells and a separate passenger cell share a metric chassis.
 import {fittings} from './fittings.js'
-import {mat,PI,random,District} from './build.js'
+import {mat,PI,random,District,finishes} from './build.js'
 import {Frame} from './frame.js'
 import {coachwork,axles} from './coachwork.js'
 
-const paint=hex=>({...mat('plate',hex,1.476),layer:47})
+const paint=hex=>({...mat('plate',hex,1.476),layer:finishes.COAT})
 const enamel=[0x788d93,0xe1d7b6,0x752b1f,0xb78c36,0x25443c,0x254367,0x9f9779,0xb8c7bf]
 function body(f,m,style,tier){
   coachwork(f,m,style,tier)

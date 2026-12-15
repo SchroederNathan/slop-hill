@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {carModel} from '../world/motor.js'
+import {positions} from '../world/reflections.js'
 import {placement} from './scans.js'
 
 // Share the body, glazing and interior across the town. Plates and tyres
@@ -7,12 +8,13 @@ import {placement} from './scans.js'
 // Use the opaque middle shell for the fire occluders and static bake.
 export function fleet(view,vehicles,glass,geometry){
   const classes=new Map()
-  for(const {p,yaw,style,tint} of vehicles){
+  for(const [id,{p,yaw,style,tint}] of vehicles.entries()){
     if(!classes.has(style))classes.set(style,[])
     const matrix=placement({p,yaw,s:1})
     const center=new T.Vector3(p[0],p[1]+.727,p[2])
     const colour=new T.Color().fromArray(tint).multiplyScalar(1/255)
-    classes.get(style).push({matrix,colour,sphere:new T.Sphere(center,2.689)})
+    const cell=positions[p.join(',')]??-1
+    classes.get(style).push({matrix,colour,sphere:new T.Sphere(center,2.689),cell,id})
   }
   const groups=[]
   for(const [style,items] of classes){
@@ -21,6 +23,8 @@ export function fleet(view,vehicles,glass,geometry){
       for(const g of carModel(style,tier).values()){
         const solid=g.pass==='solid'
         const geom=geometry(g)
+        geom.setAttribute('cell',new T.InstancedBufferAttribute(new Float32Array(items.length),1)
+          .setUsage(T.DynamicDrawUsage))
         const mesh=new T.InstancedMesh(geom,solid?view.solids:glass,items.length)
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
         mesh.setColorAt(0,items[0].colour)
@@ -43,20 +47,25 @@ export function fleet(view,vehicles,glass,geometry){
     planes.setFromProjectionMatrix(vp)
     for(const {tiers,items} of groups){
       for(const layers of tiers)for(const m of layers)m.count=0
-      for(const {sphere,matrix,colour} of items){
+      for(const {sphere,matrix,colour,cell,id} of items){
+        if(view.skipVehicle===id&&!sun)continue
         if(!sun&&!planes.intersectsSphere(sphere))continue
         const {x,y,z}=sphere.center
         if(!sun&&!torch&&view.occlusion.hides(x,y,z,2.61,1.03,2.61))continue
         const d=sun?19:sphere.center.distanceTo(p)*scale
         const tier=d<15?0:d<43?1:2
         for(const m of tiers[tier]){
+          m.geometry.attributes.cell.setX(m.count,cell)
           m.setColorAt(m.count,colour)
           m.setMatrixAt(m.count++,matrix)
         }
       }
       for(const layers of tiers)for(const m of layers){
         m.visible=m.count>0
-        if(m.visible)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+        if(m.visible){
+          m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+          m.geometry.attributes.cell.needsUpdate=true
+        }
       }
     }
   }
