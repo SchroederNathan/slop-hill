@@ -59,7 +59,19 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
       ctx.clearRect(0,0,size,size)
       ctx.imageSmoothingEnabled=!depths
       ctx.drawImage(image,0,0,size,size)
-      data.set(ctx.getImageData(0,0,size,size).data,n*pixels)
+      const source=ctx.getImageData(0,0,size,size).data
+      if(dir==='salvage'&&!suffix){
+        // Generate coverage-weighted mips. Reconstruct the mean colour of
+        // the surviving leaf texels at sample time, including on narrow tips.
+        for(let i=0;i<pixels;i+=4){
+          if(source[i+3]===255)continue
+          const coverage=source[i+3]/255
+          source[i]*=coverage
+          source[i+1]*=coverage
+          source[i+2]*=coverage
+        }
+      }
+      data.set(source,n*pixels)
       image.close()
       progress()
     }

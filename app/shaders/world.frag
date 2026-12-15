@@ -246,6 +246,7 @@ float lampShadow(highp sampler2DArray source,int id,vec3 dir,float r,vec3 n){
     vec2 t=fract(uv);
     return mix(mix(a0,a1,t.x),mix(a2,a3,t.x),t.y);
 }
+// leaf optics
 vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 relief){
     vec4 ir=irradiance(p,ng,n);
     ir.a*=ir.a;
@@ -253,6 +254,11 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 
     vec3 incident=skylight+ir.rgb*.79*gi+.0019*skyGain+lightning*.34*ir.a;
     vec3 result=(base+f0*.21)*incident*relief.z;
     float nl=dot(ng,sunDir);
+    #ifdef SALVAGE
+    if(foliage()){
+        result=canopyLight(base,f0,rough,ng,n,v,p,incident);
+    }else
+    #endif
     if(nl>-.045){
         float sh=directShadow(p,ng)*relief.x;
         #ifdef SALVAGE
@@ -380,6 +386,7 @@ void main(){
     vec4 texel=textureGrad(diffuseMaps,vec3(uvMaterial,layer),screenX,screenY);
     #ifdef SALVAGE
       if(texel.a<.365)discard;
+      texel.rgb=clamp(texel.rgb/texel.a,0.,1.);
     #endif
     vec3 d=texel.rgb;
     vec3 maps=textureGrad(normalMaps,vec3(uvMaterial,layer),screenX,screenY).rgb;
@@ -603,6 +610,11 @@ void main(){
     float contact=0.;
     float wake=0.;
     #ifdef SALVAGE
+    if(foliage()){
+        pigments(base,rough,layer,tint,d,wear,dry);
+        metallic=0.;
+        slopes*=.81;
+    }
     if(layer==62.||layer==63.||(layer>=83.&&layer<=85.)){
         // The scans supply the large forms and colour. Layer metrically
         // tiled granite over their baked UVs for fractured edges up close.
@@ -730,7 +742,11 @@ void main(){
     }
     #endif
     // Dirt settles near the flood line. A separate elongated field drives runoff.
-    if(orient<.35){
+    bool hardSurface=true;
+    #ifdef SALVAGE
+    hardSurface=!foliage();
+    #endif
+    if(hardSurface&&orient<.35){
         float h=p.y+.16*wear.b+.047*dry;
         float seep=texture(grainMap,vec2((p.x+p.z)*.53,p.y*.057)).r;
         float leak=smoothstep(.38,.83,seep+dry*.155);
@@ -744,7 +760,7 @@ void main(){
     }
     float water=0.;
     vec2 splashes=vec2(0.);
-    if(ng.y>.84&&p.y<.021&&p.y>-.075){
+    if(hardSurface&&ng.y>.84&&p.y<.021&&p.y>-.075){
         vec3 damp=texture(grainMap,p.xz*.084).rgb;
         float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5)-porous*.169+.056*wake-.036*contact;
         #ifndef SALVAGE
@@ -763,7 +779,7 @@ void main(){
         vec2 ripple=texture(grainMap,p.xz*.27+vec2(-time*.009,time*.004)).rg-.5;
         slopes=mix(slopes,ripple*.057,water);
     }
-    base*=dark*mix(.68,1.16,wear.r)*mix(.83,1.09,dry);
+    if(hardSurface)base*=dark*mix(.68,1.16,wear.r)*mix(.83,1.09,dry);
     if(finish==F_TIN||finish==F_BRASS){
         // Stamped tin and its winding key were kept above the waterline.
         // Small local scratches stay put as the tray moves out over the sea.
@@ -853,15 +869,6 @@ void main(){
     n=normalize(n+vec3(splashes.x,0.,splashes.y)*(.011+.194*water));
     vec3 f0=mix(vec3(.038),base,metallic);
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p,relief);
-    #ifdef SALVAGE
-    if((layer>=25.&&layer<=27.)||(layer>=33.&&layer<40.)||layer==93.||layer==96.||layer==105.||(layer>=109.&&layer<=111.)){
-        vec3 colour=base*vec3(1.14,1.18,.91);
-        float spread=.5+.5*dot(ng,sunDir);
-        float lit=sunTap(p+sunDir*.056);
-        float back=pow(max(0.,dot(-v,sunDir)),3.);
-        c=mix(c,colour*(vec3(.087,.131,.124)*skyGain+lit*sunTint*(.292+.412*spread+.77*back)),.674);
-    }
-    #endif
     c*=1.-.652*contact;
     if(finish==F_CINDER&&highWater==0.){
         vec2 q=st*vec2(.916,.642)+tint.b;
@@ -1042,7 +1049,7 @@ void main(){
             c=mix(c,.011*glow,.917)+glow*(.036*grid+trail*(stroke+.062*exp(-line*7.)));
         }
     }
-    if(highWater==0.&&mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
+    if(hardSurface&&highWater==0.&&mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
         vec2 q=projectTo(mirrorVP,p+vec3(0.,2.*mirrorPlane,0.)).xy;
         vec2 warp=n.xz*vec2(.045,.085);
         vec3 reflection=texture(waterImage,clamp(q+warp,vec2(.003),vec2(.997))).rgb;

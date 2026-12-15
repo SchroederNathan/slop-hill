@@ -1,6 +1,7 @@
 import probes from './shaders/probes.glsl?raw'
 import meters from './shaders/meter.glsl?raw'
 import {inserts} from '../world/inserts.js'
+import botany from './shaders/botany.glsl?raw'
 import wind from './shaders/shelter.glsl?raw'
 import vertex from './shaders/world.vert?raw'
 import windows from './shaders/windows.glsl?raw'
@@ -18,4 +19,4 @@ export const worldV=[...names,'#define MAX_LOOKOUTS '+maxLookouts,wind,vertex].j
 const corner=k=>'vec2('+inserts[k].slice(0,2).join(',')+')'
 const gauges=['#define BAND_INK '+corner('band'),'#define COIL_INK '+corner('strength'),meters].join('\n')
 const detail=[gauges,'#define RELIEF_COUNT '+layers.length,'#define RELIEF_SCALES '+field,relief,edges].join('\n')
-export default [...names,...lightDefines(),probes,shader.replace('// sealed rooms',windows+'\n'+detail).replace('// through glass',glass)].join('\n')
+export default [...names,...lightDefines(),probes,shader.replace('// leaf optics',botany).replace('// sealed rooms',windows+'\n'+detail).replace('// through glass',glass)].join('\n')
