@@ -41,6 +41,7 @@
     <link rel="stylesheet" href="/app/vitals.css">
     <link rel="stylesheet" href="/app/shift.css">
     <link rel="stylesheet" href="/app/opening.css">
+    <link rel="stylesheet" href="/app/field-guide.css">
     <title>The Bell Below — Morrow Quay</title>
   </head>
   <body>
@@ -240,10 +241,19 @@
           <button class="primary" data-resume>Resume</button>
           <button data-open="journal">Exchange book</button>
           <button data-open="album">Photographs</button>
+          <button data-open="field-guide">Controls</button>
           <button data-open="settings">Settings</button>
           <button id="recover">Return to shelter</button>
           <button id="quit">Save and exit</button>
         </nav>
+      </section>
+      <section id="field-guide" class="panel" aria-labelledby="guide-title" hidden>
+        <header>
+          <div><p class="fine place">Night operator &nbsp; / &nbsp; Morrow Quay</p><h2 id="guide-title">Controls</h2></div>
+          <button class="back" data-back>Back</button>
+        </header>
+        <div id="guide-actions"></div>
+        <p id="guide-note">The red line is your health. The pale line is your breath. Rest in a shelter to recover.</p>
       </section>
       <section id="album" hidden aria-label="Photographs">
         <div id="sleeve">

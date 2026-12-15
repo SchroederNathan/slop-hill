@@ -14,6 +14,7 @@ import {postEvent,postReply,posting} from './airmail.js'
 import {arrival} from '../world/channel.js'
 import {ticks,followFloat} from './tally.js'
 import {Controls} from './controls.js'
+import {fieldGuide} from './field-guide.js'
 import {Checkpoint,savePreferences} from './save.js'
 import {Hud} from './hud.js'
 import {QuayAudio} from './audio.js'
@@ -255,6 +256,7 @@ export class Journey {
     if(mode==='album')this.reopen=this.photos.active
     this.modeTo(mode)
     if(mode==='album')this.photos.album.open()
+    if(mode==='field-guide')fieldGuide(this.input.touch)
     if(mode==='journal'){
       logbook(this.world,this.frame,this.hud.picked,this.input.touch,id=>{
         this.hud.picked=id

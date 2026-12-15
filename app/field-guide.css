@@ -1,0 +1,43 @@
+#field-guide{
+  --measure:min(86vw,990px);
+  max-width:none;width:100%;padding:5dvh var(--left);overscroll-behavior:contain;
+  background:linear-gradient(90deg,#0c101090,#0c1113a1 53%,#0c101000);
+}
+#field-guide header,#guide-actions,#guide-note{width:var(--measure)}
+#field-guide header{display:flex;align-items:flex-end;justify-content:space-between}
+#field-guide .place{font-size:clamp(9px,.78vw,12px);margin:0 0 .8em}
+#field-guide h2{font:500 clamp(38px,7dvh,77px)/1 Registry,Georgia,serif;letter-spacing:-.04em;text-transform:none}
+#field-guide .back{margin:0 0 .2em;padding:12px 3px 12px 14px;white-space:nowrap}
+#guide-actions{display:grid;grid-template-columns:1fr 1fr;gap:clamp(22px,3.4dvh,44px) 7%;margin:clamp(24px,4dvh,48px) 0}
+#guide-actions h3{font-size:clamp(11px,.85vw,14px);margin:0 0 .7em;color:var(--gold)}
+#guide-actions dl{display:grid;grid-template-columns:1fr auto;margin:0;align-items:stretch}
+#guide-actions :is(dt,dd){
+  border-bottom:1px solid #dfcdac30;display:flex;align-items:center;
+  min-height:clamp(30px,4.27dvh,49px);line-height:1.22;margin:0;padding:.24em 0
+}
+#guide-actions dt{font-size:clamp(16px,2.16dvh,24px);padding-right:10px}
+#guide-actions dd{
+  font:400 clamp(11px,.93vw,15px)/1.24 Log,monospace;letter-spacing:.025em;
+  justify-content:flex-end;text-align:right;gap:.75em;color:#dfd8ca
+}
+#guide-actions svg{width:21px;height:21px}
+#guide-note{font:400 clamp(13px,1.1vw,16px)/1.55 system-ui,sans-serif;color:var(--dim)}
+@media(max-width:771px){
+  #guide-actions{grid-template-columns:1fr}
+  #field-guide{padding-block:max(24px,env(safe-area-inset-top)) max(40px,env(safe-area-inset-bottom))}
+  #field-guide header{align-items:center}
+  #field-guide .place{letter-spacing:.099em}
+  #guide-actions :is(dt,dd){min-height:36px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #guide-actions{grid-template-columns:1fr 1fr;column-gap:4%}
+  #guide-actions dt{font-size:15px}
+  #guide-actions dd{font-size:10px}
+  #guide-actions svg{width:18px;height:18px}
+  #guide-actions :is(dt,dd){min-height:30px}
+  #pause-menu .menu{gap:1px}
+  #pause-menu .menu button{font-size:18px}
+  #pause-menu .menu .primary{font-size:24px}
+  #pause-menu h2{margin-bottom:.36em}
+  #pause-menu .place{margin-bottom:1em}
+}
