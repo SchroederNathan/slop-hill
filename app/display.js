@@ -16,6 +16,7 @@ const text=(id,words)=>{
 export class Display {
   constructor(j){
     this.j=j
+    this.loadedTextures=j.settings.textures
     this.pace=new FramePace()
     this.rate=$('frame-rate')
     this.fields=Object.keys(preset('balanced'))
@@ -37,13 +38,22 @@ export class Display {
     const {settings:s,view:v}=this.j
     const base=preset(s.quality,v.mobile)
     const custom=this.fields.some(k=>s[k]!==base[k])
+    const pending=this.loadedTextures!==s.textures
+    const textureName=s.textures==='full'?'Full':'Reduced'
+    $('reload-textures').hidden=!pending
+    text('reload-textures',this.j.started?'Save and reload game':'Reload game')
+    text('texture-status',pending?textureName+' textures load on restart.'+
+      (this.j.started?' Continue from your last safe position.':' Other changes are already active.'):
+      (s.textures==='full'?'Full textures keep fine details sharp.':'Reduced textures use less graphics memory.')+
+      ' Lower reflections and shadows first for smoother movement.')
     const name=$('quality').selectedOptions[0].textContent
     $('modified').hidden=!custom
     $('restore-graphics').disabled=!custom
     text('restore-graphics','Restore '+name+' preset')
     text('graphics-status',custom?'Custom settings based on '+name+'. Restoring also resets render scale and adaptive resolution.':
       name+' preset active. Changes here are saved automatically.')
-    text('preset-hint',custom?'Using your adjustments to the '+name+' preset.':hint[s.quality])
+    const hintText=custom?'Using your adjustments to the '+name+' preset.':hint[s.quality]
+    text('preset-hint',pending?hintText+' '+textureName+' textures load on restart.':hintText)
     text('adapt-hint',s.targetFps==='off'?'Resolution stays fixed at your chosen scale.':
       'Aims for '+s.targetFps+' fps by adjusting resolution while you play. Your scale sets the upper limit.')
     text('scale-value',s.renderScale+'%')

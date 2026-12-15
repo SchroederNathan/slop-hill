@@ -52,8 +52,8 @@ async function skin(loader,name){
   return [name,{master:model.scene,levels:levels.map(m=>m.geometry)}]
 }
 
-export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','Toller','Kit']){
-  const size=mobile?512:1024
+export async function wardrobe(reduced,progress=()=>{},names=['Clerk','Creel','Toller','Kit']){
+  const size=reduced?512:1024
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const pigments=names.includes('Kit')?[...layers,'dial']:layers
   let n=0

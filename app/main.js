@@ -15,7 +15,7 @@ import {Journey} from './journey.js'
 const $=s=>document.querySelector(s)
 const next=()=>new Promise(requestAnimationFrame)
 let lost=false
-function failure(error){
+function failure(error,performanceRetry=false){
   lost=true
   document.documentElement.dataset.mode='loading'
   $('#intro').hidden=$('#loading').hidden=false
@@ -23,7 +23,13 @@ function failure(error){
   $('#load').textContent=error.message
   $('#percent').textContent=''
   $('#retry').hidden=false
-  $('#retry').onclick=()=>location.reload()
+  if(performanceRetry)$('#retry').textContent='Retry in Performance mode'
+  $('#retry').onclick=()=>{
+    if(!performanceRetry)return location.reload()
+    const url=new URL(location.href)
+    url.searchParams.set('quality','performance')
+    location.assign(url)
+  }
   if(document.pointerLockElement)document.exitPointerLock()
   console.error(error)
 }
@@ -64,7 +70,14 @@ function lab(j){
 async function main(){
   const canvas=$('#view')
   const mobile=matchMedia('(pointer:coarse)').matches
-  const settings=preferences(mobile,matchMedia('(prefers-reduced-motion:reduce)').matches)
+  const url=new URL(location.href)
+  const performanceStart=url.searchParams.get('quality')==='performance'
+  if(performanceStart){
+    url.searchParams.delete('quality')
+    history.replaceState(history.state,'',url)
+  }
+  const settings=preferences(mobile,matchMedia('(prefers-reduced-motion:reduce)').matches,performanceStart)
+  const reduced=settings.textures==='reduced'
   const context=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})
   if(!context)throw Error('WebGL 2 is required. Enable hardware acceleration in your browser.')
   const renderer=new WebGLRenderer({canvas,context})
@@ -73,7 +86,7 @@ async function main(){
     e.preventDefault()
     journey?.checkpoint()
     journey?.audio.pause(true)
-    failure(Error('The graphics device was interrupted. Reload to return to the quay.'))
+    failure(Error('The graphics device was interrupted. Reload to return to the quay.'),true)
   })
   progress(.03)
   await next()
@@ -85,9 +98,9 @@ async function main(){
     return loadGame(populateStreets(world))
   })
   const [sim,tex,pack,dress]=await Promise.all([residents,
-    materials(world,mobile,n=>{surfaces=n;update()}),
-    loadProps(mobile,()=>{props++;update()}),
-    wardrobe(mobile,n=>{skins=n;update()})])
+    materials(world,reduced,n=>{surfaces=n;update()}),
+    loadProps(reduced,()=>{props++;update()}),
+    wardrobe(reduced,n=>{skins=n;update()})])
   const frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile)
   populate(view,world,pack)

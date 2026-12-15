@@ -399,13 +399,17 @@
           <div>
             <h3 class="fine">Detail</h3>
             <label>World &amp; creatures<select id="detail" data-tiers></select></label>
+            <label>Textures<select id="textures" aria-describedby="texture-status">
+              <option value="reduced">Reduced</option><option value="full">Full</option>
+            </select></label>
             <label>Shadows<select id="shadows" data-tiers></select></label>
             <label>Volumetric fog<select id="volumetrics" data-tiers></select></label>
             <label>Reflections<select id="reflection">
               <option value="off">Off</option><option value="reduced">Reduced</option><option value="full">Full</option><option value="ultra">Ultra</option>
             </select></label>
             <label>Ambient occlusion<select id="occlusion" data-tiers><option value="off">Off</option></select></label>
-            <p class="explain">For smoother movement, lower reflections and shadows first. Fog detail controls how finely light scatters through the mist.</p>
+            <p class="explain" id="texture-status" role="status"></p>
+            <button class="advance" id="reload-textures" hidden>Reload textures</button>
           </div>
           <div>
             <h3 class="fine">Light &amp; image</h3>

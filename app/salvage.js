@@ -28,11 +28,11 @@ async function modelData(){
   return data
 }
 
-export async function loadProps(mobile,inc){
+export async function loadProps(reduced,inc){
   const names=Array.from({length:images},(_,i)=>i)
   const [raw,diffuse,normal]=await Promise.all([
     modelData(),
-    stack(mobile?256:512,'',inc,names,'salvage'),stack(256,'-n',inc,names,'salvage'),decoder.ready,
+    stack(reduced?256:512,'',inc,names,'salvage'),stack(256,'-n',inc,names,'salvage'),decoder.ready,
   ])
   return {data:raw,diffuse,normal}
 }

@@ -8,7 +8,7 @@ export function preset(quality,mobile=false){
   if(!Object.hasOwn(budgets,quality))quality=mobile?'eco':'balanced'
   const low=quality==='eco',mid=quality==='balanced'
   const i=low?0:mid?1:quality==='high'?2:3
-  return {quality,renderScale:100,targetFps:low||mid?(mobile?'30':'60'):'off',
+  return {quality,textures:low||mobile?'reduced':'full',renderScale:100,targetFps:low||mid?(mobile?'30':'60'):'off',
     detail:tiers[i],shadows:tiers[i],volumetrics:tiers[i],reflection:reflections[i],
     occlusion:low?'off':tiers[i],antiAlias:true,bloom:true,gi:true,fireShadows:!low&&(!mobile||i>=2)}
 }
@@ -16,7 +16,7 @@ export function preset(quality,mobile=false){
 export function graphics(saved,mobile){
   const g=preset(saved.quality,mobile)
   for(const [name,values] of Object.entries({detail:tiers,shadows:tiers,volumetrics:tiers,
-    reflection:reflections,occlusion:['off',...tiers],targetFps:targets})){
+    textures:['full','reduced'],reflection:reflections,occlusion:['off',...tiers],targetFps:targets})){
     if(values.includes(saved[name]))g[name]=saved[name]
   }
   // Earlier saves used a single reflection switch.

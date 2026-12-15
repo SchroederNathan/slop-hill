@@ -1,4 +1,4 @@
-import {graphics} from './graphics.js'
+import {graphics,preset} from './graphics.js'
 import {start} from './simulation.js'
 import {forecasts} from './climate.js'
 import {clamp} from '../world/build.js'
@@ -12,7 +12,7 @@ function read(key){
 function store(key,data){
   try{localStorage.setItem(key,JSON.stringify(data));return true}catch{return false}
 }
-export function preferences(mobile,still){
+export function preferences(mobile,still,performanceStart=false){
   const saved=read(prefs)||{}
   const settings={difficulty:'normal',weather:still?'still':'tide',volume:70,sensitivity:100,brightness:100,fog:100,
     sway:!still,flashes:!still,subtitles:true}
@@ -25,7 +25,10 @@ export function preferences(mobile,still){
   settings.brightness=clamp(settings.brightness,65,165)
   settings.fog=clamp(Math.round(settings.fog),0,250)
   settings.sensitivity=clamp(settings.sensitivity,25,220)
-  return Object.assign(settings,graphics(saved,mobile))
+  Object.assign(settings,graphics(saved,mobile))
+  // A low-memory launch is session-only until the player makes a change.
+  // Leave the game, audio and accessibility preferences as they were.
+  return performanceStart?Object.assign(settings,preset('eco',mobile)):settings
 }
 export const savePreferences=settings=>store(prefs,settings)
 export class Checkpoint {

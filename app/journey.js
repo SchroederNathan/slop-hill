@@ -160,6 +160,14 @@ export class Journey {
       this.apply()
       savePreferences(this.settings)
     }
+    $('#reload-textures').onclick=()=>{
+      this.checkpoint()
+      if(!this.save.persisted||!savePreferences(this.settings)){
+        $('#texture-status').textContent='Could not save to this browser. Allow storage before reloading.'
+        return
+      }
+      location.reload()
+    }
     $('#restore-graphics').onclick=()=>{
       this.display.select(this.settings.quality)
       this.apply()
@@ -172,7 +180,7 @@ export class Journey {
         s[el.id]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value
         if(el.id==='quality')this.display.select(el.value)
         this.apply()
-        if(this.display.fields.includes(el.id)){
+        if(el.id!=='textures'&&this.display.fields.includes(el.id)){
           this.display.pace.reset()
           this.display.resize()
         }
@@ -293,6 +301,7 @@ export class Journey {
     this.modeTo(mode)
     if(mode==='album')this.photos.album.open()
     if(mode==='field-guide')fieldGuide(this.input.touch)
+    if(mode==='graphics')this.display.sync()
     if(mode==='journal'){
       logbook(this.world,this.frame,this.hud.picked,this.input.touch,id=>{
         this.hud.picked=id

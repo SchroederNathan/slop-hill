@@ -19,6 +19,12 @@ for(const mobile of [false,true]){
 }
 const defaults=graphics({},false)
 assert.equal(defaults.quality,'balanced')
+assert.equal(defaults.textures,'full')
+assert.equal(graphics({quality:'eco'},false).textures,'reduced')
+assert.equal(graphics({quality:'native'},true).textures,'reduced')
+assert.equal(graphics({textures:'full'},true).textures,'full')
+assert.equal(graphics({textures:'32'},true).textures,'reduced')
+assert.equal(graphics({quality:'high',textures:'reduced'},false).textures,'reduced')
 assert.equal(graphics({},true).quality,'eco')
 assert.equal(graphics({quality:'high',reflection:false},false).reflection,'off')
 assert.equal(graphics({quality:'eco',reflection:true},true).reflection,'reduced')
