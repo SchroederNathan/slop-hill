@@ -2,6 +2,7 @@ precision highp sampler2DArray;
 uniform sampler2DArray diffuseMaps;
 uniform sampler2DArray normalMaps;
 #ifdef SALVAGE
+varying vec4 growth;
 uniform sampler2DArray rockMaps;
 uniform sampler2DArray rockNormals;
 #endif

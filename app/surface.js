@@ -1,6 +1,7 @@
 import probes from './shaders/probes.glsl?raw'
 import meters from './shaders/meter.glsl?raw'
 import {inserts} from '../world/inserts.js'
+import wind from './shaders/shelter.glsl?raw'
 import vertex from './shaders/world.vert?raw'
 import windows from './shaders/windows.glsl?raw'
 import glass from './shaders/glass.glsl?raw'
@@ -13,7 +14,7 @@ import {lightDefines} from './lights.js'
 
 const field=layers.map(k=>`vec2(${depths[k].join(',')})`).join(',')
 const names=Object.entries(finishes).map(([key,n])=>'#define F_'+key+' '+n+'.')
-export const worldV=[...names,'#define MAX_LOOKOUTS '+maxLookouts,vertex].join('\n')
+export const worldV=[...names,'#define MAX_LOOKOUTS '+maxLookouts,wind,vertex].join('\n')
 const corner=k=>'vec2('+inserts[k].slice(0,2).join(',')+')'
 const gauges=['#define BAND_INK '+corner('band'),'#define COIL_INK '+corner('strength'),meters].join('\n')
 const detail=[gauges,'#define RELIEF_COUNT '+layers.length,'#define RELIEF_SCALES '+field,relief,edges].join('\n')

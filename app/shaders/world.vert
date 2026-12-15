@@ -64,13 +64,12 @@ void main(){
       }
     #endif
     #ifdef SALVAGE
-      if((ink.a>=33.&&ink.a<40.)||ink.a==93.||ink.a==96.||ink.a==105.||(ink.a>=109.&&ink.a<=111.)){
-        vec3 p=worldPos;
-        float turf=step(36.5,ink.a);
-        float gust=.049*sin(p.x*.79+p.z*.474+time*1.18)+.014*sin(p.y*2.67+p.z*1.98+time*2.917);
-        worldPos.x+=gust*mix(.84,1.32,turf)*(1.-uv.y);
-        worldPos.z+=gust*.46*(1.-uv.y);
-      }
+        #ifdef USE_INSTANCING
+            vec3 root=instanceMatrix[3].xyz;
+        #else
+            vec3 root=worldPos;
+        #endif
+        growth=bend(worldPos,root,ink.a,chart,uv,time,rainDrift,rain);
     #endif
     gl_Position=projectionMatrix*viewMatrix*vec4(worldPos,1.);
 }

@@ -8,7 +8,7 @@ export function decode(bytes,{n,count,factor,v,i}){
   decoder.decodeIndexBuffer(new Uint8Array(idx.buffer),count,4,range(i))
   const signed=new Int8Array(raw.buffer),short=new Int16Array(raw.buffer)
   const pos=new Float32Array(n*3),normals=new Int8Array(n*3),st=new Float32Array(n*2)
-  const ink=new Uint8Array(n*4)
+  const ink=new Uint8Array(n*4),chart=new Int16Array(n*2)
   for(let j=0;j<n;j++){
     for(let axis=0;axis<3;axis++){
       pos[j*3+axis]=short[j*8+axis]/factor
@@ -16,6 +16,10 @@ export function decode(bytes,{n,count,factor,v,i}){
       ink[j*4+axis]=255
     }
     ink[j*4+3]=raw[j*16+9]
+    // Scans have no baked UVs. Negative chart.x keeps the probe path
+    // and carries sky visibility and normalised height for live trees.
+    chart[j*2]=-raw[j*16+14]*128
+    chart[j*2+1]=raw[j*16+15]*128
     st[j*2]=short[j*8+5]/4096;st[j*2+1]=short[j*8+6]/4096
   }
   const geo=new T.BufferGeometry()
@@ -23,7 +27,7 @@ export function decode(bytes,{n,count,factor,v,i}){
   geo.setAttribute('normal',new T.BufferAttribute(normals,3,true))
   geo.setAttribute('ink',new T.BufferAttribute(ink,4))
   geo.setAttribute('uv',new T.BufferAttribute(st,2))
-  geo.setAttribute('chart',new T.BufferAttribute(new Float32Array(n*2),2))
+  geo.setAttribute('chart',new T.BufferAttribute(chart,2,true))
   geo.setIndex(new T.BufferAttribute(idx,1))
   return geo
 }
