@@ -1,6 +1,6 @@
 # The Bell Below
 
-[Play The Bell Below](https://the-bell-below.pages.dev/) · [Play Low Water](https://low-water.pages.dev/)
+[Play The Bell Below](https://the-bell-below.pages.dev/) · [Watch the 30-second trailer](https://the-bell-below.pages.dev/trailer/) · [Play Low Water](https://low-water.pages.dev/)
 
 A first-person ghost story in Morrow Quay. The water went down twenty years ago. The landlines still work.
 
@@ -118,6 +118,7 @@ node tools/check-save.mjs
     node tools/check-stance.mjs
     node tools/check-ik.mjs
     node tools/check-kit.mjs
+    node tools/check-spools.mjs
 
 The register test tries all six investigation orders and all three endings. The streets test follows both legs of every patrol. The shift test uses the same WebAssembly simulation and floor survey as the game.
 
@@ -132,12 +133,36 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-breath.mjs
     node tools/check-tracks.mjs
     node tools/check-fog.mjs
+    node tools/check-reel.mjs
+    node tools/check-trailer.mjs chromium
     node tools/check-photo-mode.mjs
     node tools/check-print-area.mjs
     node tools/check-print.mjs
     node tools/profile-night.mjs
 
 The browser playthrough builds an instrumented copy in `.work/rehearsal` for steering feedback. Publish only `dist/`. The production build splits large lighting and geometry data into checked pieces. `node tools/check-asset-pages.mjs` simulates truncated and corrupt downloads. After publishing to Pages, run `node tools/pages.mjs` and `node tools/check-release.mjs` to compare each public response with the local build.
+
+### Trailer
+
+[Watch the film](https://the-bell-below.pages.dev/trailer/) or [download the web edition](https://the-bell-below.pages.dev/trailer.mp4). The player waits for a click before requesting video. Its 1,920 × 864 MP4 has a separate English WebVTT track. The game title menu links to the player and loads no video.
+
+The cut runs for exactly 720 frames at 24 fps. It uses 13 shots staged in the browser with the game's meshes, animated characters, materials, weather, light and optical renderer. Each frame samples several moments and positions across the iris. The camera paths, grade, score and titles were made for the trailer. The bell and telephone cues use the in-game contact times.
+
+To make the film again, start the development server on port 5174 and install Playwright Chromium. The render requires WebGL 2 with floating-point colour buffers and a few GB of temporary storage. For sound and finishing, use FFmpeg with libx264 and libx264rgb, ffprobe, and Python 3 with NumPy, SciPy, SoundFile and Pillow.
+
+```sh
+node tools/trailer-shoot.mjs
+python3 tools/trailer-score.py
+python3 tools/trailer-edit.py site
+python3 tools/check-trailer.py
+node tools/check-trailer.mjs chromium
+```
+
+Use `CONTINUE=1 node tools/trailer-shoot.mjs` to resume after an interruption. After a scene change, reshoot it by name, for example `node tools/trailer-shoot.mjs ward`. Only use resume for unchanged footage. The timings and lens settings are in `tools/trailer-cut.json`.
+
+The edit writes `exports/The-Bell-Below.mp4` at 3,840 × 1,728 with stereo audio, optional embedded English captions and a matching SRT file. The `site` argument also refreshes the smaller video, captions and poster in `public/`. Verification decodes both files and checks timestamps, colour, sound levels, cuts, captions and the browser size limit. Rebuilding the game alone uses the checked-in web edition.
+
+### Two-game preview
 
 For a two-game preview, run both development servers in neighbouring checkouts named `exact-photo-realism` and `exact-photo-realism-horror`. Run `node tools/footage.mjs` then `python3 tools/preview.py` from the horror checkout. The capture uses WebCodecs and offline Web Audio at the same simulation timestamps. The edit requires FFmpeg with libx264, NumPy and Pillow. The video and rig archive go to `exports/` and stay out of the web download.
 
