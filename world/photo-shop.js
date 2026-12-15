@@ -1,7 +1,8 @@
 // The three middle bays at Wexler's have a single open shop floor. A
 // dogleg at the back kept stray light from reaching the developing trays.
-import {M,mat,glass,PI,X,steel,random} from './build.js'
+import {M,mat,glass,PI,X,steel,random,finishes} from './build.js'
 import {Frame} from './frame.js'
+import {showroom,windowStock} from './cameras.js'
 import {cream,red,chart,wallLamp,lamp,furniture,mug,litter,letter} from './objects.js'
 import {brass} from './postal.js'
 import {fabric} from './cloth.js'
@@ -94,6 +95,7 @@ function entrance(f,pane){
     for(const k of sides)f.box([x+2.175*k,2.148,-.014],[.129,2.418,.313],teal)
     const c=new Frame(f,[x-s*1.19,1.737,-.273],s*.163)
     chart(c,[0,0,0],.846,1.079,s>0?'hour':'lenses')
+    c.sign(s>0?'lenses':'hour',[0,0,-.036],.853,1.091,PI,'paper')
     for(const k of sides)c.tube([k*.334,.521,0],[k*.334,1.638,0],.006,brass,6)
     f.box([x+s*.388,1.093,-.632],[1.365,.341,.704],dark)
     chart(f,[x+s*.399,1.596,-.868],.82,.637,s>0?trunk[0]:trunk[3],-s*.094)
@@ -111,6 +113,7 @@ function entrance(f,pane){
 }
 export function displayWindows(f,lookout){
   entrance(f,{...glass,lookout})
+  f.detail(26,()=>windowStock(f))
 }
 
 function frontRoom(f){
@@ -127,8 +130,9 @@ function frontRoom(f){
     const x=i*1.133
     counter.box([x,.63,0],[.057,.549,.788],oak)
     counter.box([x,.645,.386],[.069,.556,.053],dark)
-    if(i<2)counter.rect([x,.343,.383],[1.112,0,0],[0,.564,0],glass)
+    if(i<2)counter.rect([x,.343,.383],[1.112,0,0],[0,.564,0],{...glass,layer:finishes.DISPLAY})
   }
+  showroom(f,counter)
   counter.prop('CashRegister_01',[-1.568,.973,-.048],PI-.036,1.071)
   counter.prop('vintage_oil_lamp',[1.714,.971,-.126],.136,.74)
   letter(counter,studio,[1.207,.972,.107],-.113,'glassine')

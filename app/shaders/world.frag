@@ -705,6 +705,12 @@ void main(){
         rough=.158+.27*scuff;
         slopes*=.136;
     }
+    if(finish==F_OPTIC){
+        base=vec3(.001,.003,.004);
+        metallic=.89;
+        rough=.114;
+        slopes*=.013;
+    }
     if(finish==F_CINDER){
         base=vec3(.014,.009,.007)*(.25+1.9*d.r);
         slopes*=.78;
@@ -782,6 +788,24 @@ void main(){
         c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
     }
     if(finish==F_POWER)c=mix(vec3(2.27,.56,.056),vec3(.101,2.387,.627),drive);
+    if(finish==F_OPTIC){
+        vec3 R=reflect(-v,n);
+        float edge=pow5(1.-saturate(dot(v,n)));
+        float radius=length(st);
+        vec3 pane=streetLight(R,.149);
+        vec3 colour=.74+.26*cos(vec3(4.,6.,7.)*R.y+vec3(.2,2.7,4.));
+        float front=tint.r>.67?1.:0.;
+        vec2 q=abs(st);
+        float iris=max(max(q.x,q.y),dot(q,vec2(.707)));
+        float rim=smoothstep(.829,.902,radius);
+        float aperture=smoothstep(.361,.412,iris)*front;
+        vec3 irisColour=vec3(.0011,.0023,.0038)+aperture*vec3(.0041,.0046,.0043);
+        vec2 flare=R.xy+vec2(.105,-.319);
+        float bulb=exp(-57.*dot(flare,flare))*smoothstep(.124,.618,max(abs(R.z),abs(R.x)));
+        c=min(c,vec3(1.77))*.46+pane*colour*(.018+edge*.369)+irisColour;
+        c*=mix(1.,.29,front*rim);
+        c+=bulb*vec3(.14,.077,.039)+smoothstep(.952,.983,R.y)*.058;
+    }
     if(finish==F_WICK){
         float wick=time*8.54+p.x*13.45+p.z*7.96;
         c=vec3(4.88,2.327,.517)*(.882+.113*sin(wick)+.131*sin(wick*3.71));
@@ -858,6 +882,10 @@ void main(){
         float grime=smoothstep(.35,.92,wear.g*.74+dry*.51);
         c=mix(c*.92+.006*skyGain,refl,.054+.612*fres);
         gl_FragColor=vec4(c,.126+.40*grime+.39*fres);
+        if(finish==F_DISPLAY){
+            float film=smoothstep(.53,.832,.41*wear.g+.31*dry+.28*texture(grainMap,st*12.7).b);
+            gl_FragColor=vec4(.16*c+.005*skyGain,.049+.196*film+.49*fres);
+        }
         if(finish==F_SAFETY||localProbe.w>-.5){
             float runs=texture(grainMap,st*vec2(6.43,.57)).r;
             float dirt=smoothstep(.361,.747,.33*wear.r+.36*dry+.286*runs);

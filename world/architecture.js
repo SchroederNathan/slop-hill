@@ -160,8 +160,10 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1,side=-1){
     }
     if((front||rear)&&i%3===0){
       const t=x-step*.5
-      if(!advert)w.box([t,h*.5,.087],[.388,h,.264],m)
-      w.box([t,.83,.106],[.619,1.666,.451],M.cement)
+      const shopWindow=studio&&Math.abs(t)<5.5
+      const start=shopWindow?top:0
+      if(!advert)w.box([t,(h+start)*.5,.087],[.388,h-start,.264],m)
+      if(!shopWindow)w.box([t,.83,.106],[.619,1.666,.451],M.cement)
     }
   }
   if(rear){
