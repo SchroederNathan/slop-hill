@@ -13,7 +13,7 @@ const dist=config.pages_build_output_dir
 const manifest={},byHash=new Map()
 const mime={html:'text/html;charset=UTF-8',js:'application/javascript',wasm:'application/wasm',json:'application/json',
   css:'text/css;charset=UTF-8',webp:'image/webp',png:'image/png',jpg:'image/jpeg',svg:'image/svg+xml',
-  bin:'application/octet-stream',woff2:'font/woff2',txt:'text/plain;charset=UTF-8',ogg:'audio/ogg',mp3:'audio/mpeg',ico:'image/x-icon'}
+  bin:'application/octet-stream',glb:'model/gltf-binary',woff2:'font/woff2',txt:'text/plain;charset=UTF-8',ogg:'audio/ogg',mp3:'audio/mpeg',ico:'image/x-icon'}
 let size=0
 for(const dirent of readdirSync(dist,{recursive:true,withFileTypes:true})){
   if(!dirent.isFile())continue
