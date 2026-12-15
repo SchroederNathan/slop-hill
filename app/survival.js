@@ -58,7 +58,7 @@ export class Survival {
   flags(){
     const {input,photos,optics,frame,call,settings}=this.j
     let code=settings.difficulty==='story'?act.gentle:settings.difficulty==='severe'?act.severe:0
-    if(input.tuning||frame[126]||call||this.j.rail.active)code|=act.shelter|act.quiet
+    if(input.tuning||frame.panel.id||frame[126]||call||this.j.rail.active)code|=act.shelter|act.quiet
     if(photos.active||optics.active||optics.amount>.32)code|=act.quiet
     return code
   }
@@ -72,7 +72,7 @@ export class Survival {
     const states=[]
     // A body remains in reflections and throws a shadow when looking
     // straight ahead. A fixed puzzle camera has no body attached.
-    if(!f[126]&&!rail.active&&!f[121]&&!f[133]&&p.death<.468){
+    if(!f[126]&&!rail.active&&!f[121]&&!f[133]&&!f.panel.id&&p.death<.468){
       const kit=operator(f,t,{
         ...p,connect:+struck(p),jolt:this.shiver,sway:+settings.sway,
         stowed:!!(photos.active||optics.active),

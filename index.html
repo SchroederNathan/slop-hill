@@ -39,6 +39,7 @@
     <link rel="stylesheet" href="/app/camera.css">
     <link rel="stylesheet" href="/app/listening.css">
     <link rel="stylesheet" href="/app/vitals.css">
+    <link rel="stylesheet" href="/app/shift.css">
     <title>Low Water — Morrow Quay</title>
   </head>
   <body>
@@ -187,6 +188,44 @@
         <div id="rule"><canvas id="dial"></canvas></div>
         <div class="line" id="capture"><i></i></div>
         <div class="squelch"><button data-tune="-1" aria-label="Tune down">−</button><span id="tune-help"></span><button data-tune="1" aria-label="Tune up">+</button></div>
+      </section>
+      <section id="shift" aria-labelledby="equipment" aria-describedby="request" hidden>
+        <div id="worktop" aria-hidden="true"></div>
+        <header>
+          <div>
+            <div class="fine" id="equipment"></div>
+            <h2 id="request"></h2>
+          </div>
+          <nav aria-label="Inspection">
+            <button id="describe" data-shift="detail" aria-pressed="false"><kbd>H</kbd><span>Describe</span></button>
+            <button data-shift="leave"><kbd>Esc</kbd>Leave</button>
+          </nav>
+        </header>
+        <aside id="claim-copy" hidden>
+          <span class="fine">Your half</span>
+          <canvas id="counterfoil" role="img" aria-label="Red eight-point star, two stripes and a V cut."></canvas>
+        </aside>
+        <article id="declaration" hidden>
+          <div class="fine">Municipal exchange &ensp; / &ensp; 04.17</div>
+          <p class="statement"></p>
+          <nav aria-label="Last entry">
+            <button data-choice="0"></button>
+            <button data-choice="1"></button>
+            <button data-choice="2"></button>
+          </nav>
+          <p class="consequence"></p>
+          <div class="fine" id="unclaimed"></div>
+        </article>
+        <footer>
+          <section id="observations" aria-live="polite" hidden></section>
+          <div class="fine" id="detent" role="status"></div>
+          <nav aria-label="Instrument controls">
+            <button data-step="-1" aria-label="Previous"><kbd>A</kbd><svg><use href="#turn"/></svg></button>
+            <button data-step="1" aria-label="Next"><kbd>D</kbd><svg><use href="#turn"/></svg></button>
+            <button data-shift="other"><kbd>R</kbd><span></span></button>
+            <button data-shift="use"><kbd>E</kbd><span></span></button>
+          </nav>
+        </footer>
       </section>
     </main>
     <div class="overlay" id="overlay" hidden>

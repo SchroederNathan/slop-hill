@@ -49,10 +49,19 @@ const fragmentShader=common+`
     float dull=1.+.52*wear*(a.r-.5)+.317*wear*(q.g-.5)-.42*tear*wear;
     float highlight=1.-.17*smoothstep(.0,.621,abs(st.x-.47));
     vec3 light=vec3(1.,.928,.757)*lamp*border*highlight+skyGain*.097;
+    #ifdef TRAVELLING
+    // A tag outside the gantry spot is unlit like the leather behind it.
+    light=.0036*skyGain+vec3(.0013);
+    #endif
     if(flashOn>.5){
       vec3 beam=p-flashOrigin;
       float cone=smoothstep(flashCone.x,flashCone.y,dot(flashDir,normalize(beam)));
-      light+=min(vec3(.681),flashColour/(1.+dot(beam,beam))*.176)*cone*max(.0,dot(normal,-watch));
+      #ifdef TRAVELLING
+      float strength=.741*border*highlight;
+      #else
+      float strength=.176;
+      #endif
+      light+=min(vec3(.681),flashColour/(1.+dot(beam,beam))*strength)*cone*max(.0,dot(normal,-watch));
     }
     float fresnel=pow5(1.-saturate(dot(normal,-watch)));
     gl_FragColor=vec4(base.rgb*(dull*light+emissive)+light*(.0035+.064*fresnel),1.);
@@ -112,7 +121,7 @@ export function lettering(text,{paper:base='#dbd0b1',ink='#31211a',font='bold 54
 }
 export function plaque(view,group,where,width,height,texture,light=.43,wear=1,count=0){
   const material=new T.ShaderMaterial({
-    vertexShader,fragmentShader,
+    vertexShader,fragmentShader,defines:count?{TRAVELLING:1}:{},
     uniforms:{...view.u,plate:{value:texture},lamp:{value:light},wear:{value:wear},
       trim:{value:new T.Vector4(0,0,1,1)},emissive:{value:new T.Vector3()}},
   })
