@@ -182,9 +182,42 @@ def teeth(m):
             color = mix('593629', 'e6d5b8', smooth(0., .722, t)*(.69+.308*v[3]))
             m.tube(path, w*(1.-.962*t**1.64), color[:, None], ENAMEL, breathing(k, a),
                    sides=7, axis=across, flatten=.726)
-    # A fleshy inner fold is visible behind the two opposing rows.
-    m.ellipsoid(centre+[.004, -.041, .081], [.026, .076, .021],
-                '4e2028', GUM, 'Tongue', 20, 19)
+    palate(m)
+
+
+def palate(m):
+    # Two raised lobes close over a crooked seam. The underside stays
+    # buried in the jaw when the head and the flexible tip move apart.
+    a = np.linspace(0, tau, m.steps(38, 7), endpoint=False)[None]
+    t = np.linspace(-pi/2+.003, pi/2-.003, m.steps(41, 7))[:, None]
+    y, radius = np.sin(t), np.cos(t)
+    front = smooth(.0, .82, np.cos(a))
+    arc = np.sin(a)
+    seam = gauss((arc-.092*np.sin(5*y)-.079*y)*6.7)*front
+    ridge = np.sin(36.*y+2.1*np.sin(4.*a)+.47*np.sin(7.*y+3.*a))
+    bulge = .83-.197*y+.062*np.sin(5*y)+.046*ridge
+    x = .033*radius*arc*bulge+.0047*np.sin(3.*y-.71)+.007*y
+    z = .019*np.cos(a)*radius+.008*y-.005*y*y
+    z += radius*front*(.0024*ridge-.009*seam+.0013*np.sin(14.*a+2.3*y))
+    p = centre+vec(x+.003, .079*y-.046, .083+z)
+    dye = mix('2f131b', '8b4941', sat(.51+.124*ridge+.27*np.cos(8*a-4*y)+.19*y))
+    dye = mix(dye, '190f15', .91*seam+.07*(1.-radius))
+    m.grid(p, dye, GUM, blend('Jaw', 'Tongue', smooth(-1., -.61, y)))
+    # Fine paired frills grow on the inside walls. Their roots and tips
+    # take the weights of the surrounding flaps, even in the reach pose.
+    for j in range([9, 5, 0, 0][m.lod]):
+        for sign in (-1, 1):
+            a = sign*(.82+.179*j+.067*np.sin(5*j+sign))
+            q = np.linspace(0, 1, m.steps(10, 5))
+            k = 12.66+3.86*q
+            u = a+.071*np.sin(3*q+2*j+sign)
+            ridge = fold_shape(k, u)
+            taper = np.sin(q*pi)**.7
+            ridge[:, 0] -= sign*.0033*taper
+            ridge[:, 2] += .0011*taper
+            m.tube(ridge, .00046+.00139*taper,
+                   mix('411b1f', 'a76052', .54*taper)[:, None], GUM,
+                   breathing(k[:, None], u[:, None]), 5, flatten=.81)
 
 
 def fringe(m):

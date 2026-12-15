@@ -167,9 +167,13 @@ void main(){
         base*=1.-.363*stain;
         float gum=float(mat==1);
         rough=clamp(rough*.614+.13+.147*salt.g-wet*.09-.13*gum,.137,.57);
-        bumpPower=mix(.974,.513,gum);
+        // The inner folds hold water on the ridges. Keep the cavity
+        // in shadow even when the jaw opens at night.
+        float damp=gum*saturate(.36+.74*edge+.51*(tone.g-.5));
+        rough=clamp(rough+gum*(.11-.17*damp+.071*scab.r),.158,.61);
+        bumpPower=mix(.974,1.12-.29*damp,gum);
         soft=sqrt(base)*vec3(.894,.288,.167)*(.262+.827*tissue.b);
-        glisten=.022+.021*gum;
+        glisten=.022+.018*damp;
     }else if(cloth){
         plush=mat==8?.184:.927;
         base*=variation;
@@ -236,7 +240,7 @@ void main(){
     if(mat==14)c+=vec3(.212,.338,.217);
     c=crystal(c,mat,nightAir,n,v);
     #endif
-    if(mat==1)c+=vec3(.081,.011,.008)*(.31*tension.x+.46*tension.z)*occ;
+    if(mat==1)c*=1.+vec3(.45,-.11,-.09)*(.63*tension.x+.37*tension.z);
     c=mix(c,c*vec3(1.64,.651,.496),tension.z*.484);
     float code=0.;
     #ifdef MOTION
