@@ -301,6 +301,9 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 
     }
     return result;
 }
+#ifdef WINDOW
+// through glass
+#else
 float plot(vec2 p,vec2 target,float angle){
     vec2 pt=(target-radarOrigin.xz)*vec2(1.,-1.)/183.;
     float trail=fract((angle-atan(pt.x,pt.y))/(2.*PI));
@@ -935,33 +938,9 @@ void main(){
         c=mix(c,reflection,strength);
         c+=dot(splashes,splashes)*vec3(.039,.043,.046)*coverage;
     }
-    #ifdef WINDOW
-        // Glass inside a building sees only the portion of sky that can
-        // reach it through the shop windows.
-        float openness=irradiance(p,ng).a;
-        vec3 refl=skyLight(reflect(-v,n))*(.025+.41*smoothstep(.047,.57,openness));
-        float grime=smoothstep(.35,.92,wear.g*.74+dry*.51);
-        c=mix(c*.92+.006*skyGain,refl,.054+.612*fres);
-        gl_FragColor=vec4(c,.126+.40*grime+.39*fres);
-        if(finish==F_DISPLAY){
-            float film=smoothstep(.53,.832,.41*wear.g+.31*dry+.28*texture(grainMap,st*12.7).b);
-            gl_FragColor=vec4(.16*c+.005*skyGain,.049+.196*film+.49*fres);
-        }
-        if(finish==F_SAFETY||localProbe.w>-.5){
-            float runs=texture(grainMap,st*vec2(6.43,.57)).r;
-            float dirt=smoothstep(.361,.747,.33*wear.r+.36*dry+.286*runs);
-            bool cabin=finish==F_SAFETY;
-            bool inside=dot(localProbe.xyz,ng)>0.;
-            float g=(cabin?.47:inside?.109:.219)+.31*dirt+.22*fres;
-            vec3 dirtColour=vec3(.016,.016,.012)*skyGain*dirt;
-            vec3 street=streetLight(reflect(-v,normalize(mix(ng,n,.073))),.157+dirt*.216);
-            float factor=inside&&!cabin?.026:.137+.59*fres;
-            gl_FragColor=vec4(dirtColour+c*.093+street*factor*(1.-.515*dirt),g);
-        }
-    #else
-        gl_FragColor=vec4(c,1.);
-    #endif
+    gl_FragColor=vec4(c,1.);
     if(mirrorPass>.5){
         gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.138,.178,.19)*skyGain,1.-exp(-.006*distanceToEye));
     }
 }
+#endif

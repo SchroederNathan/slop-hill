@@ -2,6 +2,7 @@ import {magnification} from './projection.js'
 import {wildlife} from './wildlife.js'
 import {request} from './stop.js'
 import {eaves} from './roofs.js'
+import {glazing} from './panes.js'
 import {downpour} from './rain.js'
 import {lightWeather} from './climate.js'
 import {release} from '../world/stop.js'
@@ -180,6 +181,7 @@ export class View {
       this.buildings.push({mesh,bounds:mesh.geometry.boundingBox,range:g.range,counts:g.counts})
       this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
     }
+    this.updateGlass=glazing(this,window,world.vehicles)
     world.groups.clear()
     world.charts.length=0
     const sky=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({
@@ -396,6 +398,7 @@ export class View {
       this.prepare(c,'torch')
       this.renderDepth(c,this.spot)
     }
+    this.updateGlass(time,rain)
     this.updateRings(rain,p)
     this.rain.visible=false
     if(this.highWater)this.paperBoats??=vigil(this)
