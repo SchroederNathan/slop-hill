@@ -1,3 +1,5 @@
+import {airPoint,floor} from './flight.js'
+
 // Standing positions in front of each interaction. Their marker can be
 // behind a counter, in a piece of machinery or above the walking surface.
 export const approach={
@@ -30,4 +32,5 @@ export const approach={
   28:[-133.316,.117,46.048],
   29:[-127.127,.117,63.177],
   26:[110.705,30.781,101.232],
+  30:airPoint([.226,floor,1.137]),
 }

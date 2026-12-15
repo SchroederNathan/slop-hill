@@ -42,7 +42,7 @@ const gallery=[[0,0,15.642],[0,0,8.918],[-13.69,0,8.81],[-13.704,0,7.684],[-13.7
   [-13.688,mezz,-8.36],[7.136,mezz,-8.374],[10.512,mezz,-8.357],[11.747,mezz,-7.136]].map(shorePoint)
 const boardingFlight=[[-5.846,0,ramp],[-4.623,0,ramp],[-.538,floor,ramp],[.052,floor,ramp],[.027,floor,1.101]].map(airPoint)
 export const routes={
-  airmail:boardingFlight,
+  airmail:[...boardingFlight,30],
   disembark:boardingFlight.slice().reverse(),
   herring:[[-130,0,36.189],[-130,0,42.283],[-130,0,46.049],[-133.316,.117,46.048],28],
   market:[[-130,0,66.414],[-130,0,57.294],[-130,0,42.213],[-130,0,37.359]],
