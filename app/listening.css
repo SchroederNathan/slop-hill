@@ -1,0 +1,59 @@
+#tape{
+  --ink:#eee8d6;
+  position:absolute;inset:0;
+  display:flex;align-items:center;
+  text-shadow:0 1px 6px #05120c;
+  background:linear-gradient(90deg,#061211f2 0%,#09120fea 15%,#071211a1 31%,transparent 44%);
+  touch-action:none
+}
+#tape-log{margin-left:var(--left);width:min(25.4vw,430px)}
+#tape-title{white-space:nowrap;color:var(--gold);gap:1em}
+#tape-title i{width:1.2em;border-top:1px solid currentColor}
+#tape-status{margin:.29em 0 0;font:500 clamp(25px,3.06vw,53px)/1.1 Quay,sans-serif;letter-spacing:-.026em}
+#call-trace{display:flex;gap:5px;height:clamp(54px,13vh,120px);margin:clamp(18px,4.2vh,51px) 0 clamp(14px,3.2vh,41px)}
+#call-trace>span{position:relative;flex:1 1 20%;border-bottom:1px solid #eee5c177;
+  color:#e3dac2bf;text-align:center;font:400 clamp(9px,.84vw,14px)/1.43 Log,monospace;
+  letter-spacing:.04em;text-transform:uppercase}
+#call-trace svg{width:100%;height:67%;display:block;margin-bottom:4%;stroke-width:1.35}
+#call-trace>span.play,#call-trace>span.echoed{color:var(--gold);border-color:var(--gold)}
+#call-trace>span.echoed{border-width:3px}
+#call-trace>span.missed{color:#ee875f;border-color:#ee875f}
+#tape button{pointer-events:auto;text-align:center;touch-action:none;outline-offset:2px}
+#tape-keys{display:flex;gap:4%;align-items:stretch}
+#tape-keys button{flex:1;border:1px solid #efe9cf63;background:#07131174;font-size:clamp(17px,1.73vw,28px);
+  height:clamp(45px,7.36vh,68px);transition:background .055s,color .055s}
+#tape-keys button.heard,#tape-keys button:enabled:active{background:#f5bc68;color:#1b1b12;border-color:var(--gold)}
+#tape-keys button:enabled:hover{border-color:var(--gold)}
+#tape-keys button:disabled{cursor:default}
+#tape kbd{font-size:.64em;letter-spacing:0;margin-right:.32em;color:inherit}
+#tape nav{display:flex;align-items:center;justify-content:space-between;margin-top:clamp(17px,4vh,49px);color:var(--dim)}
+#tape nav button{min-height:44px;font-size:clamp(16px,1.45vw,25px);padding:0 .3em}
+#tape-face button{position:fixed;transform:translate(-50%,-50%);border:1px solid transparent;touch-action:none}
+#tape-face button:disabled{cursor:default}
+#tape-face button:enabled:is(:hover,:focus-visible){border-color:#ffcc77bf;box-shadow:0 0 16px #ffcc7780}
+.touch #tape kbd{display:none}
+@media(max-aspect-ratio:5/4){
+  #tape{display:block;background:linear-gradient(#061211f6 0%,#061211ba 14%,transparent 32%,transparent 68%,#071211db 87%,#071211f6 100%)}
+  #tape-log{position:absolute;margin:0;left:50%;transform:translateX(-50%);width:min(85vw,413px);
+    top:max(5vh,env(safe-area-inset-top));bottom:max(4.5vh,env(safe-area-inset-bottom));display:flex;flex-direction:column}
+  #tape-status{font-size:clamp(24px,3.86vh,36px);text-align:center}
+  #tape-title{justify-content:center}
+  #call-trace{margin:1.27vh 0 auto;height:clamp(43px,8.67vh,95px)}
+  #tape nav{margin-top:1vh}
+  #tape nav button{font-size:19px;padding:0 .63em}
+  #tape-keys button{font-size:21px}
+}
+@media(min-aspect-ratio:5/4) and (max-height:515px){
+  #tape-log{margin-left:max(4.11vw,env(safe-area-inset-left));width:28.6vw}
+  #tape-status{font-size:clamp(20px,3.3vw,31px)}
+  #tape-title{font-size:clamp(8px,1.27vw,11px)}
+  #tape-keys button{font-size:16px}
+  #tape nav{margin-top:1.5vh}
+}
+@media(max-width:645px) and (min-aspect-ratio:5/4){
+  #tape-log{margin-left:3.14vw;width:31vw}
+  #tape-title{font-size:8px}
+  #tape-keys button{font-size:14px}
+  #tape-keys kbd{display:none}
+  #tape nav button{font-size:15px}
+}

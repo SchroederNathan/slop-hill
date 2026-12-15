@@ -41,6 +41,7 @@ export function interaction(id,bits){
   if(id===studio)return has(bits,studio)?'Look at Ruth’s prints':'Open the film envelope'
   if(picture(id))return has(bits,studio)?'Raise the camera':'Inspect the brass eye'
   if(id===tray)return has(bits,tray)?'Study the last print':nextPrint(bits)===tray?'Develop the last print':'Inspect the blank sheet'
+  if(id===44)return has(bits,44)?'Play the restored tape':'Listen to tape 08'
   if(id===37)return 'Pull the bell cord'
   if(id===31)return has(bits,31)?'Check Mae’s round':'Take the three letters'
   if(id>=32&&id<=34)return !has(bits,31)?'Check the letter slot':has(bits,id)?'Knock again':'Post a letter'
@@ -59,7 +60,7 @@ export function interaction(id,bits){
   return has(bits,id)?'Replay transmission':'Tune receiver'
 }
 
-const sights={37:'Route 9 bell cord',31:'Mae’s mailbag',35:'Exchange Square',...Object.fromEntries(houses.map(h=>[h.id,h.name])),
+const sights={44:'Listening gallery',37:'Route 9 bell cord',31:'Mae’s mailbag',35:'Exchange Square',...Object.fromEntries(houses.map(h=>[h.id,h.name])),
   14:'Orpheum projector',15:'Glassy Point beacon',17:'Window booth',18:'Landing 3',21:'Mercy Pier wheel',26:'St. Clair belfry',27:'Luggage line',29:'Harbour tally'}
 export const nameOf=id=>receivers[id]||sights[id]||notes[id]?.[1]||picture(id)?.place
 export const active=(bits,selected)=>selected>=0?selected:current(bits)

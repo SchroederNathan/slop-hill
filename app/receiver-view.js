@@ -1,4 +1,5 @@
 import {clamp,rot,sub,plus} from '../world/build.js'
+import {centre} from './recorder.js'
 import {fieldOfView} from './projection.js'
 
 // Place the scale beside the readout on a wide screen and just above it on
@@ -18,13 +19,25 @@ export function closeUp({p,yaw},aspect,height){
   }
 }
 
+// The machine remains full size in the scene. The listening log fits
+// beside the chassis in landscape and above and below it in portrait.
+export function deckView(aspect){
+  const wide=aspect>1.25
+  const span=wide?Math.max(.839,1.871/aspect):Math.max(1.437,1.136/aspect)
+  const depth=Math.max(.908,.38*span)
+  const rise=.111*depth
+  const x=wide?-span*aspect*.174:0
+  return {pos:plus(centre,[x,rise+(wide?-.021:-span*.029),depth]),
+    pitch:-Math.atan2(rise,depth),yaw:0,fov:Math.atan(span/(Math.hypot(depth,rise)*2))*360/Math.PI}
+}
+
 export function atReceiver(game){
   const {frame:f,t,view,world,settings}=game
-  const cam=view.camera,id=f[121]-1
+  const cam=view.camera,id=f[133]?4:f[121]-1
   let shot=game.receiverShot
   if(!shot&&id<0)return
   if(id>=0&&shot?.id!==id){
-    const set=world.tuners[id]
+    const set=id===4?{p:centre,yaw:0}:world.tuners[id]
     const delta=rot(sub(f,set.p),-set.yaw)
     // Cutting to the front is preferable to passing through the chassis
     // if the station was approached from behind the counter.
@@ -38,7 +51,7 @@ export function atReceiver(game){
   const stationary=shot.cut||!settings.sway||game.photos.active||game.optics.active
   shot.amount=stationary?+active:clamp(shot.amount+dt*(active?2.67:-3.81))
   const k=shot.amount**2*(3-2*shot.amount)
-  const target=closeUp(world.tuners[shot.id],cam.aspect,innerHeight)
+  const target=shot.id===4?deckView(cam.aspect):closeUp(world.tuners[shot.id],cam.aspect,innerHeight)
   const pos=cam.position,r=cam.rotation
   const angle=target.yaw-r.y
   pos.x+=(target.pos[0]-pos.x)*k

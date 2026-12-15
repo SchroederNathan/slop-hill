@@ -3,10 +3,35 @@ import {readFileSync} from 'node:fs'
 import {build} from '../world/index.js'
 import {simulation} from '../app/simulation.js'
 import {has} from '../app/story.js'
+import {call,sampleRate} from '../app/calls.js'
 import {transport} from '../app/recorder.js'
 import {aluminium,keycap,needle,spools} from '../world/recorder.js'
 import {gallery,reelDeck} from '../world/north-bank.js'
 
+// Estimate the strongest pitch in each sweep from the central 90 ms.
+for(const long of [false,true]){
+  const peaks=[]
+  for(const key of [1,2,3]){
+    const samples=call(key,long)
+    assert(samples.every(x=>Number.isFinite(x)&&Math.abs(x)<1))
+    const start=Math.round(sampleRate*(long?.764:.247))
+    let hz=0,power=0
+    for(let freq=55;freq<490;freq+=2){
+      const step=freq*Math.PI*2/sampleRate
+      let a=0,b=0
+      for(let j=0;j<2160;j++){
+        a+=samples[start+j]*Math.cos(step*j)
+        b+=samples[start+j]*Math.sin(step*j)
+      }
+      if(a*a+b*b>power){hz=freq;power=a*a+b*b}
+    }
+    const amplitude=2*Math.sqrt(power)/2160
+    assert(amplitude>.32&&amplitude<.72,'central pitch level '+amplitude)
+    peaks.push(hz)
+  }
+  assert(peaks[1]>peaks[0]*1.36&&peaks[2]>peaks[1]*1.36)
+  console.log(long?'North bank':'Tape',peaks,'Hz')
+}
 let triangles=0
 for(const district of [aluminium(),needle(),keycap(1)]){
   for(const g of district.groups.values()){

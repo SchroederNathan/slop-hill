@@ -377,7 +377,7 @@ export class View {
     u.gi.value=o.bounce?1:0
     u.waterOn.value=o.water?1:0
     u.traceFire.value=o.rays?1:0
-    u.flashOn.value=frame[11]
+    u.flashOn.value=frame[133]?0:frame[11]
     u.flashDir.value.copy(dir)
     u.flashOrigin.value.copy(this.plate?.centre||p).add(vec(.139,-.132,-.065).applyQuaternion(camera.quaternion))
     u.flashColour.value.fromArray(frame,32).multiplyScalar(frame[35]/frame[23])

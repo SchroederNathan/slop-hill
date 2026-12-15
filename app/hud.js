@@ -74,7 +74,7 @@ export class Hud {
     text(this.symbol,title+'  ·  '+Math.ceil(target.leg)+' m')
   }
   draw(f,time,camera,touch,conversation=false){
-    const bits=f[12],tuning=f[121]>0,focus=f[13],riding=!!f[126],interact=focus>=0&&!tuning&&!riding&&!conversation
+    const bits=f[12],tuning=f[121]>0||f[133]>0,focus=f[13],riding=!!f[126],interact=focus>=0&&!tuning&&!riding&&!conversation
     this.tuner.render(f,time,touch)
     this.aim.hidden=tuning||riding||conversation
     this.aim.classList.toggle('active',interact)
@@ -87,9 +87,9 @@ export class Hud {
     show(this.task,nav)
     if(nav){
       const tracking=active(bits,this.picked)
-      if(tracking===43||tracking===45){
+      if(tracking>=43&&tracking<=45){
         text(this.header,'Echo Rock   /   April 6')
-        text(this.goal,tracking===43?'Find the survey hall':'Read the watch log')
+        text(this.goal,tracking===43?'Find the survey hall':tracking===44?'Play tape 08':'Read the watch log')
       }else if(tracking===studio||tracking===tray||picture(tracking)){
         text(this.header,'Wexler Photo   '+printCount(bits)+' / 3')
         const view=picture(tracking)

@@ -1,3 +1,4 @@
+import {playCall} from './calls.js'
 import {detents} from './detents.js'
 import {hydrophone} from './hydrophone.js'
 import clips from './sounds.js'
@@ -134,6 +135,9 @@ export class QuayAudio {
     o.gain.exponentialRampToValueAtTime(.00001,t+duration)
     osc.start(t)
     osc.stop(t+duration+.05)
+  }
+  callNote(key,source){
+    playCall(this,key,source?.286:.228,(key-2)*.092,source?1:1.037)
   }
   bell(){
     // The hum, prime, minor third, quint and nominal have slightly split
@@ -279,7 +283,7 @@ export class QuayAudio {
       volume(this.loops[id].pan,clamp(p,-1,1),now,.075)
     }
     const r=this.rng,inside=room.amount,outside=1-inside*.733
-    const duck=voicing?.436:1
+    const duck=f[133]?.392:voicing?.436:1
     this.project(f,t,room,duck,loop,phase)
     const ringingNow=ringing(f[12],t)
     if(!this.ringing&&ringingNow){
@@ -371,7 +375,10 @@ export class QuayAudio {
         if(gain>level){level=gain;stereo=pan}
       }
     }
-    loop('static',level,stereo)
+    if(f[133]){
+      loop('reel',f[133]===3?.16:f[133]===2?.014:.087,.142)
+      loop('static',f[133]===3?.138:f[133]===1?.033:0,-.091)
+    }else loop('static',level,stereo)
     volume(this.tone.volume,f[121]?.02+f[123]*.042:0,now,.026)
     volume(this.carrier.pitch,f[121]?188:663,now,.062)
     volume(this.carrier.volume,f[121]?.05*f[123]:level*.17*(Math.sin(t*5.47)>.856?1:.02),now,.024)

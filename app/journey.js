@@ -1,4 +1,5 @@
 import {showPrints,filmEvent,finalPrint} from './wexler.js'
+import {Listening} from './listening.js'
 import {atReceiver} from './receiver-view.js'
 import {CameraKit} from './photographs.js'
 import {Optics} from './optics.js'
@@ -31,6 +32,7 @@ export class Journey {
     this.audio=new QuayAudio(world)
     this.save=new Checkpoint()
     this.hud=new Hud(world)
+    this.listening=new Listening()
     this.input=new Controls(playing,code=>this.command(code),settings,view.mobile)
     this.optics=new Optics(this.input,view)
     this.photos=new CameraKit(this)
@@ -96,6 +98,9 @@ export class Journey {
     $('#reset').onclick=()=>this.start(true)
     $('#recover').onclick=()=>{
       this.frame=this.sim.spawn(start,this.frame[12],this.frame.subarray(128,132))
+      this.input.tune(false)
+      this.listening.reset()
+      this.receiverShot=null
       this.view.temporal.stable=0
       this.hud.bearing(this.t)
       this.checkpoint()
@@ -196,6 +201,7 @@ export class Journey {
     this.showTitle=true
     this.receiverShot=null
     this.input.tune(false)
+    this.listening.reset()
     this.view.temporal.stable=0
     $('#loading').hidden=true
     $('#title-actions').hidden=false
@@ -257,6 +263,7 @@ export class Journey {
     this.view.roost.reset()
     this.receiverShot=null
     this.input.tune(false)
+    this.listening.reset()
     this.call=null
     this.endTime=Infinity
     this.hud.begin(this.t,fresh)
@@ -377,6 +384,15 @@ export class Journey {
       hud.helpTime=hud.guideTime=hud.taskTime=0
       return
     }
+    if(id===44){
+      this.view.passageAt=t
+      hud.say('Two voices  ·  Look beyond the north rail',t,4.6)
+      return
+    }
+    if(id===45&&!has(was,44)){
+      hud.picked=44
+      hud.bearing(t,21)
+    }
     if(id===43&&!has(was,45)){
       hud.picked=45
       hud.bearing(t,21)
@@ -407,6 +423,7 @@ export class Journey {
     const before=this.frame
     while(this.accum>=step){input.drive(sim);this.accum-=step}
     const f=this.frame=sim.frame()
+    this.listening.update(this,before)
     if(f[121]!==before[121]){
       input.tune(!!f[121])
       audio.fx('switch',.626)
@@ -474,7 +491,7 @@ export class Journey {
       pitch=(vertical?.047:.111)+.004*drift
     }else if(!this.frozen&&f[126]){
       if(this.settings.sway)roll=.011*Math.sin(f[127])+.003*Math.sin(t*2.2)
-    }else if(!this.frozen&&this.settings.sway&&!f[121]){
+    }else if(!this.frozen&&this.settings.sway&&!f[121]&&!f[133]){
       const pace=clamp(f[5]/4.7),stride=f[6]*pi,side=pace*Math.sin(stride)
       const steady=1/Math.sqrt(this.input.zoom)
       const breath=Math.sin(t*1.79+f[6]*.084)*(.0037+f[7]*.009)*steady
@@ -487,6 +504,7 @@ export class Journey {
     c.rotation.set(pitch,yaw,roll,'YXZ')
     if(!this.frozen&&!this.showTitle)atReceiver(this)
     view.render(f,t)
+    if(!this.frozen)this.listening.draw(f,c)
   }
   update(now){
     const dt=clamp((now-this.prev)/1000,0,.099)

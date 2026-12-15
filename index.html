@@ -11,6 +11,7 @@
     <link rel="preload" href="/type/type.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/app/style.css">
     <link rel="stylesheet" href="/app/camera.css">
+    <link rel="stylesheet" href="/app/listening.css">
     <title>Low Water — Morrow Quay</title>
   </head>
   <body>
@@ -105,6 +106,29 @@
           <button class="icon" data-action="use" aria-label="Interact"><svg><use href="#hand"/></svg></button>
         </div>
       </div>
+      <section id="tape" hidden aria-label="North Bank playback unit">
+        <div id="tape-log">
+          <header>
+            <div class="fine" id="tape-title">North Bank <i></i> Tape 08</div>
+            <h2 id="tape-status" aria-live="polite"></h2>
+          </header>
+          <div id="call-trace" aria-label="Pitch trace"></div>
+          <div id="tape-keys">
+            <button data-call="1"><kbd>A</kbd> Low</button>
+            <button data-call="2"><kbd>S</kbd> Mid</button>
+            <button data-call="3"><kbd>D</kbd> High</button>
+          </div>
+          <nav>
+            <button data-call="4"><kbd>R</kbd> Replay</button>
+            <button data-call="0"><kbd>E</kbd> Leave</button>
+          </nav>
+        </div>
+        <div id="tape-face" aria-hidden="true">
+          <button data-call="1" tabindex="-1"></button>
+          <button data-call="2" tabindex="-1"></button>
+          <button data-call="3" tabindex="-1"></button>
+        </div>
+      </section>
       <section id="radio" hidden aria-label="Radio tuner">
         <div class="radiohead"><span class="fine" id="station"></span><button id="leave-radio" aria-label="Leave receiver">×</button></div>
         <div class="display">

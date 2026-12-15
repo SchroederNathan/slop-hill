@@ -4,6 +4,8 @@ const motions=['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyC',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
 const actions={Space:'jump',KeyE:'use',KeyF:'torch',KeyG:'gi',KeyR:'compass',KeyV:'glasses',Equal:'closer',Minus:'wider',NumpadAdd:'closer',NumpadSubtract:'wider',
   KeyP:'camera',KeyO:'album',KeyQ:'aperture',KeyT:'stock',KeyM:'map',Tab:'map',Escape:'pause'}
+const pitches={KeyA:1,KeyS:2,KeyD:3,Digit1:1,Digit2:2,Digit3:3,
+  Numpad1:1,Numpad2:2,Numpad3:3,KeyR:4,KeyE:0,Escape:0}
 const bits={jump:2,use:4,torch:8,cancel:32}
 const $=s=>document.querySelector(s)
 
@@ -33,6 +35,13 @@ export class Controls {
         if(!e.repeat)dispatch(e.code)
         return
       }
+      if(this.atTape){
+        if(e.code in pitches){
+          e.preventDefault()
+          if(!e.repeat)this.strike(pitches[e.code])
+        }
+        return
+      }
       if(!(e.code in actions)&&!motions.includes(e.code))return
       e.preventDefault()
       if(e.repeat)return
@@ -52,7 +61,8 @@ export class Controls {
     document.addEventListener('pointerlockchange',()=>{
       if(document.pointerLockElement===this.view){
         this.locked=true
-        if(!playing())this.release()
+        if(this.atTape)this.locked=false
+        if(!playing()||this.atTape)this.release()
       }else if(this.locked){
         this.locked=false
         if(playing())action('pause')
@@ -124,6 +134,7 @@ export class Controls {
     addEventListener('wheel',e=>{
       if(!playing()||!e.deltaY||e.ctrlKey)return
       e.preventDefault()
+      if(this.atTape)return
       if(this.tuning)this.dial-=Math.sign(e.deltaY)
       else{
         // Accumulate a trackpad gesture, but take one step per wheel notch.
@@ -136,7 +147,22 @@ export class Controls {
         }
       }
     },{passive:false})
+    for(const key of document.querySelectorAll('[data-call]')){
+      const pitch=Number(key.dataset.call)
+      key.addEventListener('pointerdown',e=>{
+        if(!this.atTape||!playing()||e.button!==0||key.disabled)return
+        e.preventDefault()
+        this.strike(pitch)
+      })
+      key.addEventListener('click',e=>{
+        if(e.detail===0&&this.atTape&&playing())this.strike(pitch)
+      })
+    }
     this.mobile(mobile)
+  }
+  strike(key){
+    if(key===0)this.pulse('cancel')
+    else if(this.queue.length<5)this.queue.push(key)
   }
   nudge(dir){
     this.dial+=dir
@@ -144,6 +170,7 @@ export class Controls {
     this.repeat=1
   }
   drag(dx,dy,touch){
+    if(this.atTape)return
     if(this.tuning){this.dial+=dx/(touch?4.7:6.9);return}
     const rate=this.settings.sensitivity*.01/(this.zoom||1)*(touch?2.76/Math.min(innerWidth,innerHeight):.00226)
     this.turn-=dx*rate
@@ -172,7 +199,7 @@ export class Controls {
     $('#controls').hidden=!touch||this.tuning
   }
   capture(){
-    if(this.touch||!this.view.requestPointerLock||this.locked)return
+    if(this.atTape||this.touch||!this.view.requestPointerLock||this.locked)return
     // Some embeds and browsers disallow cursor capture. Drag and arrow look
     // remain available with no change to the in-game pause state.
     try{this.view.requestPointerLock()?.catch(()=>{})}catch{}
@@ -181,6 +208,7 @@ export class Controls {
     if(document.pointerLockElement===this.view)document.exitPointerLock()
   }
   clear(){
+    this.queue=[]
     this.follow=null
     this.releaseStick()
     this.keys.clear()
@@ -189,13 +217,26 @@ export class Controls {
     this.repeat=0
     this.lastDir=0
   }
-  tune(active){
-    if(this.tuning===active)return
+  tune(active,tape=false){
+    if(this.tuning===active&&this.atTape===tape)return
+    const wasTape=this.atTape
     this.tuning=active
+    this.atTape=tape
     this.clear()
     this.mobile(this.touch)
+    if(tape){
+      this.relock=this.locked
+      this.locked=false
+      this.release()
+    }else if(wasTape&&this.relock&&this.playing())this.capture()
   }
   drive(sim){
+    if(this.atTape){
+      const key=this.queue.shift()||0
+      sim.drive(0,0,0,0,this.buttons|(key?128:0),key)
+      this.buttons=0
+      return
+    }
     if(this.follow){
       if(this.turn||this.tilt||this.buttons||this.forward||this.right||this.keys.size)this.follow=null
       const delta=this.follow?.()

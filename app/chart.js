@@ -49,6 +49,7 @@ function markup(world,frame,focus){
     if(id===30||id===31)return bag?id===31:id===30
     if(id>=32&&id<=34)return has(bits,31)
     if(id===35)return postCount(bits)===3
+    if(id===44)return focus===44||has(bits,45)||has(bits,44)
     if(id===45)return focus===45||has(bits,43)&&!has(bits,45)
     return stops.includes(id)
   }
@@ -237,7 +238,13 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
     row(targets,18,'Landing 3',has(bits,18)?'Returned':focus===18?'Tracking':'Track')
   }
   places.replaceChildren()
-  for(const id of stops)row(places,id,landmark[id]||nameOf(id),focus===id?'Tracking':has(bits,id)?'Return':'Track')
+  for(const id of stops){
+    row(places,id,landmark[id]||nameOf(id),focus===id?'Tracking':has(bits,id)?'Return':'Track')
+    if(id===43&&(has(bits,id)||has(bits,44)||has(bits,45))){
+      const next=has(bits,45)||has(bits,44)?44:45
+      row(places,next,nameOf(next),focus===next?'Tracking':has(bits,next)?'Replay':'Track')
+    }
+  }
   const post=$('#post')
   $('#post-tab').hidden=!(has(bits,30)||has(bits,31)||focus===31)
   post.replaceChildren()
@@ -279,7 +286,7 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
     }
   }
   for(const b of tabs)b.onclick=()=>index(b.dataset.tab)
-  index(tab??(filmed&&(picture(focus)||focus===tray)?'negatives':focus>=31&&focus<=35?'post':focus<0||stops.includes(focus)?'places':focus<5||focus===17||focus===18?'targets':'papers'))
+  index(tab??(filmed&&(picture(focus)||focus===tray)?'negatives':focus>=31&&focus<=35?'post':focus<0||stops.includes(focus)||focus===44||focus===45?'places':focus<5||focus===17||focus===18?'targets':'papers'))
   plot(focus)
   $('#bindings').textContent=touch?'Drag to pan. Pinch to zoom. Tap a point to plot a route. Use the antenna while walking to check your bearing.':
     'Drag or use arrows to pan  ·  Scroll or +/− to zoom  ·  Home to find yourself  ·  R for a bearing  ·  M to close'
