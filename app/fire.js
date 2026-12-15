@@ -83,6 +83,7 @@ export function firelight(view){
         uniforms,defines:{...flow?.dims||{CELLS:30,LEVELS:50,COLS:10},...(dynamic?{FLOW:1}:{}),...(view.mobile?{LIGHT:1}:{})},
         side:T.BackSide,depthWrite:false,transparent:true,premultipliedAlpha:true})
     const far=material(false),near=flow?material(true):far
+    if(!stoves.length&&flow)view.pendingPrograms?.push(near)
     const fire=new T.Mesh(box,far)
     fire.name='Flame'
     fire.userData.hearth=true

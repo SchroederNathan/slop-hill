@@ -46,6 +46,7 @@ export class Spray {
       uniforms:view.u,vertexShader:common+vertex,fragmentShader,
       transparent:true,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
     })
+    view.pendingPrograms?.push(material)
     const mesh=this.mesh=new T.Mesh(stream.geo,material)
     mesh.name='Dislodged brine and grit'
     mesh.frustumCulled=mesh.visible=false

@@ -112,6 +112,7 @@ export class View {
   constructor(renderer,world,assets,initial,mobile){
     const r=this.r=renderer
     this.mobile=mobile
+    this.pendingPrograms=[]
     r.info.autoReset=false
     const fp=r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
     this.fp=fp===T.HalfFloatType

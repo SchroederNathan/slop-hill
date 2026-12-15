@@ -1,4 +1,5 @@
 import {WebGLRenderer} from 'three'
+import {warmStreet} from './warm-street.js'
 import {wardrobe} from './cast/wardrobe.js'
 import {Company} from './cast/company.js'
 import {loadProps,populate} from './salvage.js'
@@ -103,11 +104,13 @@ async function main(){
     wardrobe(reduced,n=>{skins=n;update()})])
   const frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile)
-  populate(view,world,pack)
+  const finishPrograms=warmStreet(view,dress,settings.fireShadows)
+  const propMaterials=populate(view,world,pack)
   view.cast=new Company(view,dress)
   progress(.93)
   await next()
   journey=new Journey(sim,world,view,settings,frame)
+  finishPrograms(propMaterials)
   journey.draw()
   progress(1)
   await next()

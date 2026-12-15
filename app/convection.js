@@ -30,6 +30,7 @@ export function burner(view,eddies){
   const bounds=(x,y)=>new T.WebGLRenderTarget(x,y,{type:T.HalfFloatType,depthBuffer:false,count:2})
   const rows=bounds(dims.CELLS,dims.LEVELS),planes=bounds(1,dims.LEVELS),box=bounds(2,1)
   const alongZ=pass(envelope,{ROWS:1}),alongX=pass(envelope,{PLANES:1}),alongY=pass(envelope)
+  view.pendingPrograms?.push(transport,divergence,solve,project,alongZ,alongX,alongY)
   const medium={value:null}
   const interval=small?1/30:1/60
   let stamp=-Infinity

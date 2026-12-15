@@ -28,6 +28,12 @@ try{
   }))
   await page.goto((process.env.BASE||'http://127.0.0.1:5174/')+(preset==='eco'?'?quality=performance':''))
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:60000})
+  // Optional guard against first-use shader compilation during play.
+  if(process.env.CHECK_WARMUP)await page.evaluate(()=>{
+    const gl=lab.view.r.getContext(),link=gl.linkProgram.bind(gl)
+    window.newLinks=0
+    gl.linkProgram=program=>{window.newLinks++;link(program)}
+  })
   await page.click('#enter')
   const setup=await page.evaluate(async preset=>{
     const {journey:j,view:v}=lab
@@ -141,6 +147,11 @@ try{
     assert(stats.fps>0&&stats.calls>5&&stats.triangles>1000)
     if(scene[0])assert(stats.levels.every(k=>k>=0&&k<4))
     if(shots)await page.screenshot({path:'.work/shots/'+shots+name+'.png'})
+  }
+  if(process.env.CHECK_WARMUP){
+    const count=await page.evaluate(()=>window.newLinks)
+    console.log('Shader links after title',count)
+    assert.equal(count,0)
   }
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

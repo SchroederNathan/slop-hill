@@ -43,6 +43,7 @@ export function downpour(view){
   ring.add(waves)
   const n=mobile?512:1280,span=mobile?12:22
   const tracks=view.tracks=wetTracks(view,n)
+  view.pendingPrograms?.push(ring.material,waves.material,tracks.mesh.material)
   // Two independent scissored viewports share a sampler on 16-unit devices.
   const field=new T.WebGLRenderTarget(n,2*n,{depthBuffer:false})
   field.scissorTest=true

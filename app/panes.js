@@ -24,7 +24,7 @@ void main(){
   float height=radius>0.?radius*cap:-.331*radius*cap;
   gl_FragColor=vec4(.2*height,0.,0.,1.);
 }`
-function makeField(view){
+function makeField(view,material){
   const water=new Runoff()
   water.populate()
   const n=view.mobile?paneWidth:2*paneWidth
@@ -35,10 +35,7 @@ function makeField(view){
   const beads=new T.InstancedBufferAttribute(new Float32Array(maxBeads*4),4)
   beads.setUsage(T.DynamicDrawUsage)
   g.setAttribute('bead',beads)
-  const caps=new T.Mesh(g,new T.ShaderMaterial({
-    vertexShader,fragmentShader,depthWrite:false,depthTest:false,transparent:true,
-    blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
-  }))
+  const caps=new T.Mesh(g,material)
   caps.frustumCulled=false
   let previous=-1
   return time=>{
@@ -79,6 +76,11 @@ function nearGlass(view,material,vehicles){
 export function glazing(view,material,vehicles){
   const visible=nearGlass(view,material,vehicles)
   const {u,dummy}=view
+  const bead=new T.ShaderMaterial({
+    vertexShader,fragmentShader,depthWrite:false,depthTest:false,transparent:true,
+    blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
+  })
+  view.pendingPrograms?.push(bead)
   let step,background
   u.beadField={value:dummy}
   u.transmission={value:dummy}
@@ -108,7 +110,7 @@ export function glazing(view,material,vehicles){
       background.type=view.image.texture.type
       u.transmission.value=background
     }
-    step??=makeField(view)
+    step??=makeField(view,bead)
     step(time)
   }
 }

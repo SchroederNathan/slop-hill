@@ -17,14 +17,14 @@ export function flamePlanes(view,source){
     origin:{value:new T.Vector4()},turn:{value:new T.Vector2()},weight:{value:0},
     thermal:{value:view.burner?.box.textures[1]},root:{value:0},emitter:{value:u.firePos.value[0]}}
   const draw=fragmentShader=>new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false})
-  const field=draw(incidence)
+  const field=draw(incidence),init=draw(copy)
+  if(view.fp)view.pendingPrograms?.push(field,init)
   const box=new T.Sphere(new T.Vector3(),6.49)
   const frustum=new T.Frustum(),matrix=new T.Matrix4()
   let sheet
   function setup(){
     sheet=view.incident=new T.WebGLRenderTarget(width,height+tile+1,{
       type:T.FloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
-    const init=draw(copy)
     sheet.viewport.set(0,0,width,height)
     view.screen(init,sheet)
     init.dispose()
