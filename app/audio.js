@@ -58,7 +58,7 @@ export class QuayAudio {
     this.eventAt=6.96
     this.thunderAt=Infinity
     this.radioId=-1
-    this.token=0
+    this.loading=new Map()
     this.available=true
   }
   start(value){
@@ -83,29 +83,52 @@ export class QuayAudio {
         this.tone=this.oscillator(178,this.master)
         this.carrier=this.oscillator(620,this.master)
         this.score=[40.887,41.398,61.327,81.97,122.82,205.74].map(x=>this.oscillator(x,this.bus))
-        const assets=['foley','wind','fire','rain','static','sounds','reel','matinee',...voices.map((_,i)=>'call'+i)]
-        this.ready=Promise.all(assets.map(async name=>{
-          try{
-            const response=await fetch('/audio/'+name+'.mp3')
-            if(!response.ok)throw Error('asset '+name)
-            const buf=await ctx.decodeAudioData(await response.arrayBuffer())
-            this.buffers[name]=buf
-            if(['wind','fire','static','rain','reel'].includes(name)){
-              const curve=pan(ctx,name==='static'?this.master:this.air)
-              const level=gain(ctx,curve)
-              const source=ctx.createBufferSource()
-              source.buffer=buf
-              source.loop=true
-              source.connect(level)
-              source.start()
-              this.loops[name]={source,volume:level.gain,pan:curve.pan}
-            }
-          }catch{this.available=false}
-        }))
       }
-      this.ctx.resume().catch(()=>{this.available=false})
+      // Request the opening call first. Its playback never waits on the
+      // larger foley bank or on dialogue from the other end of town.
+      const assets=['call9','sounds','foley','wind','rain','fire','static','reel','matinee',
+        ...voices.map((_,i)=>'call'+i).filter(name=>name!=='call9')]
+      this.ready=Promise.all(assets.map(name=>this.request(name)))
+      this.ctx.resume().catch(()=>{})
       this.set(value)
     }catch{this.available=false}
+  }
+  request(name){
+    if(!this.ctx||!this.bus||this.buffers[name])return
+    if(this.loading.has(name))return this.loading.get(name)
+    const load=this.decode(name).finally(()=>this.loading.delete(name))
+    this.loading.set(name,load)
+    return load
+  }
+  async decode(name){
+    const ctx=this.ctx
+    for(let i=0;i<3;i++){
+      const controller=new AbortController()
+      const timer=setTimeout(()=>controller.abort(),12000)
+      try{
+        const response=await fetch('/audio/'+name+'.mp3',{
+          signal:controller.signal,cache:i?'reload':'default'
+        })
+        if(!response.ok)throw Error('asset '+name)
+        const buf=await ctx.decodeAudioData(await response.arrayBuffer())
+        const call=name.startsWith('call')&&voices[+name.slice(4)]
+        if(call&&Math.abs(call.duration-buf.duration)>.121)throw Error('Short call')
+        this.buffers[name]=buf
+        if(['wind','fire','static','rain','reel'].includes(name)){
+          const curve=pan(ctx,name==='static'?this.master:this.air)
+          const level=gain(ctx,curve)
+          const source=ctx.createBufferSource()
+          source.buffer=buf
+          source.loop=true
+          source.connect(level)
+          source.start()
+          this.loops[name]={source,volume:level.gain,pan:curve.pan}
+        }
+        return
+      }catch{
+        if(i<2)await new Promise(done=>setTimeout(done,192*(i+1)))
+      }finally{clearTimeout(timer)}
+    }
   }
   set(v){
     if(this.master)volume(this.master.gain,clamp(v)*.89,this.ctx.currentTime,.064)
@@ -183,26 +206,38 @@ export class QuayAudio {
     this.fx('clang0',.137,1.443,-.107,4.56)
   }
   stopVoice(){
-    this.token++
     this.voice?.stop()
     this.voice=null
   }
-  speak(n){
+  speak(n,offset=0){
     this.stopVoice()
-    if(!this.ctx)return
-    const k=this.token,start=this.ctx.currentTime
-    const go=()=>{
-      const buf=this.buffers['call'+n]
-      if(!buf||this.token!==k)return
-      const a=this.ctx.createBufferSource()
-      a.buffer=buf
-      a.connect(gain(this.ctx,this.master,1.14))
-      this.voice=a
-      const late=this.ctx.currentTime-start
-      if(late<buf.duration)a.start(0,late)
+    const buf=this.buffers['call'+n]
+    if(!buf||offset>=buf.duration)return
+    const a=this.ctx.createBufferSource()
+    a.buffer=buf
+    a.connect(gain(this.ctx,this.master,1.14))
+    this.voice=a
+    this.voiceAt=this.ctx.currentTime-offset
+    a.start(0,offset)
+  }
+  follow(call,age){
+    const ctx=this.ctx
+    if(!ctx||ctx.state!=='running'){
+      if(this.voice)this.stopVoice()
+      if(age>=.3)call.fallback=true
+      return age
     }
-    if(this.buffers['call'+n])go()
-    else this.ready?.then(go)
+    if(!this.voice){
+      this.speak(call.id,age)
+      if(!this.voice&&age>=.3)call.fallback=true
+    }
+    // Web Audio keeps playing if a long frame stalls the renderer. Keep
+    // the captions and the dial with it. If the device clock froze instead,
+    // rejoin at the right syllable after it comes back.
+    if(!this.voice)return age
+    const transport=ctx.currentTime-this.voiceAt
+    if(age>transport+.216)this.speak(call.id,age)
+    return Math.max(age,transport)
   }
   locate(p,f){
     const dx=p[0]-f[0],dy=p[1]-f[1],dz=p[2]-f[2]

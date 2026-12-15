@@ -334,7 +334,8 @@ export class Journey {
   }
   transmission(id,delay=0,onSite=true){
     this.audio.stopVoice()
-    this.call={id,at:this.t+delay,started:false,point:onSite?this.frame.slice(0,3):null}
+    this.audio.request('call'+id)
+    this.call={id,at:this.t+delay,point:onSite?this.frame.slice(0,3):null}
     this.hud.helpTime=this.hud.guideTime=0
     this.hud.taskTime=this.t+5.2
   }
@@ -450,14 +451,16 @@ export class Journey {
     const phone=call?.point&&(call.id===9||call.id===15)
     this.view.kioskCall=phone?call:null
     if(!call){hud.speech(-1,0,false);return}
-    const {id,at}=call,s=t-at
+    const {id,at}=call
+    const elapsed=Math.max(call.previous??-Infinity,t-at)
+    const s=elapsed<0?elapsed:audio.follow(call,elapsed)
     if(phone&&Math.hypot(this.frame[0]-call.point[0],this.frame[2]-call.point[2])<8.3){
       dialSounds(audio,id,call.previous??-1,s)
     }
     call.previous=s
-    if(s>=0&&!call.started){call.started=true;audio.speak(id)}
-    hud.speech(id,s,this.settings.subtitles||!audio.available)
+    hud.speech(id,s,this.settings.subtitles||call.fallback||!audio.available)
     if(s>voices[id].duration){
+      audio.stopVoice()
       this.call=null
       const bits=this.frame[12]
       if(id===5)hud.say('The tin launch   /   Delivered',t,5.77)

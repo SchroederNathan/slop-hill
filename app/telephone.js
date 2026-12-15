@@ -65,6 +65,6 @@ export function dial(view,geometry){
     const phase=time%4.12,start=phase>.634?.634:0
     bell.rotation.z=ringing(progress,time)?.215*Math.sin((phase-start)*Math.PI/.0272):0
     const call=view.kioskCall
-    disk.rotation.z=call?turn(call.id,time-call.at):0
+    disk.rotation.z=call?turn(call.id,call.previous??time-call.at):0
   }
 }
