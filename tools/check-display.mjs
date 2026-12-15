@@ -45,6 +45,7 @@ try{
         const canvas=document.querySelector('#view'),gl=canvas.getContext('webgl2')
         const current=document.getElementById(document.documentElement.dataset.mode)
         const bad=[...current.querySelectorAll('label,input,button,select')].filter(el=>{
+          if(el.id==='reload-textures'&&el.hidden)return false
           const r=el.getBoundingClientRect()
           return r.width<12||r.left<-.1||r.right>innerWidth+.1||el.scrollWidth>el.clientWidth+2
         }).map(el=>el.id||el.innerText)
@@ -103,6 +104,8 @@ try{
         assert.equal(custom.reflection,1)
         assert(custom.mirror>1&&custom.ao===1&&custom.bloom===0&&!custom.aa&&!custom.gi&&custom.rays)
       }
+      assert.equal(await page.inputValue('#textures'),'reduced')
+      assert.equal(await page.isVisible('#reload-textures'),!touch)
       await shot('advanced')
       const preferences=await stored()
       await page.reload({timeout:90000})
@@ -111,6 +114,10 @@ try{
       assert.deepEqual(await stored(),preferences)
       await adv()
       assert.deepEqual(await check('reload'),custom)
+      assert(await page.isHidden('#reload-textures'))
+      await select('textures','full')
+      assert(await page.isVisible('#reload-textures'))
+      await check('pending textures')
       await click('#restore-graphics')
       assert(await page.isDisabled('#restore-graphics'))
       assert.equal(await page.inputValue('#reflection'),'off')
