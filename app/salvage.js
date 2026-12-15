@@ -9,6 +9,7 @@ import worldF,{worldV} from './surface.js'
 import common from './shaders/common.glsl?raw'
 
 import {anchorBlades,footTrail} from './trample.js'
+import {shedding} from './shedding.js'
 import {branchShadows} from './branch-shadow.js'
 import {culler} from './visibility.js'
 import {decode,placement} from './scans.js'
@@ -94,8 +95,9 @@ export function populate(view,world,pack){
     if(!plant){
       for(const item of items)view.rays.add(meshes[2].geometry,item.matrix)
     }
-    groups.push({items,meshes,span:Math.max(...model.size),plant})
+    groups.push({id,items,meshes,span:Math.max(...model.size),plant})
   }
+  shedding(view,groups,world.blocks,makeGeometry)
   branchShadows(view,groups.filter(g=>g.plant),depth)
   view.u.fireTree.value=view.rays.finish()
   view.arrange=culler(groups,view.occlusion,view.mobile)

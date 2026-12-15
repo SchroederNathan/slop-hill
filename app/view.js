@@ -337,6 +337,7 @@ export class View {
     u.time.value=time
     const rain=this.lightWeather(time)
     this.pressGrass?.(frame,time)
+    this.scatter?.(time,p)
     // One pair of rotating Fresnel lenses. A flash passes every four seconds.
     const phase=time*Math.PI/4
     u.beaconOn.value=frame[12]&32768?1:0

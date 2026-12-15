@@ -19,6 +19,13 @@ export function branchShadows(view,groups,depth){
     wind(mesh)
     cast(new T.Mesh(mesh.geometry,depth))
   }
+  view.torchCamera.layers.enable(7)
+  const airborne=view.shedding.map(mesh=>{
+    const twin=cast(new T.InstancedMesh(mesh.geometry,view.depthMaterial,0))
+    twin.instanceMatrix=mesh.instanceMatrix
+    twin.frustumCulled=false
+    return {mesh,twin}
+  })
   const plants=groups.map(({items,meshes,span})=>{
     const castings=meshes.map(mesh=>{
       wind(mesh)
@@ -71,6 +78,10 @@ export function branchShadows(view,groups,depth){
     stamp=time
     wet=u.rain.value
     side=requested
+    for(const {mesh,twin} of airborne){
+      twin.count=mesh.count
+      twin.visible=mesh.visible
+    }
     atlas.viewport.set(width,0,side,side)
     atlas.scissor.copy(atlas.viewport)
     r.setRenderTarget(atlas)
