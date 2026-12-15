@@ -383,6 +383,19 @@ void main(){
     }
     float dark=1.;
     vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
+    if(finish==F_NICKEL){
+        float corrosion=smoothstep(.56,.74,wear.g*.39+dry*.37+maps.b*.35);
+        base=mix(pow(tint,vec3(2.2))*(.768+.35*d.r),vec3(.098,.053,.025),corrosion);
+        rough=.155+.113*wear.b+.592*corrosion;
+        metallic=.881-.44*corrosion;
+        slopes*=.118+.4*corrosion;
+    }
+    if(finish==F_SAFETY){
+        slopes*=.016;
+        base=vec3(.031,.043,.037);
+        metallic=.111;
+        rough=.172;
+    }
     float porous=0.;
     #ifdef SALVAGE
     if(layer==62.||layer==63.||(layer>=83.&&layer<=85.)){
@@ -609,9 +622,9 @@ void main(){
           c+=glow;
       }
     #endif
-    if(finish==47.||finish==48.||finish==49.){
+    if(finish==47.||finish==48.||finish==49.||finish==F_NICKEL){
         vec3 ray=reflect(-v,normalize(mix(ng,n,finish==47.?.289:.071)));
-        float glass=finish==48.?1.:.326;
+        float glass=finish==48.?1.:finish==F_NICKEL?1.7:.326;
         float visibility=.24+.761*smoothstep(.12,.65,ray.y);
         float fresnel=.074+pow5(1.-saturate(dot(ng,v)))*.67;
         vec3 env=skyLight(ray)*visibility;
