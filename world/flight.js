@@ -258,6 +258,137 @@ export function airframe(w){
   for(const s of sides)float(f,s)
   tail(f)
   cabin(f)
+  cowling(f)
   w.rooms.push({name:'airmail',p:f.at([0,2.712,.328]),half:[1.132,1.349,2.638],yaw:course,shelter:1.161})
   return f
 }
+
+// The nose section fairing changes from the flat-sided cabin to a round
+// engine mount. Join the windshields to the swept edges of the actual roof.
+export function cowling(f){
+  const aft=section(1.919)
+  const a=2.236,b=3.352
+  const center=2.349
+  const forward=shape.map(([x,y],i)=>{
+    const z=i>=14&&i<=24?a:b
+    const scale=i>=14&&i<=24?.911:.788
+    let h=i>=14&&i<=24?3.504+(y-3.362)*.552:1.488+(y-1.181)*.874
+    if(i===13||i===25)h=2.613
+    return [x*scale,h,z]
+  })
+  const nose=shape.map(([x,y])=>{
+    const t=Math.atan2(y-2.586,x)
+    return [.844*Math.cos(t),center+.844*Math.sin(t),b+.512]
+  })
+  const start=section(2.021)
+  loft(f,[aft,start],i=>band(i),{closed:true})
+  loft(f,[start,forward],i=>i===13||i===24?tint:band(i),{closed:true})
+  // Fair in the forward cockpit. Keep the top of the dashboard unskinned.
+  loft(f,[forward,nose],i=>i>=13&&i<=24?null:band(i),{closed:true})
+  const bands=[]
+  for(let j=0;j<=8;j++){
+    const t=j/8
+    const k=1.-(t*2.-1.)**2
+    const p=add(mix(forward[25],forward[13],t),[0,.077,.276],k)
+    const q=add(mix(forward[24],forward[14],t),[0,.114,.17],k)
+    bands.push([p,mix(p,q,.549),q])
+  }
+  loft(f,bands,tint)
+  for(const j of [0,4,8]){
+    trim(f,bands[j],j===4?.04:.059,ochre,8)
+    trim(f,bands[j].map(p=>add(p,Y,-.031)),.032,seam,7)
+  }
+  for(const j of [0,2]){
+    const edges=bands.map(row=>row[j])
+    trim(f,edges,.031,rubber,8)
+    const outer=edges.map(p=>add(p,Y,j===0?-.034:.035))
+    trim(f,outer,.03,ochre,8)
+    const to=j===0?nose:forward
+    // Match both profiles across different point counts with a continuous
+    // strip. The bonnet is black to keep glare off the pilot's screen.
+    const row=to.slice(14,25).reverse()
+    const sample=sections(10,t=>{
+      const k=t*8,i=Math.min(7,Math.floor(k))
+      return mix(edges[i],edges[i+1],k-i)
+    })
+    loft(f,[sample,row],j===0?blue:ochre)
+    if(j===0){
+      for(const [k,last] of [[0,25],[10,13]]){
+        f.face(sample[k],row[k],nose[last],null,ochre)
+      }
+    }
+  }
+  for(let i of [13,24]){
+    trim(f,[start[i],start[i+1],forward[i+1],forward[i]],.038,seam,6,true)
+    const a=i===13?1:-1
+    f.obstacle([a*.985,2.715,2.669],[.157,2.103,1.546],ochre,-.136*a)
+    f.box([a*.978,2.122,2.416],[.121,.756,.907],inner,false,-a*.146)
+  }
+  f.obstacle([0,3.773,2.242],[1.778,.173,.703],ochre)
+  f.obstacle([0,2.211,3.927],[1.529,1.752,1.776],ochre)
+  f.box([0,floor-.063,2.497],[1.92,.126,1.183],Mfloor,true)
+  turn(f,[0,center,0],Z,[[.846,3.841],[.881,3.926],[.899,4.12],[.896,4.45],[.883,4.566]],ochre,56)
+  turn(f,[0,center,0],Z,[[.886,4.565],[.861,4.721],[.844,4.772],[.803,4.831],[.747,4.867]],oxide,56)
+  turn(f,[0,center,0],Z,[[.779,4.851],[.741,4.873],[.712,4.866],[.681,4.821],[.693,4.637]],alu,56)
+  turn(f,[0,center,0],Z,[[.873,3.922],[.887,3.969]],seam,56)
+  turn(f,[0,center,0],Z,[[.883,4.467],[.89,4.506],[.891,4.569]],cream,56)
+  f.tube([0,center,4.102],[0,center,4.158],.751,rubber,36,.733,true)
+  for(let i=0;i<36;i++){
+    const a=i*TAU/36
+    for(let d of [4.029,4.433]){
+      const p=[.895*Math.cos(a),center+.895*Math.sin(a),d]
+      f.box(p,[.025,.025,.026],seam)
+    }
+    if(i%4===0){
+      const p=[.894*Math.cos(a),center+.894*Math.sin(a),3.992]
+      f.tube(p,add(p,Z,.534),.008,seam,5)
+    }
+  }
+  for(let i=0;i<9;i++){
+    const a=TAU*i/9
+    const axis=[Math.sin(a),Math.cos(a),0]
+    const side=[-axis[1],axis[0],0]
+    const p=[0,center,4.52]
+    const at=(h,w=0)=>add(add(p,axis,h),side,w)
+    f.tube(at(.216),at(.657),.127,frame,11,.131,true)
+    f.tube(at(.584),at(.72),.171,seam,10,.151,true)
+    f.detail(34,()=>{
+      for(let k=0;k<10;k++){
+        const d=.312+k*.028
+        f.tube(at(d),at(d+.009),.143,alu,11,.146)
+      }
+      for(let s of sides){
+        f.tube(add(at(.611,s*.091),Z,.132),add(at(.27,s*.031),Z,.193),.014,alu,6)
+        const q=add(at(.64,s*.078),Z,.119)
+        f.tube(q,add(q,Z,.054),.047,rubber,6,.043,true)
+      }
+      f.cable(add(at(.618),Z,.148),add(at(.227),Z,.192),.054,.012,rubber,8)
+    })
+  }
+  turn(f,[0,center,0],Z,[[.329,4.416],[.297,4.586],[.262,4.747],[.182,4.841],[.142,4.963]],frame,30)
+  turn(f,[0,center,0],Z,[[.214,4.93],[.274,5.016],[.25,5.156],[.228,5.219],[.163,5.302],
+    [.09,5.351],[.035,5.377],[.003,5.381]],alu,32)
+  for(let i=0;i<3;i++){
+    const angle=i*TAU/3-.223
+    const axis=[Math.sin(angle),Math.cos(angle),0]
+    const side=[-axis[1],axis[0],0]
+    const profile=[[.146,.078,.071],[.268,.102,.069],[.399,.116,.053],[.631,.155,.049],
+      [1.168,.161,.041],[1.386,.141,.031],[1.496,.127,.027],[1.583,.116,.023],
+      [1.667,.067,.021],[1.69,.025,.016]]
+    const rows=profile.map(([r,w,h])=>{
+      const t=(r-.15)/1.54,a=.769-.63*t
+      const bend=i===1?.361*Math.max(0,t-.553)**1.6*3.4:0
+      const p=add([0,center,5.027-bend],axis,r)
+      return sections(13,s=>{
+        const theta=TAU*s*13/14,u=w*Math.cos(theta),v=h*Math.sin(theta)
+        return add(add(p,Z,u*Math.sin(a)+v*Math.cos(a)),side,u*Math.cos(a)-v*Math.sin(a)+.086*t*t)
+      })
+    })
+    loft(f,rows,(_,k)=>k<2?alu:k===6?ochre:k>=7?oxide:rubber,{closed:true})
+    for(let j of [0,6])trim(f,rows.map(row=>row[j]),.006,alu,5)
+  }
+  // Allow room to look into the cylinders, with a thin stop on the blades.
+  f.obstacle([0,2.554,5.012],[2.839,2.604,.158],alu)
+  f.tube([-.44,1.732,3.883],[-.584,1.228,3.96],.128,seam,13,.104,true)
+}
+
