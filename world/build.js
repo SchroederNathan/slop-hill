@@ -122,6 +122,7 @@ export class District {
     this.fires=[]
     this.props=[]
     this.vehicles=[]
+    this.lookouts=[]
     this.pieces=[]
     this.words=[]
     this.plants=[]
@@ -182,6 +183,9 @@ export class District {
         g.ink[k*4+axis]=(tints?tints[j]:m.t)[axis]
       }
       g.ink[k*4+3]=m.layer
+      // A chart at x=0 normally means free-space lighting. Its spare Y
+      // coordinate can address a local reflection without another stream.
+      if(!density&&m.lookout)g.lm[k*2+1]=m.lookout
       g.uv[k*2]=uv?uv[j][0]:dot(p,s)*scaleUV
       g.uv[k*2+1]=uv?uv[j][1]:dot(p,t)*scaleUV
     }
@@ -192,6 +196,11 @@ export class District {
     if(d){
       g.idx[g.elements++]=i;g.idx[g.elements++]=i+2;g.idx[g.elements++]=i+3
     }
+  }
+
+  lookout(p){
+    if(this.lookouts.length>=48)throw Error('Too many window reflection centres')
+    return this.lookouts.push({p})
   }
 
   rect(o,u,v,m,density=0,uv){

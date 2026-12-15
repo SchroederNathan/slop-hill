@@ -66,10 +66,11 @@ export function setup(lab,resolution){
     fragmentShader,depthTest:false,depthWrite:false})
   const pass=screen(collect,v.u),pack=screen(panorama,{faces:{value:faces.texture}})
   return id=>{
-    const {p}=lab.world.vehicles[id]
+    const car=lab.world.vehicles[id]
+    const {p}=car||lab.world.lookouts[id-lab.world.vehicles.length]
     v.skipVehicle=id
     c.position.fromArray(p)
-    c.position.y+=1.158
+    if(car)c.position.y+=1.158
     for(let i=0;i<6;i++){
       const d=new T.Vector3().setComponent(i>>1,i%2?-1:1)
       c.up.set(0,d.y?0:1,d.y?1:0)

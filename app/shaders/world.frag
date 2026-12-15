@@ -782,17 +782,20 @@ void main(){
         // Glass inside a building sees only the portion of sky that can
         // reach it through the shop windows.
         float openness=irradiance(p,ng).a;
-        vec3 refl=skyLight(reflect(-v,n))*(.025+.975*smoothstep(.047,.57,openness));
+        vec3 refl=skyLight(reflect(-v,n))*(.025+.41*smoothstep(.047,.57,openness));
         float grime=smoothstep(.35,.92,wear.g*.74+dry*.51);
         c=mix(c*.92+.006,refl,.054+.612*fres);
         gl_FragColor=vec4(c,.126+.40*grime+.39*fres);
-        if(finish==F_SAFETY){
+        if(finish==F_SAFETY||localProbe.w>-.5){
             float runs=texture(grainMap,st*vec2(6.43,.57)).r;
             float dirt=smoothstep(.361,.747,.33*wear.r+.36*dry+.286*runs);
-            float g=.47+.31*dirt+.22*fres;
+            bool cabin=finish==F_SAFETY;
+            bool inside=dot(localProbe.xyz,ng)>0.;
+            float g=(cabin?.47:inside?.109:.219)+.31*dirt+.22*fres;
             vec3 dirtColour=vec3(.016,.016,.012)*dirt;
-            vec3 street=streetLight(reflect(-v,n),.157+dirt*.216);
-            gl_FragColor=vec4(dirtColour+c*.228+street*(.124+.59*fres)*(1.-.515*dirt),g);
+            vec3 street=streetLight(reflect(-v,normalize(mix(ng,n,.073))),.157+dirt*.216);
+            float factor=inside&&!cabin?.026:.137+.59*fres;
+            gl_FragColor=vec4(dirtColour+c*.093+street*factor*(1.-.515*dirt),g);
         }
     #else
         gl_FragColor=vec4(c,1.);

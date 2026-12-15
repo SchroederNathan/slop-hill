@@ -1,5 +1,6 @@
 import {goodsLine} from './luggage.js'
 import {fleet} from './fleet.js'
+import {positions} from '../world/reflections.js'
 import {tally} from './tally.js'
 import {movingShadows} from './moving-shadows.js'
 import {observationWheel} from './wheel.js'
@@ -113,6 +114,10 @@ export class View {
     this.options={temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
+      lookouts:Array.from({length:48},(_,i)=>{
+        const p=world.lookouts[i]?.p
+        return p?new T.Vector4(...p,positions[p.join(',')]??-1):new T.Vector4(0,0,0,-1)
+      }),
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       rosePlane:new T.Vector4(...rose.p,.5/rose.radius),roseAxis:vec(...rose.n),roseIndex:layers.length,

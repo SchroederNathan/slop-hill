@@ -9,6 +9,7 @@ varying vec4 paint;
 attribute float cell;
 #endif
 varying vec4 localProbe;
+uniform vec4 lookouts[48];
 uniform float time;
 uniform float pull;
 uniform float drive;
@@ -26,6 +27,10 @@ void main(){
     lightUV=chart;
     paint=ink;
     localProbe=vec4(0.,0.,0.,-1.);
+    if(chart.x==0.&&chart.y>0.){
+      vec4 anchor=lookouts[clamp(int(65535.*chart.y+.5)-1,0,47)];
+      localProbe=vec4(worldPos-anchor.xyz,anchor.w);
+    }
     #ifdef USE_INSTANCING_COLOR
       if(ink.a==F_COAT)paint.rgb*=instanceColor;
       localProbe=vec4(pos-instanceMatrix[3].xyz-vec3(0.,1.158,0.),cell);

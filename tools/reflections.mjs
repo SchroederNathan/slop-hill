@@ -18,7 +18,7 @@ try{
   const vehicles=await page.evaluate(async resolution=>{
     const {setup}=await import('/tools/streetscape.js')
     window.capture=setup(window.lab,resolution)
-    return window.lab.world.vehicles
+    return [...window.lab.world.vehicles,...window.lab.world.lookouts]
   },resolution)
   for(const [i,{p}] of vehicles.entries()){
     const bytes=Buffer.from(await page.evaluate(i=>window.capture(i),i),'base64')

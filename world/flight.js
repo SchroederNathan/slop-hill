@@ -195,7 +195,7 @@ function panes(f,s,start,end){
     trim(f,hole,.032,rubber,7,true,X)
     trim(f,hole.map(p=>add(p,X,-s*.029)),.017,alu,6,true,X)
     const center=windowAt(c,.5)
-    cap(f,center,hole,tint,scale(X,s))
+    cap(f,center,hole,s>0?f.starboard:f.port,scale(X,s))
     f.box([s*1.082,2.932,a],[.106,.889,.053],inner)
     f.detail(24,()=>{
       for(let j=0;j<hole.length;j+=2){
@@ -255,6 +255,9 @@ function cabin(f){
 
 export function airframe(w){
   const f=new Frame(w,spot,course)
+  f.starboard={...tint,lookout:f.lookout([1.482,2.91,.837])}
+  f.port={...tint,lookout:f.lookout([-1.485,2.93,1.163])}
+  f.front={...tint,lookout:f.lookout([0,3.48,3.581])}
   for(const s of sides)float(f,s)
   tail(f)
   cabin(f)
@@ -282,7 +285,7 @@ export function cowling(f){
   })
   const start=section(2.021)
   loft(f,[aft,start],i=>band(i),{closed:true})
-  loft(f,[start,forward],i=>i===13||i===24?tint:band(i),{closed:true})
+  loft(f,[start,forward],i=>i===13?f.starboard:i===24?f.port:band(i),{closed:true})
   // Fair in the forward cockpit. Keep the top of the dashboard unskinned.
   loft(f,[forward,nose],i=>i>=13&&i<=24?null:band(i),{closed:true})
   const bands=[]
@@ -293,7 +296,7 @@ export function cowling(f){
     const q=add(mix(forward[24],forward[14],t),[0,.114,.17],k)
     bands.push([p,mix(p,q,.549),q])
   }
-  loft(f,bands,tint)
+  loft(f,bands,f.front)
   for(const j of [0,4,8]){
     trim(f,bands[j],j===4?.04:.059,ochre,8)
     trim(f,bands[j].map(p=>add(p,Y,-.031)),.032,seam,7)

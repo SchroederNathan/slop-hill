@@ -173,12 +173,13 @@ function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
     w.box([mid,.947,.096],[dim+.043,.146,.422],trim)
     w.box([mid,2.957,0],[dim,.072,.17],transom)
     const bays=Math.max(1,Math.round(dim/1.493))
+    const glass=mat('grime',0xbdd0d5,2.95,'glass')
+    if(accessible)glass.lookout=w.lookout([mid,2.074,.777])
     for(let j=0;j<=bays;j++){
       const u=a+j*dim/bays
       w.box([u,2.16,.015],[.084,2.341,.161],transom)
       if(j===bays)continue
       const r=u+dim/bays
-      const glass=mat('grime',0xbdd0d5,2.95,'glass')
       w.face([u,2.95,0],[r,2.95,0],[r,3.32,0],[u,3.32,0],glass)
       if(accessible){
         w.face([u,2.95,0],[u,rng(1.23,2.7),0],[rng(u,r),rng(2.42,2.9),0],[r,2.95,0],glass)
