@@ -1,4 +1,5 @@
 import {goodsLine} from './luggage.js'
+import {fleet} from './fleet.js'
 import {tally} from './tally.js'
 import {movingShadows} from './moving-shadows.js'
 import {observationWheel} from './wheel.js'
@@ -138,6 +139,7 @@ export class View {
     const solids=this.solids=material(u)
     const enamel=material(u,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
     const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
+    fleet(this,world.vehicles,window,makeGeometry)
     this.occlusion=new Occlusion(world.occluders)
     this.buildings=[]
     this.objects=[]
@@ -252,6 +254,7 @@ export class View {
       while(k>0&&limit>grades[k])k--
       mesh.geometry.setDrawRange(0,counts[k])
     }
+    this.arrangeCars(camera,pass)
     this.arrange?.(camera,pass)
   }
   reflection(dir){

@@ -120,6 +120,7 @@ export class District {
     this.lights=[]
     this.fires=[]
     this.props=[]
+    this.vehicles=[]
     this.pieces=[]
     this.words=[]
     this.plants=[]

@@ -21,6 +21,9 @@ void main(){
     st=uv;
     lightUV=chart;
     paint=ink;
+    #ifdef USE_INSTANCING_COLOR
+      if(ink.a==47.)paint.rgb*=instanceColor;
+    #endif
     #ifndef SALVAGE
       if(ink.a==F_DRIVE){
         worldPos.y-=drive*smoothstep(1.33,1.47,worldPos.y)*.344;

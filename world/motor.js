@@ -1,6 +1,6 @@
 // The port fleet predates the surge. Pressed steel body sections, tyres,
 // wheel wells and a separate passenger cell share a metric chassis.
-import {M,mat,PI,TAU,X,Y,Z,add,plus,sub,rot,scale,mix,random,clamp,steel,tar} from './build.js'
+import {M,mat,PI,TAU,X,Y,Z,add,plus,sub,rot,scale,mix,random,clamp,steel,tar,District} from './build.js'
 import {Frame} from './frame.js'
 
 const paint=hex=>({...mat('plate',hex,1.476),layer:47})
@@ -19,18 +19,15 @@ const well=mat('iron',0x221e1a,.83)
 const axles=[-1.446,1.41]
 const low=.206
 
-function wheel(f,side,z,r,front){
+function wheel(f,side,z,tier){
   const x=side*.787
-  const tyre=1.08
-  const a=PI*.5+(front?r(-.122,.012):0)
-  f.prop('old_tyre',[x,-.031,z],a,[tyre,tyre,tyre*1.18])
   const h=.292
   f.tube([x-side*.048,h,z],[x+side*.077,h,z],.215,well,16,.197,true)
-  f.detail(38,()=>{
+  if(tier<2){
     const x0=x+side*.092
     f.tube([x,h,z],[x0,h,z],.158,steel,18,.146,true)
     f.tube([x0,h,z],[x0+side*.02,h,z],.077,chrome,10,.066,true)
-    for(let j=0;j<13;j++){
+    if(tier===0)for(let j=0;j<13;j++){
       const t=j*TAU/13,c=Math.cos(t),s=Math.sin(t)
       const p=[x0,h+.121*c,z+.121*s]
       f.tube(p,add(p,X,side*.004),.019,well,7,.019,true)
@@ -41,10 +38,10 @@ function wheel(f,side,z,r,front){
       const e=[x0,h+.179*c,z+.179*s]
       f.tube(e,[x0,h+.179*Math.cos(t+TAU/13),z+.179*Math.sin(t+TAU/13)],.017,chrome,6)
     }
-  })
+  }
 }
 
-function flank(f,side,m,broken,r){
+function flank(f,side,m,broken,r,tier){
   const stations=[-2.282,-2.212,-2.118,-1.98,-.968,-.481,0,.534,.967,1.87,2.036,2.12,2.198,2.224]
   for(const z of axles)for(let i=0;i<=12;i++)stations.push(z-.369*Math.cos(i*PI/12))
   let prev
@@ -95,11 +92,10 @@ function flank(f,side,m,broken,r){
   f.box([side*.919,.92,.709],[.228,.055,.059],rubber)
   f.box([side*1.056,.97,.716],[.171,.113,.08],m,false,-side*.21)
   f.box([side*1.051,.975,.67],[.153,.091,.028],chrome,false,-side*.21)
-  for(const z of axles)wheel(f,side,z,r,z>0)
+  for(const z of axles)wheel(f,side,z,tier)
 }
 
-function lamps(f,m,broken,wagon,r){
-  const plate='plate'+Math.floor(r()*12)
+function lamps(f,m,broken){
   for(const side of [-1,1]){
     const front=side===1
     const z=front?2.182:-2.232
@@ -107,7 +103,6 @@ function lamps(f,m,broken,wagon,r){
     f.box([0,.343,z+side*.141],[1.82,.187,.153],dark)
     f.box([0,.396,z+side*.174],[1.883,.029,.137],chrome)
     f.box([0,.363,z+side*.234],[.446,.161,.022],mat('grime',0x96865b))
-    f.sign(plate,[0,.361,z+side*.248],.411,.163,front?0:PI)
     f.box([0,.59,z+side*.074],[1.658,.211,.062],rubber)
     for(const j of [-1,1]){
       f.box([j*.641,.578,z+side*.115],[.371,.181,.046],front&&broken&&j===1?well:front?head:tail)
@@ -179,16 +174,37 @@ function cabin(f,m,wagon,broken,r){
     f.tube(p(i),p(i+1),.018,rubberDark,5)
   }
 }
+function body(f,m,style,tier){
+  const wagon=style%2===1,broken=style>1
+  const r=random(815+126*style)
+  f.box([0,.444,0],[1.497,.364,4.457],dark)
+  for(const side of [-1,1])flank(f,side,m,broken,r,tier)
+  lamps(f,m,broken)
+  cabin(f,m,wagon,broken,r)
+}
+
+export function carModel(style,tier){
+  const w=new District()
+  body(w,paint(0xffffff),style,tier)
+  return w.finish().groups
+}
+
 export function car(w,p,yaw,k=0,style=0){
   const f=new Frame(w,p,yaw),m=paint(enamel[k%enamel.length])
-  const r=random(Math.floor(p[0]*21+p[2]*79+17))
-  const wagon=style%2===1,broken=style>1
+  const r=random(Math.floor(p[0]*21+p[2]*79+17)),wagon=style%2===1
+  w.vehicles.push({p,yaw,style,tint:m.t})
+  if(w.baking)body(f,m,style,1)
   f.obstacle([0,.425,0],[1.821,.895,4.596],m)
   f.obstacle([0,1.089,wagon?-.485:-.381],[1.553,.59,wagon?2.817:2.185],m)
-  f.box([0,.444,0],[1.497,.364,4.457],dark)
-  for(const side of [-1,1])flank(f,side,m,broken,r)
-  lamps(f,m,broken,wagon,r)
-  cabin(f,m,wagon,broken,r)
+  const plate='plate'+Math.floor(r()*12)
+  for(const side of [-1,1]){
+    const z=side===1?2.182:-2.232
+    f.sign(plate,[0,.361,z+side*.248],.411,.163,side===1?0:PI)
+    for(const q of axles){
+      const angle=PI*.5+(q>0?r(-.122,.012):0)
+      f.prop('old_tyre',[side*.787,-.031,q],angle,[1.08,1.08,1.2744])
+    }
+  }
 }
 export function wrecks(w){
   for(const a of [

@@ -1,0 +1,63 @@
+import * as T from 'three'
+import {carModel} from '../world/motor.js'
+import {placement} from './scans.js'
+
+// Share the body, glazing and interior across the town. Plates and tyres
+// are separate objects. A mirror and the eye can choose different LODs.
+// Use the opaque middle shell for the fire occluders and static bake.
+export function fleet(view,vehicles,glass,geometry){
+  const classes=new Map()
+  for(const {p,yaw,style,tint} of vehicles){
+    if(!classes.has(style))classes.set(style,[])
+    const matrix=placement({p,yaw,s:1})
+    const center=new T.Vector3(p[0],p[1]+.727,p[2])
+    const colour=new T.Color().fromArray(tint).multiplyScalar(1/255)
+    classes.get(style).push({matrix,colour,sphere:new T.Sphere(center,2.689)})
+  }
+  const groups=[]
+  for(const [style,items] of classes){
+    const tiers=[0,1,2].map(tier=>{
+      const layers=[]
+      for(const g of carModel(style,tier).values()){
+        const solid=g.pass==='solid'
+        const geom=geometry(g)
+        const mesh=new T.InstancedMesh(geom,solid?view.solids:glass,items.length)
+        mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        mesh.setColorAt(0,items[0].colour)
+        mesh.instanceColor.setUsage(T.DynamicDrawUsage)
+        mesh.frustumCulled=false
+        if(solid&&tier===1)for(const item of items)view.rays.add(geom,item.matrix)
+        view.add(mesh,0,solid)
+        layers.push(mesh)
+      }
+      return layers
+    })
+    groups.push({tiers,items})
+  }
+  const planes=new T.Frustum(),vp=new T.Matrix4()
+  view.arrangeCars=(camera,pass)=>{
+    const sun=pass==='sun',torch=pass==='torch',mirror=pass==='mirror'
+    const p=camera.position
+    const scale=(mirror?2.143:1.)*(view.mobile?1.31:1)*Math.tan(camera.fov*Math.PI/360)/.589
+    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    planes.setFromProjectionMatrix(vp)
+    for(const {tiers,items} of groups){
+      for(const layers of tiers)for(const m of layers)m.count=0
+      for(const {sphere,matrix,colour} of items){
+        if(!sun&&!planes.intersectsSphere(sphere))continue
+        const {x,y,z}=sphere.center
+        if(!sun&&!torch&&view.occlusion.hides(x,y,z,2.61,1.03,2.61))continue
+        const d=sun?19:sphere.center.distanceTo(p)*scale
+        const tier=d<15?0:d<43?1:2
+        for(const m of tiers[tier]){
+          m.setColorAt(m.count,colour)
+          m.setMatrixAt(m.count++,matrix)
+        }
+      }
+      for(const layers of tiers)for(const m of layers){
+        m.visible=m.count>0
+        if(m.visible)m.instanceMatrix.needsUpdate=m.instanceColor.needsUpdate=true
+      }
+    }
+  }
+}
