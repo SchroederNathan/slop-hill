@@ -52,14 +52,14 @@ async function skin(loader,name){
   return [name,{master:model.scene,levels:levels.map(m=>m.geometry)}]
 }
 
-export async function wardrobe(reduced,progress=()=>{},names=['Clerk','Creel','Toller','Kit']){
+export async function wardrobe(r,reduced,progress=()=>{},names=['Clerk','Creel','Toller','Kit']){
   const size=reduced?512:1024
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   const pigments=names.includes('Kit')?[...layers,'dial']:layers
   let n=0
   const tick=()=>progress(++n/(layers.length+pigments.length+names.length))
   const [swatches,nap,...packed]=await Promise.all([
-    stack(size,'',tick,pigments,'cast'),stack(size,'-n',tick,layers,'cast'),
+    stack(r,size,'',tick,pigments,'cast'),stack(r,size,'-n',tick,layers,'cast'),
     ...names.map(name=>skin(loader,name).then(asset=>{tick();return asset})),
   ])
   const models=new Map(packed)

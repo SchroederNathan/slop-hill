@@ -19,14 +19,33 @@ try{
   await page.addInitScript(()=>{
     window.arrays=[]
     const gl=WebGL2RenderingContext.prototype
-    const real=gl.texStorage3D
+    const tracked=new WeakMap()
+    const current=ctx=>ctx.getParameter(ctx.TEXTURE_BINDING_2D_ARRAY)
+    const real=gl.texStorage3D,upload=gl.texSubImage3D,generate=gl.generateMipmap
     gl.texStorage3D=function(target,levels,format,width,height,depth){
       if(target===this.TEXTURE_2D_ARRAY&&format===this.RGBA8&&width>=256&&width===height){
         let bytes=0
         for(let i=0;i<levels;i++)bytes+=4*depth*Math.max(1,width>>i)*Math.max(1,height>>i)
-        arrays.push({width,levels,depth,bytes})
+        const record={width,levels,depth,bytes,layers:[],mips:[]}
+        tracked.set(current(this),record)
+        arrays.push(record)
       }
       return real.apply(this,arguments)
+    }
+    gl.texSubImage3D=function(target,level,x,y,z,w,h,d,format,type,data){
+      const record=target===this.TEXTURE_2D_ARRAY&&tracked.get(current(this))
+      if(record){
+        if(level||x||y||w!==record.width||h!==w||d!==1||format!==this.RGBA||
+           type!==this.UNSIGNED_BYTE||data?.byteLength!==4*w*h)
+          throw Error('Expected a single uncompressed RGBA layer')
+        record.layers.push(z)
+      }
+      return upload.apply(this,arguments)
+    }
+    gl.generateMipmap=function(target){
+      const record=target===this.TEXTURE_2D_ARRAY&&tracked.get(current(this))
+      if(record)record.mips.push(record.layers.length)
+      return generate.apply(this,arguments)
     }
   })
   const click=id=>page.click(id)
@@ -44,10 +63,15 @@ try{
     expect.push([256,124])
     const records=await page.evaluate(()=>arrays)
     let bytes=0
+    assert.equal(records.length,expect.length)
     for(const [width,depth] of expect){
-      const a=records.find(x=>x.width===width&&x.depth===depth)
-      assert(a,JSON.stringify({width,depth,records}))
+      // The two reduced prop arrays have identical dimensions.
+      const index=records.findIndex(x=>x.width===width&&x.depth===depth)
+      assert(index>=0,JSON.stringify({width,depth,records}))
+      const [a]=records.splice(index,1)
       assert.equal(a.levels,1+Math.log2(width))
+      assert.deepEqual(a.layers.sort((a,b)=>a-b),Array.from({length:depth},(_,i)=>i))
+      assert.deepEqual(a.mips,[depth],'Build mips once after the final layer')
       bytes+=a.bytes
     }
     console.log(reduced?'Reduced':'Full',Math.round(bytes/1048576)+' MiB in six material arrays')

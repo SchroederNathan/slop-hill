@@ -39,12 +39,7 @@ export function warmStreet(view,dress,rays){
   for(const name of ['Clerk','Kit']){
     const {mesh,shell}=dress(view,name)
     const materials=[...variants(mesh.material),depthMaterial]
-    if(shell){
-      const {swatches,nap}=mesh.material.uniforms
-      r.initTexture(swatches.value)
-      r.initTexture(nap.value)
-      materials.push(shell.material)
-    }
+    if(shell)materials.push(shell.material)
     passes.add(new T.SkinnedMesh(mesh.geometry,materials))
   }
   compile(passes)

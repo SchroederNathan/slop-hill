@@ -99,9 +99,9 @@ async function main(){
     return loadGame(populateStreets(world))
   })
   const [sim,tex,pack,dress]=await Promise.all([residents,
-    materials(world,reduced,n=>{surfaces=n;update()}),
-    loadProps(reduced,()=>{props++;update()}),
-    wardrobe(reduced,n=>{skins=n;update()})])
+    materials(renderer,world,reduced,n=>{surfaces=n;update()}),
+    loadProps(renderer,reduced,()=>{props++;update()}),
+    wardrobe(renderer,reduced,n=>{skins=n;update()})])
   const frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile)
   const finishPrograms=warmStreet(view,dress,settings.fireShadows)
