@@ -53,8 +53,9 @@ void main(){
         if(kind>5.5){
             float tip=max(0.,model.y-.097);
             model.y+=tip*(flicker*.74-.591);
-            model.x+=tip*tip*(4.37+2.13*sin(23.*t));
-            model.z-=tip*tip*(1.71+1.604*sin(14.7*t));
+            float bend=smoothstep(.097,.173,model.y);
+            model.x+=tip*tip*(2.71+1.68*sin(11.*t+model.y*76.));
+            model.z-=tip*tip*1.947+.0037*bend*sin(12.7*t+model.y*105.);
         }
         pWorld=p+orient*model*size;
         nWorld=orient*normal;

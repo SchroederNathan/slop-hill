@@ -22,15 +22,23 @@ function quad(){
 }
 export function vigil(v){
   const {u}=v
-  const boats=fleet(),count=boats.length
+  // One spare imprint for the signed return at the end of the shift.
+  const boats=fleet(),count=boats.length+1
   const instance=()=>new T.InstancedBufferAttribute(new Float32Array(4*count),4).setUsage(T.DynamicDrawUsage)
   const keel=instance(),card=instance()
-  const uniforms={...u,signatures:{value:v.dummy},hasInk:{value:0},wick:{value:new T.Vector3(...wick)}}
+  const uniforms={...u,signatures:{value:v.dummy},hasInk:{value:0},
+    lastPage:{value:v.dummy},hasPage:{value:0},wick:{value:new T.Vector3(...wick)}}
   new T.TextureLoader().load('/surface/folds.webp',page=>{
     page.flipY=false
     page.anisotropy=4
     uniforms.signatures.value=page
     uniforms.hasInk.value=1
+  })
+  new T.TextureLoader().load('/surface/vale.webp',page=>{
+    page.flipY=false
+    page.anisotropy=4
+    uniforms.lastPage.value=page
+    uniforms.hasPage.value=1
   })
   const model=(g,define)=>{
     const emit=!!define
@@ -54,19 +62,27 @@ export function vigil(v){
   const side=v.mobile?512:1024
   const target=new T.WebGLRenderTarget(side,side,{depthBuffer:false})
   const {data,width}=u.inundation.value.image
-  let previous=-1
+  let previous=-1,featured=false
   return (eye,time,raised)=>{
     cards.visible=halo.visible=raised
     if(!raised)return
     u.sheet.value.set(eye.x,eye.z,v.mobile?.02857:.02083)
-    if(previous!==time){
+    const special=v.returnBoat
+    if(previous!==time||featured!==!!special){
       previous=time
-      for(let i=0;i<count;i++){
+      featured=!!special
+      for(const mesh of [cards,halo,spill])mesh.geometry.instanceCount=boats.length+(+featured)
+      for(let i=0;i<boats.length;i++){
         const b=boats[i]
         const {x,z,angle,amount}=drift(b,time)
-        const vis=Math.min(amount,afloat(data,width,x,z))
+        // Keep the close shot clear of another boat crossing its wake.
+        const vis=special&&Math.hypot(x-special.x,z-special.z)<1.65?0:Math.min(amount,afloat(data,width,x,z))
         keel.setXYZW(i,x,z,b.size,angle)
         card.setXYZW(i,vis,b.name,b.tint,106*b.flicker)
+      }
+      if(special){
+        keel.setXYZW(boats.length,special.x,special.z,special.size,special.yaw)
+        card.setXYZW(boats.length,1,400,.67,6.22)
       }
       keel.needsUpdate=card.needsUpdate=true
     }

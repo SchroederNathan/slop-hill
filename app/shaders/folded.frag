@@ -22,6 +22,8 @@ void main(){
 #else
 uniform sampler2D signatures;
 uniform float hasInk;
+uniform sampler2D lastPage;
+uniform float hasPage;
 uniform vec3 wick;
 varying float paper;
 varying vec3 nWorld;
@@ -30,10 +32,12 @@ varying vec3 printed;
 varying vec3 model;
 void main(){
     if(paper>5.5){
-        float hot=smoothstep(.088,.112,model.y);
-        float gold=smoothstep(.111,.157,model.y);
-        vec3 colour=mix(vec3(.57,.39,1.28),mix(vec3(12.,7.2,1.6),vec3(6.3,1.4,.056),gold),hot);
-        gl_FragColor=vec4(colour*flicker,1.);
+        float hot=smoothstep(.101,.116,model.y);
+        float gold=smoothstep(.117,.151,model.y);
+        float edge=abs(dot(normalize(nWorld),normalize(cameraPosition-pWorld)));
+        float thickness=smoothstep(.085,.117,model.y)*mix(.44,1.,edge);
+        vec3 colour=mix(vec3(.123,.112,.72),mix(vec3(6.97,3.3,.522),vec3(3.36,.737,.061),gold),hot);
+        gl_FragColor=vec4(colour*flicker*max(.274,thickness),1.);
         return;
     }
     vec3 v=normalize(cameraPosition-pWorld);
@@ -50,13 +54,18 @@ void main(){
     vec3 wickLight=vec3(1.,.359,.064)*flicker/(.027+82.*dist*dist);
     if(paper<2.5){
         vec2 at=clamp(local,.013,.987);
-        vec3 ink=texture(signatures,(printed.xy+at)/20.).rgb;
+        bool last=printed.y>19.5;
+        vec3 ink=last?texture(lastPage,at).rgb:texture(signatures,(printed.xy+at)/20.).rgb;
         if(paper>.5&&paper<1.5){
             float inside=1.-smoothstep(.447,.493,max(abs(local.x-.5),abs(local.y-.5)));
-            base*=mix(vec3(1.),ink*ink,inside*hasInk);
+            base*=mix(vec3(1.),ink*ink,inside*(last?hasPage:hasInk));
         }
         float wet=smoothstep(.006,.041,model.y+.017*grain.x);
-        base*=mix(.314,.963,wet)*(.826+.344*grain.y);
+        vec2 paperUV=(model.xz+model.y*vec2(-.47,.94))*41.178;
+        float pulp=texture(grainMap,paperUV).r;
+        float fleck=hash(floor((paperUV+model.y)*146.96));
+        float stain=1.-.291*exp(-111.*abs(model.y-.047+.009*grain.x+.002*pulp));
+        base*=mix(.314,.963,wet)*(.727+.194*grain.y+.171*pulp+.131*fleck)*stain;
         if(paper>1.5)base*=.751;
         lighting+=wickLight*(.531+.449*abs(dot(n,v)));
     }else if(paper<3.5){
@@ -65,6 +74,8 @@ void main(){
     }else if(paper<4.5){
         base=vec3(.741,.713,.581);
         lighting+=wickLight*.68;
+        vec3 toFlame=normalize(wick-model);
+        lighting+=vec3(1.,.717,.465)*pow(max(0.,dot(n,normalize(v+toFlame))),28.)*1.97;
     }else base=vec3(.017);
     gl_FragColor=vec4(base*lighting,1.);
 }
