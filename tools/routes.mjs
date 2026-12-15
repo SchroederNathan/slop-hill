@@ -46,6 +46,7 @@ const boardingFlight=[[-5.846,0,ramp],[-4.623,0,ramp],[-.538,floor,ramp],[.052,f
 const throughBus=[[2.613,0,frontExit],[1.922,0,frontExit],[.094,platform,frontExit],
   [.036,platform,3.037],[0,platform,-.365],[.044,platform,rearExit],[2.628,0,rearExit]].map(busPoint)
 export const routes={
+  busPaper:[...throughBus.slice(0,3),busPoint([.061,platform,4.141]),36],
   boardingBus:throughBus,
   leavingBus:throughBus.slice().reverse(),
   airmail:[...boardingFlight,30,airPoint([.118,floor,-.392]),31],

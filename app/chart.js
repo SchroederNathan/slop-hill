@@ -9,8 +9,8 @@ const $=s=>document.querySelector(s)
 const red='#9e351d',ink='#354c47',paper='#efe3bc',blue='#1d6568'
 const size=356
 const sheets=new WeakMap()
-const stops=[19,21,26,14,15,23,30,25,27,28,29,20,22,13,12,8,6,24,10]
-const landmark={25:'Lost property office',14:'Orpheum cinema',15:'Coast Radio',19:'Glassy Point light',23:'Winter Garden',24:'St. Clair chapel',30:'Air Post seaplane'}
+const stops=[19,21,26,14,15,23,30,36,25,27,28,29,20,22,13,12,8,6,24,10]
+const landmark={25:'Lost property office',14:'Orpheum cinema',15:'Coast Radio',19:'Glassy Point light',23:'Winter Garden',24:'St. Clair chapel',30:'Air Post seaplane',36:'Route 9 bus'}
 function mark([id,x,,z],bits){
   const done=has(bits,id)
   const fill=done?blue:ink

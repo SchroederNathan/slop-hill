@@ -12,7 +12,7 @@ export const platform=.794
 export const rearExit=-1.592,frontExit=4.441
 export const wheels=[-3.687,2.512]
 export const teal=paint(0x1d5855),ivory=paint(0xe3d6b5)
-export const bright={...mat('grime',0xabaea6),layer:finishes.NICKEL}
+export const bright={...mat('grime',0x92938a),layer:finishes.NICKEL}
 export const rail=mat('plate',0xa3a48a,.673)
 const trimRed=paint(0xa04527),black=mat('grime',0x221f1c,.766)
 const belt=mat('plate',0x39413a,.918)

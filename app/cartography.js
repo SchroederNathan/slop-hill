@@ -1,5 +1,6 @@
 // The original harbour survey, overprinted after the stranding. All plotted
 // features use the same metre grid as the town. Z increases down the sheet.
+import {bus,direction} from '../world/omnibus.js'
 import {spot,course} from '../world/flight.js'
 import {heading,shipOrigin} from '../world/channel.js'
 import {boarding,gangEnd,stairX} from '../world/access.js'
@@ -111,6 +112,7 @@ export function surveySheet(world){
   <g transform="translate(${spot[0]} ${spot[2]}) rotate(${degrees(course)})">
     <path d="M-1 4.4L0 5.35 1 4.4V1.85L7.33 1.3V-1L1 -1.38 .31 -6 3 -6.4V-7.65H-3V-6.4L-.31 -6 -1 -1.38 -9.58 -1.17V1.1L-1 1.85Z" fill="#dbb562" stroke="${ink}" stroke-width=".53"/>
   </g>
+  <rect transform="translate(${bus[0]} ${bus[2]}) rotate(${degrees(direction)})" x="-1.4" y="-5.93" width="2.8" height="11.86" rx=".68" fill="#35645b" stroke="${ink}" stroke-width=".42"/>
   <path d="${plank}" stroke="#983922" stroke-width="1.88" stroke-dasharray="1.61 .62"/>
   <rect ${area} fill="url(#grid)"/>
   <g fill="${ink}" class="labels">

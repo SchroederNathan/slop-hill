@@ -23,10 +23,10 @@ export function furniture(w,id,p,yaw=0,s=1,solid=true){
 export function sheet(w,key,p,yaw=0,size=1){
   w.sign(key,add(p,Y,.008),.223*size,.314*size,yaw,'paper',-PI/2)
 }
-export function letter(w,no,p,yaw=0){
+export function letter(w,no,p,yaw=0,design='note'+(no%4)){
   const a=new Frame(w,p,yaw)
   a.box([0,.018,0],[.287,.029,.372],M.boards)
-  sheet(a,'note'+(no%4),[0,.031,0],-.03,1.166)
+  sheet(a,design,[0,.031,0],-.03,1.166)
   a.box([-.008,.046,-.152],[.123,.014,.046],frame)
   a.box([-.115,.044,-.155],[.024,.015,.023],lens(7))
   a.signal(no,[0,.085,0])

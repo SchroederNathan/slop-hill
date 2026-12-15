@@ -463,6 +463,16 @@ void main(){
         rough=.333+.319*grain.b+.136*bare;
         slopes*=.257+.53*bare;
     }
+    if(finish==F_VINYL){
+        vec2 uv=vec2(p.z-.53*p.x,p.y+.364*p.z+.72*p.x);
+        float grain=texture(grainMap,uv*5.16).g;
+        float faded=smoothstep(.54,.747,dry*.45+wear.b*.316+grain*.285);
+        base=mix(pow(tint,vec3(2.2))*(.49+.389*d.r+.206*grain),
+                 vec3(.241,.133,.058)*(.35+.77*grain),faded);
+        rough=.286+.121*grain+.241*faded;
+        slopes*=.157+.292*faded;
+        metallic=.019;
+    }
     if(finish==F_FLYING){
         // The airframe in flight has its original enamel finish. Use UVs
         // for the small scuffs so they move with the plane.

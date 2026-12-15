@@ -2,6 +2,7 @@ import {houses} from '../world/postal.js'
 
 export const receivers=['Last Stop Diner','St. Irene Clinic','Gull Line tram','Hesper bridge','Fog signal']
 export const notes={
+  36:['Request stop','Route 9','We took the signs down so nobody would wait on a street corner for a bus that wasn’t coming.\n\nI came back with a boat this morning. I went down the whole route ringing the bell, stopping at every pole. Even the one by the cemetery.\n\nFound a fellow up there in his best black suit. Said he knew I’d be along.','Lenora Bell, driver 964'],
   30:['Flight 715','East Boulevard','Three houses left on my round. I could see all three from the air this morning. Their roofs, anyway.\n\nThe mail is dry. I put the last three letters in the little red bag by the hatch. If the water goes down enough to see the numbers on the doors, will you finish my round?','Mae Dobson, Harbour Air Post'],
   28:['Seven boats','Herring Row','One cork for every boat we sent north of the reef. When a boat makes it home, wind its cork up to the top rail. Everyone on the hill can see them from the kitchen window.\n\nSix up so far. The little one with the blue band is Anthea’s.','Sol, night auctioneer'],
   25:['Lost property','West Shore','We ran out of room at the station, so I borrowed the line at the cold store. Every bag off the last train is hanging up in here.\n\nA man came in today with a brass key on a string. We put the power on and round they went, one by one, until he saw the little yellow ribbon his wife had tied to the handle.','Marta'],
