@@ -43,7 +43,11 @@
         letter-spacing:.01em;text-transform:none;white-space:nowrap;gap:.64em}
       #start svg{width:1.73em;height:1.73em;stroke-width:.73}
       #start path{fill:currentColor;stroke:none}
-      #start time{font:400 .47em/1 Log,monospace;color:#d5cbb5;letter-spacing:.01em}
+      #start .stop,#start[aria-busy] .play{display:none}
+      #start[aria-busy] .stop{display:block;stroke:currentColor;stroke-width:1.5;fill:none}
+      #start .meter{transform:rotate(-90deg);transform-origin:center;stroke-width:1.7;stroke:#ffd39f}
+      #start[aria-busy] circle:first-child{opacity:.4}
+      #start time,#start output{font:400 .47em/1 Log,monospace;color:#d5cbb5;letter-spacing:.01em}
       #formats{display:flex;align-items:center;justify-content:center;gap:.27em;
         margin-top:clamp(-58px,-3.6dvh,-10px);text-transform:uppercase;letter-spacing:.135em;
         font:400 clamp(10px,.8vw,14px)/1 Log,monospace;text-shadow:0 1px 8px #000}
@@ -104,8 +108,11 @@
       <section>
         <h1><img src="/type/slop-hill.webp" width="1450" height="1097" alt="SLOP HILL"></h1>
         <button id="start" type="button">
-          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M13 10 22 16 13 22Z"/></svg>
-          <span>Watch trailer</span><time datetime="PT30S">0:30</time>
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/>
+            <circle cx="16" cy="16" r="15" class="meter" pathLength="100" stroke-dasharray="0 100"/>
+            <path class="play" d="M13 10 22 16 13 22Z"/><path class="stop" d="m11 11 10 10m0-10L11 21"/>
+          </svg>
+          <span>Watch trailer</span><time datetime="PT30S">0:30</time><output hidden aria-live="off"></output>
         </button>
         <div id="formats" role="group" aria-label="Playback and download quality" data-native-bytes="0" hidden>
           <span>Quality</span>
@@ -129,13 +136,38 @@
       const exit=document.getElementById('close')
       const formats=document.getElementById('formats'), download=document.getElementById('download')
       const size=Number(formats.dataset.nativeBytes)
+      const master='/SLOP-HILL-4K.mp4'
+      let fullSize=false, request=null, localFilm=''
+      const meter=start.querySelector('.meter'), percent=start.querySelector('output')
+      const startText=start.querySelector('span')
+      function progress(value){
+        percent.value=value+'%'
+        meter.setAttribute('stroke-dasharray',value+' 100')
+      }
+      function resetLoad(){
+        request?.abort()
+        request=null
+        start.removeAttribute('aria-busy')
+        start.removeAttribute('aria-label')
+        start.removeAttribute('title')
+        percent.hidden=true
+        start.querySelector('time').hidden=false
+        progress(0)
+        startText.textContent='Watch trailer'
+      }
       if(size>0){
         const [hd,native]=formats.querySelectorAll('button')
         const url=new URL(location.href)
         const choose=full=>{
+          if(full!==fullSize)resetLoad()
+          fullSize=full
+          if(!full&&localFilm){
+            URL.revokeObjectURL(localFilm)
+            localFilm=''
+          }
           hd.setAttribute('aria-pressed',String(!full))
           native.setAttribute('aria-pressed',String(full))
-          const src=full?'/SLOP-HILL-4K.mp4':'/trailer.mp4'
+          const src=full?(localFilm||master):'/trailer.mp4'
           if(film.getAttribute('src')!==src)film.src=src
           download.href=src
           download.download=full?'SLOP-HILL-4K.mp4':'SLOP-HILL.mp4'
@@ -165,11 +197,46 @@
         film.pause()
         film.hidden=true
         cover.hidden=false
-        start.querySelector('span').textContent=label
+        startText.textContent=label
       }
       showCover('Watch trailer')
-      start.onclick=async()=>{
-        message.hidden=cover.hidden=true
+      // A slow connection can run out of film during the final reveal.
+      // Load the optional 4K cut once into a browser-managed Blob. HD
+      // streams straight away and both editions remain seekable.
+      function prepare(){
+        const load=new XMLHttpRequest()
+        request=load
+        load.open('GET',master)
+        load.responseType='blob'
+        load.onprogress=event=>progress(Math.min(99,Math.floor(100*event.loaded/size)))
+        load.onerror=()=>{resetLoad();failure()}
+        load.onload=()=>{
+          request=null
+          resetLoad()
+          if(load.status!==200||load.response?.size!==size)return failure()
+          localFilm=URL.createObjectURL(load.response)
+          film.src=download.href=localFilm
+          if(document.hidden)showCover('Play 4K')
+          else play()
+        }
+        startText.textContent='Loading 4K'
+        start.querySelector('time').hidden=true
+        start.setAttribute('aria-label','Cancel 4K download')
+        start.setAttribute('aria-busy','true')
+        start.title='Cancel'
+        progress(0)
+        percent.hidden=false
+        load.send()
+      }
+      download.addEventListener('click',()=>{if(request)resetLoad()})
+      start.onclick=()=>{
+        message.hidden=true
+        if(request)return resetLoad()
+        if(fullSize&&!localFilm)return prepare()
+        play()
+      }
+      async function play(){
+        cover.hidden=true
         film.hidden=exit.hidden=false
         if(film.error)film.load()
         if(film.ended)film.currentTime=0
@@ -177,12 +244,15 @@
           await film.play()
           film.focus({preventScroll:true})
         }catch(e){
-          if(e.name!=='AbortError')failure()
+          if(e.name==='NotAllowedError'&&localFilm){
+            showCover('Play 4K')
+            start.focus({preventScroll:true})
+          }else if(e.name!=='AbortError')failure()
         }
       }
       function failure(){
         showCover('Retry trailer')
-        message.textContent=film.src.endsWith('/SLOP-HILL-4K.mp4')?
+        message.textContent=fullSize?
           '4K playback failed. Choose HD or download the film.':'Playback failed. Try again or download the MP4.'
         message.hidden=false
       }
@@ -202,7 +272,8 @@
         start.focus({preventScroll:true})
       })
       addEventListener('keydown',event=>{
-        if(event.key==='Escape'&&cover.hidden&&!document.fullscreenElement){
+        if(event.key==='Escape'&&request)resetLoad()
+        else if(event.key==='Escape'&&cover.hidden&&!document.fullscreenElement){
           exit.click()
         }
       })

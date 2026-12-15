@@ -28,14 +28,17 @@ try{
     }
     v.requestVideoFrameCallback(record)
   })
+  const start=performance.now()
   await page.click('#start')
+  await page.waitForFunction(()=>window.stats.playing>0,null,{timeout:120000})
+  const startup=(performance.now()-start)/1000
   await page.waitForSelector('#start:has-text("Replay trailer")',{timeout:120000})
   const r=await page.evaluate(()=>{
     const v=document.querySelector('video'),q=v.getVideoPlaybackQuality()
     return {...window.stats,frames:q.totalVideoFrames,dropped:q.droppedVideoFrames,width:v.videoWidth,
       duration:v.duration,audio:v.webkitAudioDecodedByteCount,muted:v.muted}
   })
-  console.log(url.href,r)
+  console.log(url.href,{startup,...r})
   assert.equal(r.width,native?3840:1920)
   assert.equal(r.duration,30)
   assert(r.last>29.9&&r.audio>0&&!r.muted)

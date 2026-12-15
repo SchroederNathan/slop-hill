@@ -78,7 +78,7 @@ try{
   assert(!requested(requests),'Fetched movie before pressing play')
   const start=async()=>{
     await page.click('#start')
-    await page.waitForFunction(()=>document.querySelector('video').currentTime>.12)
+    await page.waitForFunction(()=>document.querySelector('video').currentTime>.12,null,{timeout:native?120000:30000})
     await page.waitForSelector('#cover',{state:'hidden'})
   }
   await start()
@@ -89,8 +89,14 @@ try{
       muted:v.muted,language:v.textTracks[0].language,src:v.currentSrc}
   })
   console.log(driver,info)
+  if(native){
+    assert(info.src.startsWith('blob:'+new URL(origin).origin+'/'))
+    assert.equal(requests.filter(p=>p===nativePath).length,1)
+    // A 4K replay and download must work even if the connection drops.
+    await page.route(movie,route=>route.abort())
+  }
   assert.deepEqual(info,{length:30,w:native?3840:1920,h:native?1728:864,n:1,
-    controls:true,muted:false,language:'en',src:movie})
+    controls:true,muted:false,language:'en',src:native?info.src:movie})
   await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length===16)
   const cues=await page.evaluate(()=>Array.from(document.querySelector('video').textTracks[0].cues,
     c=>[c.startTime,c.endTime,c.text]))
@@ -135,13 +141,14 @@ try{
   await start()
   assert(await page.evaluate(()=>document.querySelector('video').currentTime<3))
   await page.keyboard.press('Escape')
-  assert.equal(await page.getAttribute('#download','href'),route)
+  assert.equal(await page.getAttribute('#download','href'),native?info.src:route)
   assert.equal(await page.getAttribute('#download','download'),filename)
   const [download]=await Promise.all([page.waitForEvent('download',{timeout:90000}),page.click('#download')])
   assert.equal(download.suggestedFilename(),filename)
   assert(readFileSync(await download.path()).equals(readFileSync(file)),
     'The download differs from the selected encode')
   await download.delete()
+  if(native)assert.equal(requests.filter(p=>p===nativePath).length,1)
   expectClean()
   if(driver==='chromium'){
     const stamp=requests.length
