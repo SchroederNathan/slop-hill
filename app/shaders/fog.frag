@@ -11,6 +11,8 @@ uniform vec3 reelLamp;
 uniform vec3 reelCentre;
 uniform vec2 reelSize;
 uniform float reelGlow;
+uniform sampler2D caustics;
+uniform float swellSize;
 // Find the shortest line between a camera ray and the beam axis, then
 // integrate scattering over the illuminated segment in front of the scene.
 float shaft(vec3 origin,vec3 d,vec3 axis,float limit,float jitter){
@@ -64,12 +66,28 @@ void main(){
         vec3 a=u+t*k;
         float trans=exp(-.019*range*t);
         float shadow=border(a)<.998?texture(nearSun,a):texture(farSun,u2+t*k2);
-        light+=mariners(pos,diffuseMaps)*shadow*trans;
+        if(immersed>.5){
+            vec3 through=refract(-sunDir,vec3(0.,1.,0.),.75019);
+            vec2 top=pos.xz-through.xz*(pos.y-highWater)/through.y;
+            float concentration=textureLod(caustics,top/swellSize,1.24).r;
+            light+=shadow*exp(-.324*t*range)*(.19+min(2.81,concentration));
+        }else light+=mariners(pos,diffuseMaps)*shadow*trans;
         if(flashOn>.5){
             vec3 rel=pos-flashOrigin;
             float fc=smoothstep(flashCone.x,flashCone.y,dot(normalize(rel),flashDir));
             torch+=fc*torchShadow(pos)*min(1.,range*t*.73)/(1.+dot(rel,rel)*.31);
         }
+    }
+    if(immersed>.5){
+        float below=max(.0,highWater-eye.y);
+        float path=min(distanceToEye,36.);
+        float fog=1.-exp(-.127*path);
+        vec3 blue=vec3(.0031,.028,.026)*skyGain;
+        col=blue*fog*(.37+.84*max(0.,direction.y)+.71*exp(-below*.382));
+        col+=sunTint*light*stepLength*vec3(.0012,.0049,.0037)*(.47+1.744*sun*sun);
+        col+=flashColour*.023*torch*stepLength*vec3(.46,.947,.784);
+        gl_FragColor=vec4(col,exp(-.104*path));
+        return;
     }
     // Integrate the dusty air between the gate and the screen. Evaluate the
     // projected frame inside this volume, stopping at the scene depth.

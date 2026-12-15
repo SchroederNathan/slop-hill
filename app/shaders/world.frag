@@ -330,7 +330,10 @@ vec3 radar(vec2 p){
 }
 void main(){
     vec3 p=worldPos;
-    if(mirrorPass>.5&&(mirrorPass>1.5?p.y>mirrorPlane-.016:p.y<mirrorPlane+.016))discard;
+    if(mirrorPass>.5){
+        if(mirrorPass>2.5){if(p.y<mirrorPlane-.21)discard;}
+        else if(mirrorPass>1.5?p.y>mirrorPlane-.016:p.y<mirrorPlane+.016)discard;
+    }
     vec3 ng=normalize(geom)*(gl_FrontFacing?1.:-1.);
     vec3 eye=cameraPosition-p;
     float distanceToEye=length(eye);

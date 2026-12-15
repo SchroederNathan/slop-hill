@@ -1,6 +1,8 @@
 varying vec2 tc;
 uniform sampler2D sceneDepth;
 uniform sampler2D sceneImage;
+uniform sampler2D caustics;
+uniform float swellSize;
 uniform sampler2D bloomTex;
 uniform sampler2D air;
 uniform mat4 invVP;
@@ -61,13 +63,25 @@ void main(){
         colour.b=texture(sceneImage,uv-j).b;
     }
     if(d<42.&&ao>.01)colour*=mix(occlusion(p,uv,n,d),1.,smoothstep(27.,42.,d));
+    if(immersed>.5){
+        vec3 ray=refract(-sunDir,vec3(0.,1.,0.),.75019);
+        float depth=max(0.,highWater-p.y);
+        vec2 uvSun=(p.xz+ray.xz*depth/ray.y)/swellSize;
+        float intensity=texture(caustics,uvSun).r;
+        float lit=sunTap(p+sunDir*.085)*saturate(dot(n,-ray))*(1.-cloud);
+        float focus=clamp(intensity,0.,5.4)-1.;
+        float blend=smoothstep(.26,1.53,depth);
+        colour*=1.+blend*lit*focus*.703;
+        colour*=exp(-vec3(.204,.015,.027)*(d+depth*.56));
+        colour+=.016*sunTint*lit*blend*max(0.,focus)*vec3(.139,.982,.821);
+    }
     vec4 haze=texture(air,uv);
     colour=colour*haze.a+haze.rgb;
     colour+=strength*texture(bloomTex,uv).rgb;
     // Slight veiling glare near the actual sun, occluded by architecture.
     vec3 dir=normalize(p-eye);
     float align=max(0.,dot(dir,sunDir));
-    if(align>.85){
+    if(align>.85&&immersed==0.){
         float visibility=sunTap(eye+dir*.08);
         colour+=sunTint*(1.-cloud)*visibility*(.006*pow(align,18.)+.05*pow(align,104.));
     }

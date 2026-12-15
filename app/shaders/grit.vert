@@ -1,0 +1,36 @@
+uniform vec3 eye;
+uniform float time;
+uniform float highWater;
+uniform float mirrorPass;
+uniform vec2 pixel;
+uniform float flashOn;
+uniform vec3 flashDir;
+uniform vec3 skyGain;
+uniform vec3 sunTint;
+uniform sampler2D caustics;
+uniform float swellSize;
+varying vec4 colour;
+void main(){
+    vec3 a=position;
+    float t=time*(.411+.207*a.x);
+    vec3 box=vec3(13.1,9.22,13.1);
+    float phase=a.x*286.;
+    float mass=fract(a.y*217.);
+    vec3 drift=vec3(.121+mass*.112,.055-.174*mass,-.11);
+    vec3 p=a*box+drift*time+vec3(.237*sin(phase+t),.3*cos(t*1.2+3.*phase),.217*cos(2.*phase+t));
+    p=mod(p-eye+box*.5,box)-box*.5;
+    float d=length(p);
+    vec3 world=eye+p;
+    gl_PointSize=1.;
+    gl_Position=vec4(0.,0.,2.,1.);
+    if(d>6.27||world.y>highWater-.11||mirrorPass>.5)return;
+    float soft=smoothstep(.111,.661,d)*(1.-smoothstep(3.71,6.27,d));
+    float flare=smoothstep(.912,.978,dot(flashDir,p)/d)*flashOn;
+    float focus=textureLod(caustics,world.xz/swellSize,1.6).r;
+    float size=(.0008+.0041*mass*mass)*projectionMatrix[1][1]/(pixel.y*max(d,.37));
+    vec3 glow=skyGain*vec3(.037,.113,.097)+sunTint*.117*(.42+.529*focus)+flare*.69;
+    float alpha=soft*(.31+.691*mass)*min(size,.58);
+    colour=vec4(glow*alpha,alpha);
+    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+    gl_PointSize=clamp(size,1.19,13.);
+}

@@ -21,6 +21,7 @@ import {grades,layers} from '../world/build.js'
 import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
 import {ocean} from './sea.js'
+import {below} from './submerged.js'
 import {lightPoint,tide,passage} from '../world/channel.js'
 import {launch} from '../world/launch.js'
 import {projector} from './cinema.js'
@@ -200,6 +201,7 @@ export class View {
     wildlife(this)
     movingShadows(this,world,shadow)
     ocean(this,world.blocks)
+    this.underwater=below(this)
     messenger(this,world,makeGeometry)
     firelight(this)
     this.rain=downpour(this)
@@ -267,7 +269,9 @@ export class View {
     const shadow=pass==='sun'||pass==='torch'
     const mirror=pass==='mirror'
     const oc=this.occlusion
-    if(!shadow)oc.from(camera.position,mirror&&!this.u.immersed.value?this.u.mirrorPlane.value+.027:-Infinity)
+    const wetMirror=mirror&&this.u.immersed.value
+    if(wetMirror)oc.limit=0
+    else if(!shadow)oc.from(camera.position,mirror?this.u.mirrorPlane.value+.027:-Infinity)
     const zoom=shadow?1:magnification(camera)
     const scale=mirror?2.05/this.mirror.height:shadow?.00134:1.05/this.height
     for(const {mesh,bounds,range,counts} of this.buildings){
@@ -387,6 +391,7 @@ export class View {
     }
     this.updateRings(rain,p)
     this.rain.visible=false
+    this.underwater(p,time)
     if(o.water)this.reflection(dir)
     this.rain.visible=rain>.001&&!u.immersed.value
     this.prepare(camera,'colour')

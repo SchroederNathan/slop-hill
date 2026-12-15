@@ -1,5 +1,8 @@
 uniform sampler2D slopes;
 uniform sampler2D inundation;
+uniform sampler2D airDepth;
+uniform sampler2D airColour;
+uniform mat4 airVP;
 uniform sampler2D waterImage;
 uniform mat4 mirrorVP;
 uniform vec3 headingSpeed;
@@ -29,6 +32,35 @@ float shore(vec2 p){
 }
 float fresnel(vec3 n,vec3 d){
     return .026+.933*pow5(1.-saturate(dot(n,d)));
+}
+// Match depth along a ray leaving the sea. The air pass discards the
+// buildings below the waterline. A ray leaving the capture falls through
+// to the sky. Only the refracted ray is evaluated inside Snell's window.
+vec3 windowColour(vec3 p,vec3 d){
+    vec3 distant=skyLight(vec3(d.x,max(.013,d.y),d.z));
+    vec4 from=airVP*vec4(p,1.),delta=airVP*vec4(d,0.);
+    float a=.013,b=.134;
+    vec2 uv=vec2(-1.);
+    bool hit=false;
+    for(int i=0;i<14;i++){
+        vec4 clip=from+delta*b;
+        if(clip.w<.01)break;
+        vec3 point=clip.xyz/clip.w*.5+.5;
+        if(max(abs(point.x-.5),abs(point.y-.5))>.5)break;
+        float wall=textureLod(airDepth,point.xy,0.).r;
+        if(wall<1.&&wall<point.z){hit=true;uv=point.xy;break;}
+        a=b;
+        b=1.824*b+.202;
+    }
+    if(!hit)return distant;
+    for(int j=0;j<4;j++){
+        float q=.5*(a+b);
+        vec4 pos=from+delta*q;
+        vec3 screen=pos.xyz/pos.w*.5+.5;
+        if(textureLod(airDepth,screen.xy,0.).r<screen.z){b=q;uv=screen.xy;}
+        else a=q;
+    }
+    return mix(textureLod(airColour,uv,0.).rgb,distant,smoothstep(.463,.501,max(abs(uv.x-.5),abs(uv.y-.5))));
 }
 void main(){
     vec3 p=positionWS;
@@ -94,6 +126,20 @@ void main(){
         float borderMask=1.-smoothstep(.426,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
         vec3 planar=texture(waterImage,clamp(uv,.002,.998)).rgb;
         reflected=mix(reflected,min(planar,vec3(1.35)),borderMask);
+    }
+    if(immersed>.5){
+        // From inside, angles beyond the critical cone reflect the town
+        // below. Inside the cone we see daylight bent through the waves.
+        vec3 intoAir=refract(-v,-n,1.333);
+        vec3 inner=waterOn>.5?min(reflected,vec3(.132)):vec3(.033,.051,.042)*skyGain;
+        inner=inner*vec3(.35,.68,.64)+skyGain*vec3(.002,.007,.005);
+        if(dot(intoAir,intoAir)>.5){
+            vec3 air=windowColour(p,intoAir);
+            float reflection=.024+.976*pow5(1.-max(0.,dot(n,intoAir)));
+            inner=mix(air*vec3(.84,.966,.927),inner,reflection);
+        }
+        gl_FragColor=vec4(inner,1.);
+        return;
     }
     float scatter=clamp(dot(v,-sunDir)*.5+.5,0.,1.);
     float shoal=smoothstep(-.211,.317,p.y-tide);
