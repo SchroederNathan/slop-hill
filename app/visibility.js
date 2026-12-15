@@ -53,6 +53,7 @@ export function partition(groups,mobile){
 export function culler(groups,occlusion,mobile){
   const bins=partition(groups,mobile)
   const meshes=groups.flatMap(g=>g.meshes)
+  const faces=[]
   const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
   return (camera,pass,clip=null,mist=0,reach=Infinity)=>{
     const sun=pass==='sun',shadow=sun||pass==='torch',mirror=pass==='mirror'
@@ -68,24 +69,25 @@ export function culler(groups,occlusion,mobile){
       if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
       if(!sun&&(!planes.intersectsBox(bin.box)||bin.box.distanceToPoint(p)>reach+bin.margin))continue
       if(clip&&bin.scans&&(clip.below?bin.box.min.y>clip.y:bin.box.max.y<clip.y))continue
+      const local=!shadow&&bin.items.length>=24?occlusion.candidates(bin.box,faces):null
       visited+=bin.items.length
       for(const item of bin.items){
         const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
         const d2=dx*dx+dy*dy+dz*dz
         if(d2>(shadow?item.shadow:item.limit*gain2))continue
         const size=item.size
+        if(mirror&&size<.14&&d2>10*gain2)continue
         const hull=item.hull
         if(hull){
           if(!sun&&!planes.intersectsBox(hull))continue
           if(clip&&(clip.below?hull.min.y>clip.y:hull.max.y<clip.y))continue
-          if(!shadow&&d2>9&&occlusion.box(hull))continue
+          if(!shadow&&d2>9&&occlusion.box(hull,local))continue
         }else{
           sphere.center.set(item.x,item.y+size*.32,item.z)
           sphere.radius=size*.96
           if(!sun&&!planes.intersectsSphere(sphere))continue
-          if(!shadow&&d2>9&&occlusion.hides(item.x,sphere.center.y,item.z,size,size,size))continue
+          if(!shadow&&d2>9&&occlusion.hides(item.x,sphere.center.y,item.z,size,size,size,local))continue
         }
-        if(mirror&&size<.14&&d2>10*gain2)continue
         const metres=item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2)
         if(metres>reach+size)continue
         const d=scale*metres*(1+mist*Math.max(0,metres-7)/32)

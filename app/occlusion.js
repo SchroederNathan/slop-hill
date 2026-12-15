@@ -32,10 +32,33 @@ export class Occlusion {
     q.bottom=(low+.034)/k;q.top=(high-.034)/k
     q.rank=(k*k+v*v)/(w*(high-low)+.1)
   }
-  hides(x,y,z,u,v,w){
-    x-=this.x;y-=this.y;z-=this.z
+  // A cell full of gravel may share a handful of nearby walls. Reject
+  // faces whose projected shadow cannot contain *any* centre in the cell.
+  // The full eight-corner test below still makes the final decision.
+  candidates({min:a,max:b},out){
+    const x0=a.x-this.x,x1=b.x-this.x,z0=a.z-this.z,z1=b.z-this.z
+    const y0=a.y-this.y,y1=b.y-this.y
+    let count=0
     for(let i=0;i<this.limit;i++){
       const q=this.faces[i]
+      const near=q.across?x0:z0,far=q.across?x1:z1
+      const back=q.dir>0?far:-near
+      if(back<=q.k)continue
+      const front=Math.max(q.k,q.dir>0?near:-far)
+      if((q.across?z1:x1)<q.left*(q.left>0?front:back))continue
+      if((q.across?z0:x0)>q.right*(q.right>0?back:front))continue
+      if(y1<q.bottom*(q.bottom>0?front:back))continue
+      if(y0>q.top*(q.top>0?back:front))continue
+      out[count++]=q
+    }
+    out.length=count
+    return out
+  }
+  hides(x,y,z,u,v,w,local){
+    x-=this.x;y-=this.y;z-=this.z
+    const faces=local||this.faces,n=local?local.length:this.limit
+    for(let i=0;i<n;i++){
+      const q=faces[i]
       const t=(q.across?x:z)*q.dir
       const radius=q.across?u:w
       const front=t-radius,back=t+radius
@@ -50,9 +73,9 @@ export class Occlusion {
     }
     return false
   }
-  box(bounds){
+  box(bounds,local){
     const {min:a,max:b}=bounds
     return this.hides((a.x+b.x)*.5,(a.y+b.y)*.5,(a.z+b.z)*.5,
-      (b.x-a.x)*.5,(b.y-a.y)*.5,(b.z-a.z)*.5)
+      (b.x-a.x)*.5,(b.y-a.y)*.5,(b.z-a.z)*.5,local)
   }
 }
