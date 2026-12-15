@@ -247,6 +247,7 @@ struct Observer {
     eye: Vec3,
     aim: Vec3,
     speed: f32,
+    travel: Vec3,
     lamp: bool,
     crouch: f32,
     loud: bool,
@@ -380,6 +381,25 @@ impl Turn<'_, '_> {
         }
     }
 
+    // A long wind-up can catch a hurried player coming straight through
+    // the aisle. This only chooses when to start the animation. Contact
+    // still has to cross the real body a full beat later. Change direction
+    // or stop short and the reach ends in empty air.
+    fn arriving(&self, a: &Visitor, relative: Vec3) -> bool {
+        if self.me.soft || a.attention < 0.54 || self.me.speed < 1.67 {
+            return false;
+        }
+        let inward = -self.me.travel.dot(relative.normalize_or_zero());
+        if inward < 1.42 {
+            return false;
+        }
+        let delay = a.touch() as f32 / 60.;
+        let next = relative + self.me.travel * delay;
+        let along = next.dot(a.face());
+        let across = (next - a.face() * along).length();
+        along >= 0.31 && along <= a.reach() * 0.91 && across < a.pick(0.83, 0.737, 1.06)
+    }
+
     fn attack(&self, w: &mut World, a: &mut Visitor, foot: Vec3, s: &mut Walker) {
         let towards = flat(self.me.feet - foot);
         let d = towards.length();
@@ -393,8 +413,8 @@ impl Turn<'_, '_> {
                 && a.down == 0
                 && a.chill == 0
                 && a.seen
-                && d < a.reach() + 0.04
-                && dot > 0.931
+                && (d < a.reach() + 0.04 || self.arriving(a, towards))
+                && dot > 0.866
                 && vertical
             {
                 a.hand = -a.hand;
@@ -452,6 +472,13 @@ impl Turn<'_, '_> {
         } else {
             h.end
         };
+        // Look slightly ahead of a moving target on open ground, then
+        // let momentum carry the turn. Never extrapolate through a corner.
+        if a.seen && alarm && !self.me.soft && a.strike == 0 {
+            let lead = (distance * 0.176).clamp(0.09, 0.852);
+            let run = self.me.travel * lead;
+            goal += run * (3.4 / run.length().max(3.4));
+        }
         let there = flat(goal - pos).length() < 0.432 && (goal.y - pos.y).abs() < 0.83;
         if !alarm && there {
             if a.dwell > 0 {
@@ -469,7 +496,7 @@ impl Turn<'_, '_> {
             a.route = 0;
         }
         a.destination = goal;
-        let direct = alarm && a.seen && distance < 2.29;
+        let direct = alarm && a.seen && distance < 6.63;
         if !direct && a.route > 0 && flat(a.waypoint - pos).length() > 0.15 {
             goal = a.waypoint;
         }
@@ -492,8 +519,12 @@ impl Turn<'_, '_> {
         let rate = a.pick(1.497, 1.561, 1.06) * if alarm { 1.23 } else { 0.648 };
         let idle = there && !alarm;
         let stopped = standing || idle || a.strike != 0 || a.seen && distance < a.reach() - 0.163;
-        let freeze = standing || idle || a.strike > a.beats() / 4;
-        let look = if direct { self.me.feet } else { goal };
+        let freeze = standing || idle || a.strike > a.beats() * 7 / 20;
+        let look = if direct && a.strike != 0 {
+            self.me.feet
+        } else {
+            goal
+        };
         let transform = Pose {
             translation: pos,
             rotation: Quat::from_axis_angle(Vec3::Y, a.yaw + PI),
@@ -720,6 +751,7 @@ pub fn step(
         eye: eyes(pos, s),
         aim: camera_rotation(s).rotate(-Vec3::Z),
         speed: s.speed,
+        travel: flat(s.velocity).normalize_or_zero() * s.speed.min(5.65),
         lamp: s.lamp,
         crouch: s.crouch,
         loud: s.vital.strike >= 9 && s.vital.strike < 25 || s.impact > 0.38,

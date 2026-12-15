@@ -104,5 +104,9 @@ for(const id of route){
     'alerted',stimulated.size-alarmed,'attacks',reaches-swings,'wounds',hits-damage,'hp',f.pulse.health.toFixed(1))
 }
 if(route.includes(26))assert(has(f[12],48))
+if(!mode&&!process.env.ROUTE){
+  assert(near<20&&stimulated.size>11&&heated.size>3&&reaches>=3)
+  if(walking&&listen)assert(hits>=1)
+}
 console.log({ticks,metres:Math.round(span),minimum,hits,reaches,near,close:heated.size,
   aware:stimulated.size,dangerSeconds:Math.round(peril/60)})

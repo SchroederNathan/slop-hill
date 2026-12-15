@@ -68,6 +68,28 @@ function stage(actors,location=kit,progress=0,life={},shelters=[]){
   assert.equal(safe.frame.pulse.health,100)
   assert(safe.frame.pulse.safe)
 }
+// Walk straight at each of the three silhouettes. Wait for a visible wind-up,
+// then change course. A committed animation must never follow a sidestep.
+for(const kind of ['Clerk','Creel','Toller']){
+  for(const reaction of ['continue','halt','step']){
+    const st=stage([{kind,here:[-1.82,0,20.94]}])
+    let begun=-1,marked=false,range
+    for(let i=0;i<281;i++){
+      const react=begun>=0&&i>begun+9
+      const p=st.step(0,+(react&&reaction==='step'),+(!react||reaction==='continue'))
+      const a=p.visitors[0]
+      if(a.strike&&begun<0){
+        begun=i
+        range=Math.hypot(st.frame[0]-a.x,st.frame[2]-a.z)
+        assert(range>3.3&&a.seen)
+      }
+      if(a.strike>.67){marked=true;break}
+    }
+    assert(marked)
+    assert.equal(st.frame.pulse.impactType,reaction==='continue'?3:0)
+    console.log(kind,reaction,range.toFixed(2),'metres at the tell, health',st.frame.pulse.health)
+  }
+}
 const paths=[
   [[6,0,20.6],approach[0]],
   [[32,0,-1.6],approach[1]],
