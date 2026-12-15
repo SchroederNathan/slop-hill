@@ -7,8 +7,8 @@ import {guard} from './wharf.js'
 import {coil,mooring} from './seamanship.js'
 import {furniture} from './objects.js'
 import {turf,bed} from './reclamation.js'
+import {echoOrigin} from './north-bank.js'
 
-export const echoOrigin=[-137.45,deck,-148.2]
 const stone=mat('stone',0xa29682,3.86)
 const green=mat('rust',0x668078,1.285)
 const salt=mat('cement',0x99a295,3.446)
@@ -133,7 +133,7 @@ function gear(f){
 }
 export function echoRock(w){
   const f=new Frame(w,echoOrigin)
-  if(Math.abs(echoOrigin[2]+south-nearEdge)>.001)throw Error('Course to Echo Rock')
+  if(echoOrigin[1]!==deck||Math.abs(echoOrigin[2]+south-nearEdge)>.001)throw Error('Course to Echo Rock')
   quay(f)
   edge(f)
   gear(f)

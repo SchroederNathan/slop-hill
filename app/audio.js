@@ -324,7 +324,7 @@ export class QuayAudio {
       const amount=(.47+f[5]*.052)*(1-.51*f[9])*duck
       const pan=(step%2?1:-1)*.135
       let material=f[16]>1?'metal':inside>.67?'stone':'sand'
-      if(room.name==='bridge'||room.name==='trolley')material='stone'
+      if(room.name==='bridge'||room.name==='trolley'||f[0]<-117&&f[2]<-131.98)material='stone'
       this.fx(material+Math.floor(r(0,6)),amount,r(.886,1.039),pan)
       if(f[16]<.061&&inside<.24&&r()<.418)
         this.fx('splash'+step%2,.117*amount,r(1.07,1.86),-pan,.017)

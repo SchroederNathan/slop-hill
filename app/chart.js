@@ -10,8 +10,8 @@ const $=s=>document.querySelector(s)
 const red='#9e351d',ink='#354c47',paper='#efe3bc',blue='#1d6568'
 const size=356
 const sheets=new WeakMap()
-const stops=[19,21,studio,26,14,15,23,30,36,25,27,28,29,20,22,13,12,8,6,24,10]
-const landmark={25:'Lost property office',14:'Orpheum cinema',15:'Coast Radio',19:'Glassy Point light',23:'Winter Garden',24:'St. Clair chapel',30:'Air Post seaplane',36:'Route 9 bus'}
+const stops=[19,21,studio,43,26,14,15,23,30,36,25,27,28,29,20,22,13,12,8,6,24,10]
+const landmark={43:'Echo Rock survey',25:'Lost property office',14:'Orpheum cinema',15:'Coast Radio',19:'Glassy Point light',23:'Winter Garden',24:'St. Clair chapel',30:'Air Post seaplane',36:'Route 9 bus'}
 function mark([id,x,,z],bits){
   const done=has(bits,id)
   const fill=done?blue:ink
@@ -49,6 +49,7 @@ function markup(world,frame,focus){
     if(id===30||id===31)return bag?id===31:id===30
     if(id>=32&&id<=34)return has(bits,31)
     if(id===35)return postCount(bits)===3
+    if(id===45)return focus===45||has(bits,43)&&!has(bits,45)
     return stops.includes(id)
   }
   return `<svg id="sheet" tabindex="-1" viewBox="-178 -185 356 356" role="img" aria-label="Nautical chart of Morrow Quay. North is up. The blue arrow marks your position." text-anchor="middle">

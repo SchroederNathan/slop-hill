@@ -37,6 +37,11 @@ function instruction(id,p,q,last){
     if(y>17)return z< -51?'Bridge wing':'Pilot house'
     return id===10?'Foredeck':'Main deck'
   }
+  if(x< -103&&z< -118){
+    if(z> -126)return x< -131?'West landing':'Echo Rock span'
+    if(z< -157)return 'Listening gallery'
+    return z> -140?'Survey entrance':'Specimen hall'
+  }
   if(z< -143&&x<62&&x>46)return 'Lighthouse stairs'
   if(z< -73&&x>82&&x<95)return 'East sea wall'
   if(z< -73&&x< -90&&x> -104)return 'West sea wall'

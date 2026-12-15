@@ -87,7 +87,10 @@ export class Hud {
     show(this.task,nav)
     if(nav){
       const tracking=active(bits,this.picked)
-      if(tracking===studio||tracking===tray||picture(tracking)){
+      if(tracking===43||tracking===45){
+        text(this.header,'Echo Rock   /   April 6')
+        text(this.goal,tracking===43?'Find the survey hall':'Read the watch log')
+      }else if(tracking===studio||tracking===tray||picture(tracking)){
         text(this.header,'Wexler Photo   '+printCount(bits)+' / 3')
         const view=picture(tracking)
         text(this.goal,tracking===studio?'Find the film envelope':tracking===tray?

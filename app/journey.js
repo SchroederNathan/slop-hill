@@ -377,6 +377,10 @@ export class Journey {
       hud.helpTime=hud.guideTime=hud.taskTime=0
       return
     }
+    if(id===43&&!has(was,45)){
+      hud.picked=45
+      hud.bearing(t,21)
+    }
     if(id>=5&&notes[id]){this.read(id);return}
     if(id>=0&&id<=3){
       audio.ping(839,.041)

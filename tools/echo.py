@@ -101,3 +101,33 @@ def echo():
     text('VU',81,65,45,21,'strong',ink,7)
     text('dB',81,93,22,14,'normal',ink)
     text('M 4',81,128,33,11,'code',russet)
+    # Alternate the cream and green field forms used during the watch.
+    for i,(head,foot,n) in enumerate([
+       ('IDENTIFICATION','White comma','17-D'),('ECHO ROCK','North bank','6 / IV'),
+       ('TAIL CATALOGUE','St. Clair','07-B'),('WATCH LOG','Two voices','08-A')]):
+        bg=['#ebdbb5','#bdcbbe','#dccba5','#dfd9bf'][i]
+        d=canvas('echoForm'+str(i),134,187,bg)
+        rule(9,9,125,9,3,kelp)
+        text(head,67,24,113,14,'normal',ink,9)
+        rule(9,36,125,36,2,kelp)
+        if not i%2:
+            flukes(d,67,65,.751,kelp)
+            if i==0:
+                d.ellipse((89,50,94,56),chalk)
+                d.polygon([(89,52),(93,54),(86,60)],chalk)
+            else:
+                rule(21,50,32,54,2,chalk)
+                rule(25,49,36,53,2,chalk)
+        else:
+            for j in range(5):rule(13,49+10*j,120,49+10*j,1,mist)
+            for j in range(11):rule(14+10*j,48,14+10*j,89,1,mist)
+            for j in range(5):
+                y=[80,56,68,80,56][j]
+                a=15+21*j
+                d.line([(a+k,y+sin(k*.3+.013*j)*3+r.random()*1.5) for k in range(17)],ink,2)
+        text(foot,66,112,119,22,'script',night,angle=3)
+        rule(9,133,124,133,1,ink)
+        text('C  ROWE',39,146,54,9,'code',kelp)
+        text(n,101,145,35,11,'mono',russet)
+        text('NORTH CHANNEL  /  SURVEY',67,167,111,9,'normal',ink,7)
+        rule(9,178,125,178,2,kelp)
