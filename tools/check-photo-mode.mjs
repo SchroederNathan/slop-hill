@@ -4,6 +4,8 @@ import {chromium,webkit,firefox} from 'playwright'
 import assert from 'node:assert/strict'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 const game=JSON.parse(readFileSync('package.json')).name
+// SLOP HILL still reads the original saves after the title change.
+const settingsKey=(game==='slop-hill'?'the-bell-below':game)+'/settings'
 const base=process.env.BASE||'http://127.0.0.1:'+(game==='low-water'?5173:5174)+'/'
 const dir='.work/photo-mode/'
 mkdirSync(dir,{recursive:true})
@@ -58,7 +60,7 @@ try{
     const diff=(a,b)=>a.reduce((d,x,i)=>d+Math.abs(x-b[i]),0)/a.length
     const moment=()=>page.evaluate(()=>window.lab?[lab.time,...lab.frame.slice(0,18),lab.journey.frame.pulse?.health??0]:null)
     const tap=(x,y)=>touch?page.touchscreen.tap(x,y):page.mouse.click(x,y)
-    const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),game+'/settings')
+    const saved=()=>page.evaluate(key=>JSON.parse(localStorage.getItem(key)),settingsKey)
     const clean=async id=>{
       await key('h')
       await gone('#photo-tools')
@@ -69,7 +71,7 @@ try{
       return shot
     }
     try{
-      await page.addInitScript(k=>localStorage.setItem(k,JSON.stringify({sway:false,volume:0,flashes:false})),game+'/settings')
+      await page.addInitScript(k=>localStorage.setItem(k,JSON.stringify({sway:false,volume:0,flashes:false})),settingsKey)
       await page.goto(base,{timeout:90000})
       await page.waitForSelector('#enter',{timeout:90000})
       await click('#enter')
