@@ -1,6 +1,18 @@
 import {add,scale,rot,sub,plus,X,Y,Z,PI,mat,M,steel,tar,random} from './build.js'
 import ink from './print.js'
 
+// A mask can also follow a pressed or tapering skin. Positions run left
+// to right and bottom to top as in the flat enamel-sign pass.
+export function stencil(w,id,n,m,surface){
+  if(w.baking)return
+  const [x,y,s,t]=ink[id]
+  const paint={...M.grime,layer:44,pass:'letters'}
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
+    const cells=[[i/n,j/m],[(i+1)/n,j/m],[(i+1)/n,(j+1)/m],[i/n,(j+1)/m]]
+    w.face(...cells.map(([a,b])=>surface(a,b)),paint,0,cells.map(([a,b])=>[x+s*a,y+t*(1.-b)]))
+  }
+}
+
 // Keep the text on a physical surface. Tilt rotates a sheet about local X.
 // A negative quarter turn lays a page face up, with its top toward local -Z.
 export function lettering(w){

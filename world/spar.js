@@ -2,6 +2,7 @@
 // exposed ribs and the length of wing folded against the flooded street.
 import {PI,TAU,X,Y,Z,add,sub,unit,mix,clamp,random,mat} from './build.js'
 import {loft,trim,cap} from './form.js'
+import {stencil} from './lettering.js'
 import {ochre,cream,oxide,alu,sections} from './flight.js'
 import {rubber,frame} from './objects.js'
 
@@ -117,6 +118,8 @@ export function wings(f){
   segment(f,-1,cuts)
   segment(f,1,cuts.filter(s=>s<split),true)
   segment(f,1,cuts.filter(s=>s>split),true)
+  stencil(f,'floatID',20,9,(u,v)=>add(skin(-7.976+4.742*u,.578-.39*v,1),Y,.017))
+  stencil(f,'flyingPost',20,9,(u,v)=>add(skin(-4.487-3.27*u,.603-.385*v,-1),Y,-.018))
   exposed(f,1,4.893,false)
   exposed(f,1,5.353,true)
   for(let j=0;j<6;j++){

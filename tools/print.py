@@ -466,6 +466,62 @@ for i,code in enumerate(['MH 743','UV 056','MX 493','AN 180','GH 834','RN 271',
     d.rectangle((174,8,199,20),gold if not dark else rust)
     text('84',186,14,13,8,'code',coal if not dark else paper)
 
+# East Reach. Harbour Air Post had its own cancellation mark. The same gull
+# and wave are stamped on the envelopes in the forward locker.
+def crest(x,y,r,ink,bg):
+    d.ellipse((x-r,y-r,x+r,y+r),ink)
+    d.ellipse((x-r+5,y-r+5,x+r-5,y+r-5),bg)
+    d.ellipse((x-r+9,y-r+9,x+r-9,y+r-9),outline=ink,width=2)
+    d.polygon([(x-r*.76,y-r*.31),(x-r*.21,y-r*.27),(x,y-.03*r),
+        (x+r*.17,y-r*.26),(x+r*.76,y-r*.33),(x+r*.28,y-r*.13),
+        (x,y+r*.136),(x-r*.27,y-r*.13)],ink)
+    for j in range(2):
+        height=y+r*(.34+j*.183)
+        d.line([(x+r*(i/24-1)*.519,height+r*.054*math.sin(i*math.pi/12)) for i in range(49)],ink,max(2,int(r*.071)))
+
+canvas('flyingPost',430,121)
+for q in [-1,1]:
+    for j in range(4):
+        y=22+19*j
+        d.polygon([(215+q*44,y),(215+q*(212-21*j),y),(215+q*(195-21*j),y+13),(215+q*44,y+13)],paper)
+crest(215,60,58,sea,paper)
+canvas('floatID',396,93)
+text('M Q – 7 1 5',198,46,379,81,'strong','#252923',6)
+canvas('airMail',376,113,'#153f42')
+frame(5,3,paper,6)
+text('AIR  POST',186,50,320,52,'strong',paper,25)
+text('MORROW   QUAY   •   AIR   MAIL',188,90,306,16,'normal',gold,16)
+canvas('express',231,111,'#ddbf8c')
+frame(3,4,rust,3)
+text('EXPRESS',115,42,201,48,'strong',rust,11)
+text('N O .    7 1 5',115,83,154,22,'mono',coal)
+canvas('manifest',218,293,'#e4d9b9')
+text('FLIGHT    RECORD',109,31,182,23,'strong',coal,9)
+text('COAST   SERVICE     /    M Q  7 1 5',109,56,179,10,'mono',sea)
+for i in range(11):
+    y=74+i*18
+    rule(11,y,209,y,2,'#998c77')
+    if i<9:
+        text(['TV','RH','RH','RH','KS','KS','KS','KS','EJ'][i],27,y+10,19,11,'marker',sea)
+        text(['GULL','BEACON','STAFF','4 BOXES','FRESH','2 BAGS','MAIL','PILOT','DELAYED'][i],86,y+10,52,11,'marker',rust if i==8 else sea)
+        text('1'+str(24+i*3)+'5',152,y+10,34,11,'marker',sea)
+for x in [11,44,122,179,209]: rule(x,74,x,254,1,'#948c72')
+crest(177,233,25,rust,'#e4d9b9')
+text('M. Dobson',67,271,92,16,'script',coal,2,6)
+for j,name in enumerate(['ALTITUDE','AIR SPEED']):
+    canvas('cockpit'+str(j),128,128,'#151914')
+    for i in range(50):
+        t=i*2*math.pi/50
+        x,y=math.sin(t),-math.cos(t)
+        r=49 if i%5==0 else 54
+        rule(64+x*59,64+y*59,64+x*r,64+y*r,2 if i%5 else 3,
+           '#cf7335' if j==1 and 28<=i<39 else paper)
+        if i%5==0:
+            text(str(i//5 if j==0 else i*4),64+x*41,64+y*41,8 if not j or i==0 else 16,12,'normal',paper)
+    text(name,64,49,39,8,'normal',paper)
+    text('FT' if not j else 'KTS',64,83,16,7,'normal',paper)
+
+
 # Two replicated edge texels and seven clear pixels on each side.
 gutter=9
 # A MaxRects pass keeps the chart and the small frequency cards together.

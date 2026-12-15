@@ -2,6 +2,7 @@
 // Positive Z points at the hub. One float still supports the boarding steps.
 import {mat,PI,TAU,X,Y,Z,finishes,rot,add,plus,mix,scale,unit,sub} from './build.js'
 import {Frame} from './frame.js'
+import {stencil} from './lettering.js'
 import {loft,turn,trim,rim,cap} from './form.js'
 import {rubber,dirty,frame,red} from './objects.js'
 
@@ -99,6 +100,23 @@ function tail(f){
     [-6.216,.322,.36,3.146],[-4.328,.641,.648,2.904],[-2.856,.93,.915,2.659],
     [-2.239,1,1,2.584]].map(([z,w,h,y])=>shape.map(([x,v])=>[x*w,y+(v-2.584)*h,z]))
   loft(f,rows,i=>band(i),{closed:true,span:1.487})
+  for(const s of sides){
+    // Each side uses the same pair of skin stations. The tail narrows
+    // toward the rudder, so match the actual curvature at each end.
+    const i=s>0?13:25,j=i+s
+    stencil(f,'floatID',12,2,(u,v)=>{
+      const k=.067+.862*(s>0?1-u:u)
+      const low=mix(rows[4][i],rows[5][i],k)
+      const high=mix(rows[4][j],rows[5][j],k)
+      return add(mix(low,high,.17+.594*v),X,.016*s)
+    })
+    stencil(f,'flyingPost',16,2,(u,v)=>{
+      const k=.073+.879*(s>0?1-u:u)
+      const low=mix(rows[3][i],rows[4][i],k)
+      const high=mix(rows[3][j],rows[4][j],k)
+      return add(mix(low,high,.019+.944*v),X,.019*s)
+    })
+  }
   for(const row of rows.slice(1,-1))trim(f,row,.008,seam,4,true,Z)
   cap(f,[0,3.214,-7.958],rows[0],ochre,Z)
   f.obstacle([0,2.86,-3.346],[1.74,1.79,2.214],ochre)
@@ -157,6 +175,7 @@ function boarding(f){
   const doorPanel=new Frame(f,[-1.21,2.643,-2.249],-PI/2-.117)
   doorPanel.box([0,0,0],[1.332,1.838,.081],blue,true)
   doorPanel.box([0,0,.037],[1.258,1.735,.023],inner)
+  doorPanel.sign('airMail',[0,.403,.059],1.067,.325)
   const border=rim(1.237,1.681,.086,5).map(([x,y])=>[x,y,.058])
   trim(doorPanel,border,.017,alu,6,true,Z)
   doorPanel.box([-.448,-.143,.113],[.287,.047,.104],seam)
