@@ -13,8 +13,8 @@ try{
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,600))})
   const origin=[...pierPoint([0,.398,2.788]),bearing,-.134]
-  await page.addInitScript(p=>localStorage.setItem('low-water/1',JSON.stringify({pose:p,progress:7})),origin)
-  await page.goto('http://127.0.0.1:5173/')
+  await page.addInitScript(p=>localStorage.setItem('the-bell-below/1',JSON.stringify({pose:p,progress:7})),origin)
+  await page.goto('http://127.0.0.1:5174/')
   await page.waitForSelector('#enter')
   await page.click('#enter')
   await page.waitForFunction(()=>window.lab.frame[13]===21)

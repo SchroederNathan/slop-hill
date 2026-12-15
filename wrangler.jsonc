@@ -1,6 +1,6 @@
 {
   // Pages Direct Upload target. The cf CLI manages the project itself.
-  "name": "low-water",
+  "name": "the-bell-below",
   "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-12-14"
 }

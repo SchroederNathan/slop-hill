@@ -40,12 +40,12 @@ try{
       await visible('#finder')
     }
     await page.addInitScript(()=>{
-      if(!localStorage.getItem('low-water/1')){
-        localStorage.setItem('low-water/settings',JSON.stringify({weather:'sunbreak',sway:false,volume:0}))
-        localStorage.setItem('low-water/1',JSON.stringify({pose:[11.212,0,-75.347,-.088,-.069],progress:0}))
+      if(!localStorage.getItem('the-bell-below/1')){
+        localStorage.setItem('the-bell-below/settings',JSON.stringify({weather:'sunbreak',sway:false,volume:0}))
+        localStorage.setItem('the-bell-below/1',JSON.stringify({pose:[11.212,0,-75.347,-.088,-.069],progress:0}))
       }
     })
-    await page.goto(process.env.BASE||'http://127.0.0.1:5173/',{timeout:90000})
+    await page.goto(process.env.BASE||'http://127.0.0.1:5174/',{timeout:90000})
     await begin()
     await shot('Open')
     await empty()

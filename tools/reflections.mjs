@@ -14,7 +14,7 @@ try{
   const errors=[]
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('http://127.0.0.1:5173/')
+  await page.goto('http://127.0.0.1:5174/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready)
   const vehicles=await page.evaluate(async resolution=>{
     const {setup}=await import('/tools/streetscape.js')

@@ -7,7 +7,7 @@ try{
   const errors=[]
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1500))})
   p.on('pageerror',e=>errors.push(e.message))
-  await p.goto('http://127.0.0.1:5173/')
+  await p.goto('http://127.0.0.1:5174/')
   await p.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,{},{timeout:65000})
   const data=await p.evaluate(()=>{
     const {view:v}=lab

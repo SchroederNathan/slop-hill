@@ -4,7 +4,7 @@ import {mkdirSync} from 'node:fs'
 import {gallery,reelDeck} from '../world/north-bank.js'
 
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 mkdirSync('.work/shots',{recursive:true})
 const song=[1,3,2,1,3]
 const before=2**45+2**43+2**34+31
@@ -23,7 +23,7 @@ async function play(tag,width,height,touch){
     await p.waitForSelector('#north-view[hidden]',{state:'attached',timeout:55000})
     await p.waitForSelector('#hint.on')
     assert.match(await p.locator('#hint span').textContent(),/restored tape/)
-    const pose=await p.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')).pose)
+    const pose=await p.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')).pose)
     const [x,,z]=gallery[reelDeck]
     assert(Math.hypot(pose[0]-x,pose[2]-z)<.12)
   }
@@ -32,9 +32,9 @@ async function play(tag,width,height,touch){
   const key=(i,region='keys')=>hit(`#tape-${region} [data-call="${i}"]`)
   try{
     await p.addInitScript(({pose,before,touch})=>{
-      if(!localStorage.getItem('low-water/1')){
-        localStorage.setItem('low-water/1',JSON.stringify({pose,progress:before,picked:44}))
-        localStorage.setItem('low-water/settings',JSON.stringify({
+      if(!localStorage.getItem('the-bell-below/1')){
+        localStorage.setItem('the-bell-below/1',JSON.stringify({pose,progress:before,picked:44}))
+        localStorage.setItem('the-bell-below/settings',JSON.stringify({
           weather:touch?'nightRain':'sunbreak',volume:1,sway:!touch
         }))
       }
@@ -74,7 +74,7 @@ async function play(tag,width,height,touch){
       if(i===2)await shot('Reply')
     }
     await p.waitForSelector('#tape',{state:'hidden'})
-    const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+    const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
     assert.equal(saved.progress,before+2**44)
     assert.equal(saved.picked,-1)
     await watching()

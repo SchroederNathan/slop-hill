@@ -3,7 +3,7 @@ import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 const errors=[]
 mkdirSync('.work/shots',{recursive:true})
 async function menu(prefix,width,height,touch){
@@ -54,7 +54,7 @@ async function menu(prefix,width,height,touch){
     await click('#quit')
     await mode('title')
     assert.equal(await page.textContent('#enter span'),'Continue')
-    const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+    const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
     console.log(prefix,'checkpoint',state)
     assert(state.lamp)
     if(!touch)assert(state.pose[2]<31.4)
@@ -70,7 +70,7 @@ async function menu(prefix,width,height,touch){
     await click('#new')
     await click('#reset')
     await mode('play')
-    const empty=await page.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+    const empty=await page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
     assert(!empty.progress&&!empty.lamp&&empty.pose[2]>31.7)
   }finally{
     if(!page.isClosed()){

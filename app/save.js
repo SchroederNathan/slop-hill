@@ -2,7 +2,7 @@ import {start} from './simulation.js'
 import {forecasts} from './climate.js'
 import {clamp} from '../world/build.js'
 
-const slot='low-water/1',prefs='low-water/settings'
+const slot='the-bell-below/1',prefs='the-bell-below/settings'
 function read(key){
   try{return JSON.parse(localStorage.getItem(key))}catch{return null}
 }

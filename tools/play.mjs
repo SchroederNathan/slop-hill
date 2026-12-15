@@ -12,7 +12,7 @@ try{
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
   const shot=name=>page.screenshot({path:'.work/shots/live'+name+'.png'})
-  await page.goto(process.env.BASE||'http://127.0.0.1:5173/')
+  await page.goto(process.env.BASE||'http://127.0.0.1:5174/')
   await page.click('#enter')
   await page.waitForFunction(()=>document.pointerLockElement&&!document.hidden)
   const read=()=>page.evaluate(()=>window.lab.frame)

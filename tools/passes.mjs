@@ -3,7 +3,7 @@ const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--
 try{
   const page=await browser.newPage({viewport:{width:+process.env.W||1600,height:+process.env.H||900}})
   page.on('console',m=>{if(m.type()==='error')console.error(m.text())})
-  await page.goto('http://127.0.0.1:5173/')
+  await page.goto('http://127.0.0.1:5174/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready)
   if(process.env.EVAL)await page.evaluate(process.env.EVAL)
   const result=await page.evaluate(async params=>{

@@ -19,7 +19,7 @@ try{
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1900))})
-  await page.goto('http://127.0.0.1:5173/')
+  await page.goto('http://127.0.0.1:5174/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,{},{timeout:75000})
   await page.addStyleTag({content:'*{transition:none!important}'})
   mkdirSync('.work/proofs',{recursive:true})

@@ -7,7 +7,7 @@ import {approach} from '../world/bearings.js'
 import {build} from '../world/index.js'
 
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
-const world=build(true),base=process.env.BASE||'http://127.0.0.1:5173/'
+const world=build(true),base=process.env.BASE||'http://127.0.0.1:5174/'
 mkdirSync('.work/shots',{recursive:true})
 const page=await browser.newPage({viewport:{width:1400,height:786}})
 const errors=[]
@@ -17,13 +17,13 @@ const shot=name=>page.screenshot({path:'.work/shots/home'+name+'.png'})
 const press=k=>page.keyboard.press(k)
 const mode=n=>page.waitForFunction(n=>document.documentElement.dataset.mode===n,n)
 const wait=ms=>page.waitForTimeout(ms)
-const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
 const prompt=s=>page.waitForFunction(s=>document.querySelector('#hint.on span')?.textContent===s,s,{timeout:6000})
 async function place(id,bits){
   const [x,y,z]=approach[id]
   const [,u,v,w]=world.signals.find(s=>s[0]===id)
   const pose=[x,y,z,Math.atan2(x-u,z-w),Math.atan2(v-y-1.62,Math.hypot(x-u,z-w))]
-  await page.evaluate(({pose,progress})=>localStorage.setItem('low-water/1',JSON.stringify({pose,progress})),{pose,progress:bits})
+  await page.evaluate(({pose,progress})=>localStorage.setItem('the-bell-below/1',JSON.stringify({pose,progress})),{pose,progress:bits})
 }
 async function load(){
   await page.reload({timeout:90000})
@@ -46,7 +46,7 @@ try{
   await prompt('Take Ben’s tin boat')
   await shot('Booth')
   await press('e')
-  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('low-water/1')).progress===0x3001f)
+  await page.waitForFunction(()=>JSON.parse(localStorage.getItem('the-bell-below/1')).progress===0x3001f)
   await wait(517)
   await shot('Stowed')
   await quit()

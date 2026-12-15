@@ -12,7 +12,7 @@ for(const open of [58,61,75]){
 assert.equal(bearing(0),0)
 assert.equal(bearing(Math.PI/2),270)
 assert.equal(bearing(-Math.PI/2),90)
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 mkdirSync('.work/shots',{recursive:true})
 try{
@@ -45,8 +45,8 @@ try{
     }
     const shot=s=>page.screenshot({path:'.work/shots/'+name+s+'.png'})
     await page.addInitScript(()=>{
-      localStorage.setItem('low-water/settings',JSON.stringify({weather:'sunbreak'}))
-      localStorage.setItem('low-water/1',JSON.stringify({pose:[11.212,0,-75.347,-.088,-.069],progress:0}))
+      localStorage.setItem('the-bell-below/settings',JSON.stringify({weather:'sunbreak'}))
+      localStorage.setItem('the-bell-below/1',JSON.stringify({pose:[11.212,0,-75.347,-.088,-.069],progress:0}))
     })
     await page.goto(base,{timeout:90000})
     await page.waitForSelector('#enter',{timeout:90000})

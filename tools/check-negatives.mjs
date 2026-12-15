@@ -7,7 +7,7 @@ try{
     const page=await browser.newPage()
     await page.route('**/test-film',route=>route.fulfill({body:'<canvas width="1234" height="714"></canvas>',contentType:'text/html'}))
     if(temporary)await page.addInitScript(()=>Object.defineProperty(window,'indexedDB',{get(){throw new DOMException('Blocked')}}))
-    await page.goto('http://127.0.0.1:5173/test-film')
+    await page.goto('http://127.0.0.1:5174/test-film')
     const saved=await page.evaluate(async ()=>{
       const {Roll,expose}=await import('/app/negatives.js')
       const roll=window.roll=new Roll()

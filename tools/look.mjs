@@ -8,7 +8,7 @@ try{
   page.on('console',m=>{if(['error','warning'].includes(m.type())&&errors.length<4){errors.push(m.text());console.log(m.type(),m.text().slice(0,2800))}})
   page.on('pageerror',e=>{errors.push(e.message);console.log('page error',e.message)})
   page.on('response',r=>{if(r.status()>=400)console.log('bad response',r.url(),r.status())})
-  await page.goto(process.env.BASE||'http://127.0.0.1:5173/')
+  await page.goto(process.env.BASE||'http://127.0.0.1:5174/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,{},{timeout:50000})
   await page.addStyleTag({content:'*{transition:none!important}'})
   mkdirSync('.work/shots',{recursive:true})

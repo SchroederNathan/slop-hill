@@ -10,7 +10,7 @@ const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--
 try{
   const p=await browser.newPage({viewport:{width:864,height:486}})
   p.on('pageerror',e=>console.log(e.message))
-  await p.goto('http://127.0.0.1:5173/')
+  await p.goto('http://127.0.0.1:5174/')
   await p.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready)
   const {book,step}=await p.evaluate(poses=>{
     const m=window.lab,v=m.view

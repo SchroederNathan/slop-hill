@@ -5,7 +5,7 @@ import {build} from '../world/index.js'
 import {sight} from '../world/exposures.js'
 import {approach} from '../world/bearings.js'
 import {band} from '../world/receivers.js'
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 const {signals}=build(true)
 const pose=id=>{
@@ -22,7 +22,7 @@ async function test(tag,width,height,touch){
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
   page.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.error(m.text().slice(0,300))}})
   page.on('response',r=>{if(r.status()>=400)errors.push(r.status()+' '+r.url())})
-  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
   const click=q=>touch?page.tap(q):page.click(q)
   const use=()=>touch?click('[data-action=use]'):page.keyboard.press('e')
   const shot=name=>page.screenshot({path:'.work/shots/fm'+tag+name+'.png'})
@@ -41,9 +41,9 @@ async function test(tag,width,height,touch){
     await page.addInitScript(positions=>{
       if(!sessionStorage.getItem('leg'))sessionStorage.setItem('leg','0')
       const id=Number(sessionStorage.getItem('leg'))
-      const data=JSON.parse(localStorage.getItem('low-water/1'))||{progress:2**41}
-      localStorage.setItem('low-water/1',JSON.stringify({...data,pose:positions[id]}))
-      localStorage.setItem('low-water/settings',JSON.stringify({volume:0,weather:'sunbreak'}))
+      const data=JSON.parse(localStorage.getItem('the-bell-below/1'))||{progress:2**41}
+      localStorage.setItem('the-bell-below/1',JSON.stringify({...data,pose:positions[id]}))
+      localStorage.setItem('the-bell-below/settings',JSON.stringify({volume:0,weather:'sunbreak'}))
     },band.map((_,id)=>pose(id)))
     for(const [id,freq] of band.entries()){
       if(id===0)await page.goto(base,{timeout:90000})

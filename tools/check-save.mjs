@@ -16,7 +16,7 @@ const sim=simulation(instance.exports,{blocks:[ground],signals:[[31,0,1.4,-1.3,1
 
 for(const mask of [0,1,0xffff,0x1ffff,0x800005,0xffffff,0x1000001,0x8100801f,0xffffffff,2**40+3,2**52+2**31+9,Number.MAX_SAFE_INTEGER]){
   const lamp=!!(mask&1)
-  store.set('low-water/1',JSON.stringify({pose:start,progress:mask,lamp}))
+  store.set('the-bell-below/1',JSON.stringify({pose:start,progress:mask,lamp}))
   const prev=new Checkpoint()
   assert.equal(prev.progress,mask)
   assert.equal(prev.picked,-1)

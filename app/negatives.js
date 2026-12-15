@@ -4,7 +4,7 @@
 const stores=['prints','negatives']
 function album(){
   return new Promise((resolve,reject)=>{
-    const task=indexedDB.open('low-water/photographs',1)
+    const task=indexedDB.open('the-bell-below/photographs',1)
     task.onupgradeneeded=()=>{
       const db=task.result
       db.createObjectStore('prints',{keyPath:'id'})

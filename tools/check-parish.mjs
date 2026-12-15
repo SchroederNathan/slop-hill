@@ -21,10 +21,10 @@ try{
     const pose=[...p,Math.atan2(-dx,-dz),Math.atan2(y-p[1]-1.6,Math.hypot(dx,dz))]
     await page.addInitScript(({pose,initial,id})=>{
       if(location.search!=='?visit='+id)return
-      const prev=JSON.parse(localStorage.getItem('low-water/1')||'null')
-      localStorage.setItem('low-water/1',JSON.stringify({pose,progress:prev?.progress??initial}))
+      const prev=JSON.parse(localStorage.getItem('the-bell-below/1')||'null')
+      localStorage.setItem('the-bell-below/1',JSON.stringify({pose,progress:prev?.progress??initial}))
     },{pose,initial,id})
-    await page.goto('http://127.0.0.1:5173/?visit='+id)
+    await page.goto('http://127.0.0.1:5174/?visit='+id)
     await page.waitForSelector('#enter')
     await page.click('#enter')
     await page.waitForFunction(id=>lab.frame[13]===id,id,{timeout:9000})
@@ -40,7 +40,7 @@ try{
   const data=await page.evaluate(async()=>{
     const {journey:j,view}=lab
     await j.audio.ready
-    return {mask:lab.frame[12],saved:JSON.parse(localStorage.getItem('low-water/1')).progress,
+    return {mask:lab.frame[12],saved:JSON.parse(localStorage.getItem('the-bell-below/1')).progress,
       stamp:view.bellAt,audio:j.audio.available}
   })
   assert.equal(data.mask,1+(1<<24)+(1<<26))

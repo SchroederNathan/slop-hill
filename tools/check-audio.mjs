@@ -5,7 +5,7 @@ try{
   const page=await browser.newPage()
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
-  await page.goto('http://127.0.0.1:5173/')
+  await page.goto('http://127.0.0.1:5174/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready)
   const results=await page.evaluate(async ()=>{
     const {QuayAudio}=await import('/app/audio.js')

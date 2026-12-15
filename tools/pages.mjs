@@ -39,7 +39,7 @@ console.log(Object.keys(manifest).length+' files, '+(size/1e6).toFixed(2)+' MB'+
 if(process.argv[2]==='publish'||process.argv[2]==='dry-run'){
   const rev=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
   const args=['pages','deployments','create',config.name,'--manifest',JSON.stringify(manifest),
-    '--branch','main','--commit-hash',rev,'--commit-message','Low Water / Morrow Quay']
+    '--branch','main','--commit-hash',rev,'--commit-message','The Bell Below / Morrow Quay']
   if(process.argv[2]==='dry-run')args.push('--dry-run')
   const result=JSON.parse(execFileSync('cf',args,{encoding:'utf8'}))
   if(result.bodyKind==='multipart')console.log('Pages manifest validated by cf')

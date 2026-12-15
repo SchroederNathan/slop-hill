@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
 import {mkdirSync} from 'node:fs'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 const errors=[]
 mkdirSync('.work/shots',{recursive:true})
 try{
@@ -77,7 +77,7 @@ try{
     await mode('pause-menu')
     await tap('#quit')
     await mode('title')
-    await p.evaluate(()=>localStorage.setItem('low-water/1',JSON.stringify({
+    await p.evaluate(()=>localStorage.setItem('the-bell-below/1',JSON.stringify({
       pose:[-1.82,0,31.8,-.059,.116],progress:2**31+2**34+2**5,picked:32,
     })))
     await p.reload()

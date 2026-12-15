@@ -18,9 +18,9 @@ const errors=[]
 const page=await browser.newPage({viewport:{width:1440,height:810}})
 page.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 page.on('pageerror',e=>errors.push(e.message))
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 const check=async s=>page.waitForFunction(s=>document.querySelector('#hint.on span')?.textContent===s,s,{timeout:4500})
-const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+const save=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
 const press=k=>page.keyboard.press(k)
 const wait=n=>page.waitForTimeout(n)
 mkdirSync('.work/shots',{recursive:true})
@@ -29,7 +29,7 @@ try{
   await page.waitForSelector('#enter')
   const [x,y,z]=approach[27],[,u,v,w]=world.signals.find(s=>s[0]===27)
   const pose=[x,y,z,Math.atan2(x-u,z-w),Math.atan2(v-y-1.62,Math.hypot(x-u,z-w))]
-  await page.evaluate(pose=>localStorage.setItem('low-water/1',JSON.stringify({pose,progress:1})),pose)
+  await page.evaluate(pose=>localStorage.setItem('the-bell-below/1',JSON.stringify({pose,progress:1})),pose)
   await page.reload()
   await page.click('#enter')
   await check('Start the luggage line')

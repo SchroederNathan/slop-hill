@@ -33,16 +33,16 @@ const errors=[]
 p.on('pageerror',e=>errors.push(e.message))
 p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 const key=k=>p.keyboard.press(k)
-const save=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+const save=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
 const event=msg=>p.waitForFunction(msg=>document.querySelector('#toast')?.textContent.includes(msg),msg,{timeout:5000})
 const action=str=>p.waitForFunction(str=>document.querySelector('#hint.on span')?.textContent===str,str,{timeout:5700})
 const reload=async progress=>{
-  if(progress!=null)await p.evaluate(c=>localStorage.setItem('low-water/1',JSON.stringify(c)),{pose,progress})
+  if(progress!=null)await p.evaluate(c=>localStorage.setItem('the-bell-below/1',JSON.stringify(c)),{pose,progress})
   await p.reload()
   await p.click('#enter')
 }
 try{
-  await p.goto(process.env.BASE||'http://127.0.0.1:5173/')
+  await p.goto(process.env.BASE||'http://127.0.0.1:5174/')
   await p.waitForSelector('#enter')
   const notes=(1<<28)|(1<<25)|1
   await reload(notes)

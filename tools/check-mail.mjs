@@ -31,13 +31,13 @@ function pose(id){
 }
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 const p=await browser.newPage({viewport:{width:1440,height:810}})
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 const errors=[]
 p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
 p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
 const key=k=>p.keyboard.press(k)
 const mode=m=>p.waitForFunction(m=>document.documentElement.dataset.mode===m,m)
-const save=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+const save=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
 const text=(el,msg,timeout=5500)=>p.waitForFunction(([selector,str])=>document.querySelector(selector)?.textContent.includes(str),[el,msg],{timeout})
 const hint=msg=>text('#hint.on span',msg)
 const toast=msg=>text('#toast.on',msg)
@@ -55,7 +55,7 @@ async function arrive(id,picked=-1){
     await p.click('#quit')
     await mode('title')
   }
-  await p.evaluate(s=>localStorage.setItem('low-water/1',JSON.stringify(s)),{pose:pose(id),progress:flags,picked})
+  await p.evaluate(s=>localStorage.setItem('the-bell-below/1',JSON.stringify(s)),{pose:pose(id),progress:flags,picked})
   await p.reload()
   await p.click('#enter')
   await mode('play')

@@ -7,7 +7,7 @@ try{
   const page=await browser.newPage({viewport:{width,height}})
   page.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,1600))})
   page.on('pageerror',e=>console.log('page error',e.message))
-  await page.goto(process.env.BASE||'http://127.0.0.1:5173/')
+  await page.goto(process.env.BASE||'http://127.0.0.1:5174/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,{},{timeout:50000})
   if(process.env.EVAL)await page.evaluate(process.env.EVAL)
   const stats=await page.evaluate(async ({n,preset,pose})=>{

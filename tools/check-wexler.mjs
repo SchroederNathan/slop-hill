@@ -8,7 +8,7 @@ import {approach} from '../world/bearings.js'
 import {build} from '../world/index.js'
 import {has} from '../app/story.js'
 
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 const {signals}=build(true)
 mkdirSync('.work/shots',{recursive:true})
@@ -29,7 +29,7 @@ async function play(tag,width,height,touch){
   const click=q=>touch?page.tap(q):page.click(q)
   const act=(label,key)=>touch?click('[data-action='+label+']'):page.keyboard.press(key)
   const mode=k=>page.waitForFunction(k=>document.documentElement.dataset.mode===k,k)
-  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('low-water/1')))
+  const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
   const visible=q=>page.waitForSelector(q)
   const hidden=q=>page.waitForSelector(q,{state:'hidden'})
   const shot=async label=>{
@@ -68,16 +68,16 @@ async function play(tag,width,height,touch){
     const first=target(studio)
     await page.addInitScript(first=>{
       const initial={progress:2**31+2**35+31}
-      const state=JSON.parse(localStorage.getItem('low-water/1'))||initial
+      const state=JSON.parse(localStorage.getItem('the-bell-below/1'))||initial
       if(!sessionStorage.getItem('entered')){
-        localStorage.setItem('low-water/settings',JSON.stringify({weather:'sunbreak',sway:false,volume:0}))
+        localStorage.setItem('the-bell-below/settings',JSON.stringify({weather:'sunbreak',sway:false,volume:0}))
         sessionStorage.setItem('entered','1')
         state.pose=first
       }
       const pose=JSON.parse(sessionStorage.getItem('leg'))
       if(pose)state.pose=pose
       sessionStorage.removeItem('leg')
-      localStorage.setItem('low-water/1',JSON.stringify(state))
+      localStorage.setItem('the-bell-below/1',JSON.stringify(state))
     },first)
     await move(first)
     await shot('Envelope')

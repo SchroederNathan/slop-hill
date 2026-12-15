@@ -16,7 +16,7 @@ for(const choice of forecasts){
   if(choice==='squall'||choice==='nightRain')assert(lo>.785)
 }
 
-const base=process.env.BASE||'http://127.0.0.1:5173/'
+const base=process.env.BASE||'http://127.0.0.1:5174/'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 try{
   for(const mobile of [false,true]){
@@ -36,7 +36,7 @@ try{
     for(const choice of forecasts){
       await page.selectOption('#weather',choice)
       await page.waitForTimeout(282)
-      const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('low-water/settings')))
+      const s=await page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/settings')))
       assert.equal(s.weather,choice)
       if(mobile)assert(!s.flashes)
       if(!process.env.BASE){
