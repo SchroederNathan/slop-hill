@@ -156,6 +156,13 @@ def pack():
             break
         else:
             batches.append({k:im})
+    before=set(prints)
+    from echo import echo
+    echo()
+    plates={k:v for k,v in prints.items() if k not in before}
+    layout(plates,S)
+    batches.append(plates)
+    cards.update(plates)
     rng=np.random.default_rng(658)
     pages=[]
     pos={}

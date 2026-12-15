@@ -137,6 +137,7 @@ export function crossing(w){
   }
   f.box([0,3.453,-.081],[3.58,.891,.214],tar)
   for(const y of [3.024,3.879])f.box([0,y,.031],[3.653,.053,.033],safety)
+  f.sign('echoGate',[0,3.454,.031],3.417,.803)
   wallLamp(f,[-1.633,2.471,.026],[.122,.076,.04])
   passage(new Frame(w,[start,deck,wallZ],PI/2))
   const z=wallZ
