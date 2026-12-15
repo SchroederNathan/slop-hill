@@ -87,11 +87,36 @@ try{
         v.options.rain=i/12
         lab.shot(-109.6+.03*i,4.49,90.98-.101*i,.041+.13*i,.058-.012*i,5.132+i/60)
       }
-      return {...result,gl:r.getContext().getError()}
+      // Walked districts must release static CPU arrays, even when the
+      // first draw was a shadow or depth mask. Unseen meshes remain usable.
+      let buildings=0,props=0,pending=0
+      function uploaded(g){
+        if(g.index.array){
+          if(!g.index.array.length)throw Error('Detached index awaiting first draw')
+          pending++
+          return false
+        }
+        if(!g.index.count||!Number.isFinite(g.boundingSphere?.radius))throw Error('Missing bounds or faces')
+        for(const a of Object.values(g.attributes)){
+          if(!a.count||a.array!==null)throw Error('Static vertex array retained after upload')
+        }
+        return true
+      }
+      for(const {mesh,cover} of v.buildings){
+        if(uploaded(mesh.geometry))buildings++
+        if(cover)uploaded(cover.mask.geometry)
+      }
+      for(const {mesh} of v.cutout){
+        if(!mesh.isInstancedMesh)continue
+        if(!mesh.instanceMatrix.array?.length)throw Error('Released live instance transforms')
+        if(uploaded(mesh.geometry))props++
+      }
+      return {...result,buildings,props,pending,gl:r.getContext().getError()}
     },{portrait,LessEqualDepth,EqualDepth})
     console.log(driver,portrait?'portrait':'landscape',stats)
     assert.deepEqual(errors,[])
     assert.equal(stats.gl,0)
+    assert(stats.buildings>100&&stats.props>50&&stats.pending>0)
     assert(stats.main>=12&&stats.mirror>=6&&stats.masks>100)
     assert(portrait?stats.cutouts===0:stats.cutouts>100)
     assert(stats.changed<stats.pixels*.000001)

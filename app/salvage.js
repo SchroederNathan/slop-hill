@@ -36,6 +36,16 @@ export async function loadProps(r,reduced,inc){
   return {data:raw,diffuse,normal}
 }
 
+// Only permanent meshes can release CPU data after WebGL consumes it.
+// Unseen LODs keep their arrays. Bounds, counts and shared depth attributes
+// survive the upload. Losing this context checkpoints and reloads the game.
+function release(){this.array=null}
+function immutable(g){
+  if(!g.boundingSphere)g.computeBoundingSphere()
+  for(const a of Object.values(g.attributes))a.onUpload(release)
+  g.index.onUpload(release)
+}
+
 export function populate(view,world,pack){
   const {data,diffuse,normal}=pack
   const trail=footTrail()
@@ -107,5 +117,14 @@ export function populate(view,world,pack){
   view.fireReceivers.index(groups,view.fires)
   view.cutoutCovers=cutoutDepth(view.cutout,worldV,u,defines)
   view.arrange=culler(groups,view.occlusion,view.mobile,view.fireReceivers)
+  // Finish all CPU reads for rays, wind and visibility before the first draw.
+  for(const {mesh,cover} of view.buildings){
+    immutable(mesh.geometry)
+    if(cover)immutable(cover.mask.geometry)
+  }
+  for(const {id,meshes} of groups){
+    if(id==='filmstrip_projector_8mm')continue // spools animates the scan on the CPU
+    for(const mesh of meshes)immutable(mesh.geometry)
+  }
   return {props,depth}
 }
