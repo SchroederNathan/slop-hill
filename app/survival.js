@@ -1,5 +1,6 @@
 import {act,Usher} from './encounters.js'
 import {operator} from './cast/company.js'
+import {Spray} from './spray.js'
 import {clamp} from '../world/build.js'
 
 const $=s=>document.querySelector(s)
@@ -27,6 +28,7 @@ export class Survival {
   constructor(journey){
     this.j=journey
     this.guide=new Usher(journey.world.harbour)
+    this.spray=new Spray(journey.view)
     this.health=$('#health')
     this.energy=$('#energy')
     this.meter=$('#condition')
@@ -37,10 +39,10 @@ export class Survival {
   reset(restart=false){
     this.j.view.cast.clear()
     this.guide.reset()
+    this.spray.clear()
     this.since=-Infinity
     this.here=null
     this.shiver=0
-    this.connect=0
     this.shock=0
     this.shade=0
     this.caught=false
@@ -194,6 +196,7 @@ export class Survival {
     }
     this.injury(p,dt)
     this.animate(dt)
+    this.spray.tick(f,before,t,p.contactSerial!==q.contactSerial&&struck(p))
     this.vignette(p)
     return false
   }

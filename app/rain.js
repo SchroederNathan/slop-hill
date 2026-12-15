@@ -4,6 +4,8 @@ import common from './shaders/common.glsl?raw'
 import vertex from './shaders/rain.vert?raw'
 import fragmentShader from './shaders/rain.frag?raw'
 import rings from './shaders/rings.frag?raw'
+import imprint from './shaders/footfall.vert?raw'
+import {makeStream} from './spray.js'
 
 // Two interleaved volumes. The small one resolves individual impacts around
 // your feet. Both wrap in world coordinates, independent of camera rotation.
@@ -28,6 +30,13 @@ export function downpour(view){
     depthWrite:false,depthTest:false,premultipliedAlpha:true,transparent:true,blending:T.AdditiveBlending,
   }))
   ring.frustumCulled=false
+  const steps=view.steps=makeStream(58,['mark'])
+  const waves=new T.Mesh(steps.geo,new T.ShaderMaterial({
+    vertexShader:imprint,fragmentShader:rings,uniforms:u,
+    depthWrite:false,depthTest:false,premultipliedAlpha:true,transparent:true,blending:T.AdditiveBlending,
+  }))
+  waves.frustumCulled=false
+  ring.add(waves)
   const n=mobile?512:1280,span=mobile?12:22
   const field=new T.WebGLRenderTarget(n,n,{depthBuffer:false})
   const at=new T.Vector3(0,0,1/span)
@@ -38,7 +47,8 @@ export function downpour(view){
   const snap=v=>Math.round(v*n/span)*span/n
   view.updateRings=(amount,p)=>{
     geometry.instanceCount=Math.ceil(capacity*Math.min(1,.033+amount*.967))
-    if(amount<=.001||p.y>10.5){
+    waves.visible=steps.active(u.time.value,1)
+    if((amount<=.001&&!waves.visible)||p.y>10.5){
       u.ringMap.value=view.dummy
       at.x=at.y=1e4
       return

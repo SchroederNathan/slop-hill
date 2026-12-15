@@ -89,7 +89,14 @@ try{
     impacts.push(f.contact)
     assert(f.contactSerial===i&&f.hand===(i===1?-1:1))
     await shot('Hit'+i)
-    await step(34)
+    await step(7)
+    const brine=await page.evaluate(()=>{
+      const spray=lab.journey.survival.spray
+      return spray.mesh.visible&&spray.cloud.geo.instanceCount
+    })
+    assert(brine>30)
+    await shot('Spray'+i)
+    await step(27)
   }
   assert.deepEqual(impacts,['contact','down'])
   f=await step(43)
@@ -126,5 +133,12 @@ try{
   await step(44)
   await shot('Wake')
   console.log('Woke at',f.pose,f.health,f.mercy)
+  await start(6,7.61)
+  await page.keyboard.down('KeyW')
+  await step(61)
+  await page.keyboard.up('KeyW')
+  const footfalls=await page.evaluate(()=>lab.view.steps.geo.instanceCount)
+  assert(footfalls>0)
+  console.log(footfalls,'water impacts')
   assert.deepEqual(errors,[])
 }finally{await browser.close()}

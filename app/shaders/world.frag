@@ -548,7 +548,7 @@ void main(){
         vec3 damp=texture(grainMap,p.xz*.084).rgb;
         float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5)-porous*.169+.056*wake-.036*contact;
         #ifndef SALVAGE
-        if(rain>.001&&distanceToEye<18.&&mirrorPass<.5){
+        if(ringArea.x<500.&&distanceToEye<18.&&mirrorPass<.5){
             float cover=rainHeight(p)-p.y;
             float open=1.-smoothstep(.036,.091,cover);
             wetness+=rain*open*.076;
