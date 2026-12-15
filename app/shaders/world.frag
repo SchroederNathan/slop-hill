@@ -841,6 +841,19 @@ void main(){
         metallic=.019;
         base*=printInBath?1.03:.552;
     }
+    if(finish==F_BONE){
+        vec2 pith=vec2(p.x+.674*p.y,p.z-.959*p.y);
+        vec3 grain=texture(diffuseMaps,vec3(pith*1.613,10.)).rgb;
+        vec3 detail=texture(grainMap,pith*6.817).rgb;
+        vec3 pores=texture(normalMaps,vec3(pith*2.87,2.)).rgb;
+        float patina=smoothstep(.371,.742,dot(grain,vec3(.411,.37,.219))*.651+.349*detail.g);
+        float age=.841+.136*ng.y+.159*dry;
+        base=pow(tint,vec3(2.2))*age*(.456+.284*patina+.334*detail.b);
+        base*=mix(vec3(.793,.612,.428),vec3(1.),smoothstep(.031,.463,grain.r));
+        rough=.517+.218*grain.g+.087*detail.g;
+        metallic=0.;
+        slopes=(pores.rg-.5)*.283;
+    }
     if(finish==F_CINDER){
         base=vec3(.014,.009,.007)*(.25+1.9*d.r);
         slopes*=.78;

@@ -1,5 +1,6 @@
 // Echo Rock was a boat shed before the survey moved in. The new gallery
 // retained the slip rails, roof trusses and a strip of the old tile dado.
+import {specimen} from './specimen.js'
 import {M,mat,PI,X,Y,Z,add,scale,random,steel,tar,glass} from './build.js'
 import {Frame} from './frame.js'
 import {lamp,wallLamp,green} from './objects.js'
@@ -59,6 +60,7 @@ function supports(f){
         f.beam(add(p(j%2?-.174:-.927),u,1),add(q(j%2?-.927:-.174),u,1),.067,.095,rail,Z)
       }
     }
+    if(i===2)continue // Clear the ribs underneath the centre truss.
     f.tube([-end,5.251,z],[end,5.251,z],.027,tar,6)
     for(const x of [-9.021,-4.463,0,4.463,9.021]){
       f.tube([x,5.25,z],curve(x,z,-.916),.023,tar,7)
@@ -228,6 +230,7 @@ function wall(f,r){
 export function research(w,f){
   supports(f)
   canopy(f)
+  specimen(f,height)
   wall(f,random(9725))
   const g=random(229)
   for(const x of [-9.971,6.8,10.213])drape(f,[x,height(x)-.651,front+1.344],0,g(3.119,4.493),g(2.191,5.923),g)
