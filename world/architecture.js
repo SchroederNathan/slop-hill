@@ -2,7 +2,7 @@
 // shops. Far apartment windows use a single recessed glazing quad per bay.
 import {mat,M,random,steel,tar,PI,TAU,X,Y,Z,rot,add,plus,scale} from './build.js'
 import {Frame} from './frame.js'
-import {trade,shade} from './trades.js'
+import {trade,shade,oldPaint,shutter} from './trades.js'
 import {dirty,frame,green,red,cream,wallLamp,furniture} from './objects.js'
 import {drape,turf,bed} from './reclamation.js'
 import {lens} from './receivers.js'
@@ -83,7 +83,7 @@ function cornice(w,width,h,m){
   w.box([0,h+.297,-.074],[width,.431,.196],moss)
   w.box([0,h+.544,-.069],[width+.136,.097,.317],M.plate)
 }
-function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1){
+function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1,side=-1){
   const h=top+stories*3.28
   const count=Math.max(2,Math.round(span/(k%4===0?3.861:3.091)))
   const step=span/count,style=Math.floor(rng(0,100))
@@ -91,6 +91,9 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1){
   const rear=ground===2
   const corn=trim[k%6]
   const mid=Math.floor(count*.5)
+  const advert=oldPaint(w,lot,side,span,stories)
+  const industrial=ground===0&&(advert||(k+lot)%4===1||(k+side+lot)%5===0)
+  const loading=industrial?mid-(k%2): -1
   const heavy=k%3!==2
   const service=front||rear
   const lookout=front?w.lookout([-.025*span,1.899,1.567]):0
@@ -102,7 +105,7 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1){
     w.box([0,.36,.047],[span,.741,.147],moss)
     w.box([0,top-.178,.073],[span+.196,.362,.312],corn)
   }
-  if(k%3===2)for(let j=0;j<stories;j+=2){
+  if(k%3===2)for(let j=advert?2:0;j<stories;j+=2){
     w.box([0,top+.062+j*3.28,.053],[span+.034,.147,.163],corn)
   }
   for(let i=0;i<count;i++){
@@ -111,6 +114,8 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1){
     const code=k+style+i
     if(ground===1&&i===mid||rear&&i===0){
       doorway(w,x,code,front||k%2===0)
+    }else if(i===loading||industrial&&count>=5&&i===loading+1&&k%2===0){
+      shutter(w,x,step-.271,k+i,lot)
     }else if(ground!==3){
       const glass=rear?1.124:2.04
       const y=rear?2.484:2.004
@@ -130,6 +135,7 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1){
     for(let j=0;j<stories;j++){
       const y=top+1.588+j*3.28,wh=k%5?2.038:2.481
       const t=Math.floor(rng(0,211))
+      if(advert&&j<2)continue
       pane(w,x,y,.085,wide,wh,t)
       if(heavy&&sills&&j<6)w.detail(126,()=>{
         w.box([x,y-.5*wh-.081,.127],[wide+.288,.149,.338],corn)
@@ -147,7 +153,7 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1){
     }
     if((front||rear)&&i%3===0){
       const t=x-step*.5
-      w.box([t,h*.5,.087],[.388,h,.264],m)
+      if(!advert)w.box([t,h*.5,.087],[.388,h,.264],m)
       w.box([t,.83,.106],[.619,1.666,.451],M.cement)
     }
   }
@@ -201,7 +207,7 @@ export function block(w,x,z,width,depth,stories,k=0,yaw=0,lot=-1){
   for(let j=0;j<4;j++){
     const span=j%2?depth:width
     const front=new Frame(f,rot([0,0,j%2?width*.5:depth*.5],j*PI/2),j*PI/2)
-    wall(front,span,stories,k+j,j%2?0:1+j/2,r,m,true,4.39,lot)
+    wall(front,span,stories,k+j,j%2?0:1+j/2,r,m,true,4.39,lot,j)
     if((j+k)%3!==0){
       const leaves=random(Math.floor(x*9+z*73)+j*923)
       drape(front,[leaves(-.273,.273)*span,h+.352,.444],0,leaves(2.083,6.527),leaves(4.62,9.221),leaves)
