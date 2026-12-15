@@ -195,6 +195,14 @@ done
 
 The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. Compare the matching PNGs in `.work/shots/` from the same run order. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
 
+To measure loading memory, run the following in the same shell. Each command launches a fresh Chromium process and samples the combined JavaScript heap and backing storage until the first gameplay frame. The reported peak depends on garbage collection and the sampling interval. It excludes GPU memory and other browser processes. Set `QUALITY=eco` to repeat with Reduced textures.
+
+```sh
+for bundle in "$before" "$after" "$after" "$before"; do
+  BUNDLE="$bundle" node tools/profile-loading.mjs
+done
+```
+
 ### Trailer
 
 [Watch in HD](https://slop-hill.pages.dev/trailer/) · [Watch in 4K](https://slop-hill.pages.dev/trailer/?quality=4k) · [Get the 4K master](https://slop-hill.pages.dev/SLOP-HILL-4K.mp4)
