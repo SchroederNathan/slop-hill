@@ -2,11 +2,10 @@ import * as T from 'three'
 import {envelopes} from './airspace.js'
 import {apron,silt} from './silt.js'
 import {layers} from '../world/build.js'
-import pools from '../world/pools.js'
-import {maps} from '../world/reflections.js'
-import {pages} from '../world/bills.js'
+import {streetLayers} from '../world/texture-sets.js'
 
 const assetPages=import.meta.env.PROD?__ASSET_PAGES__:{}
+const texturePages=import.meta.env.PROD?__TEXTURE_PAGES__:{}
 
 async function complete(url,data,length){
   if(data.size!==length)return false
@@ -38,9 +37,27 @@ export async function asset(url,type){
   return new Blob(await Promise.all(pages.map(([path,n])=>download(path,n))),{type})
 }
 
-async function bitmap(url){
-  const source=await asset(url,'image/png')
+async function bitmap(url,slice){
+  const source=await (slice?slice():asset(url,'image/png'))
   return createImageBitmap(source,{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+}
+
+// Only the requested texture size is in this queue. Each array has its
+// own cache, released after upload. Slices share the compressed Blob.
+function sheets(pages){
+  const slices=new Map()
+  for(const [url,total,entries] of pages||[]){
+    let request,offset=0
+    for(const [key,length] of entries){
+      const start=offset
+      offset+=length
+      slices.set(key,async()=>{
+        request??=download(url,total)
+        return (await request).slice(start,start+length,'image/webp')
+      })
+    }
+  }
+  return slices
 }
 
 export async function picture(url,repeat=false){
@@ -56,20 +73,21 @@ export async function picture(url,repeat=false){
 export async function stack(size,suffix,progress,keys=layers,dir="surface"){
   const pixels=size*size*4
   const data=new Uint8Array(pixels*keys.length)
-  let i=0
-  async function fill(){
+  const packed=sheets(texturePages[dir+suffix+'-'+size])
+  const stride=Math.ceil(keys.length/3)
+  async function fill(first){
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=size
     const ctx=canvas.getContext('2d',{willReadFrequently:true})
-    while(i<keys.length){
-      const n=i++
+    for(let n=first;n<Math.min(first+stride,keys.length);n++){
       if(typeof keys[n]==='function'){
         keys[n](size,data.subarray(n*pixels,(n+1)*pixels))
         progress()
         continue
       }
       const depths=typeof keys[n]==='string'&&keys[n].endsWith('.png')
-      const image=await bitmap(depths?'/light/'+keys[n]:'/'+dir+'/'+keys[n]+suffix+'.webp')
+      const url=depths?'/light/'+keys[n]:'/'+dir+'/'+keys[n]+suffix+'.webp'
+      const image=await bitmap(url,packed.get(String(keys[n])))
       ctx.clearRect(0,0,size,size)
       ctx.imageSmoothingEnabled=!depths
       ctx.drawImage(image,0,0,size,size)
@@ -90,7 +108,7 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
       progress()
     }
   }
-  await Promise.all(Array.from({length:3},()=>fill()))
+  await Promise.all([fill(0),fill(stride),fill(2*stride)])
   const tex=new T.DataArrayTexture(data,size,size,keys.length)
   tex.generateMipmaps=true
   tex.wrapS=tex.wrapT=T.RepeatWrapping
@@ -105,16 +123,8 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
 }
 
 export async function materials(world,reduced,progress){
-  const interiors=Array.from({length:6},(_,i)=>`interior-${i}`)
-  const day=[...layers,'mariners',...pools]
-  const firstReflection=day.length
-  day.push(...maps)
-  const siltIndex=day.push((n,data)=>silt(world,n,data))-1
-  const roomIndex=day.length
-  day.push(...interiors,'remnants')
-  const billIndex=day.length
-  day.push(...pages)
-  const insertIndex=day.push('inserts')-1
+  const {day,firstReflection,siltIndex,roomIndex,billIndex,insertIndex}=
+    streetLayers((n,data)=>silt(world,n,data))
   let done=0
   function advance(){progress(++done/(day.length+layers.length+8))}
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,soles,range,noise]=await Promise.all([

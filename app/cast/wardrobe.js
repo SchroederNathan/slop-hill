@@ -11,8 +11,8 @@ import lighting from '../shaders/lighting.glsl?raw'
 import vertexShader from '../shaders/pelt.vert?raw'
 import surface from '../shaders/pelt.frag?raw'
 import {Pose} from './rig.js'
+import {castLayers as layers} from '../../world/texture-sets.js'
 
-const layers=['tissue','duck','serge','hide','oxide','nacre']
 const fragmentShader=[
   '#define FIGURE',common,...lightDefines(),fixtures,probes,surface.replace('// direct lighting',lighting),
 ].join('\n')
