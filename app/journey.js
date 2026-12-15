@@ -625,7 +625,12 @@ export class Journey {
       this.t+=dt
       this.tick(dt)
     }else if(this.mode==='title'||this.refresh>0){
-      if(this.mode==='title')this.t+=dt
+      if(this.mode==='title'){
+        // Leave the menu interactive at every refresh. Once the initial
+        // image settles, render the idle street at most 30 times a second.
+        this.t+=dt
+        if(this.refresh<=0&&this.t-this.coverTime<1/30-.0005)return
+      }
       this.refresh--
       this.draw()
     }

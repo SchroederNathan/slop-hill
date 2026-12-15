@@ -29,6 +29,21 @@ try{
     const go=async()=>{
       await page.goto(base,{timeout:90000})
       await page.waitForSelector('#enter',{timeout:90000})
+      if(!touch&&!process.env.BASE){
+        const frames=await page.evaluate(()=>{
+          const {journey:j,view:v}=lab
+          const draw=v.render,prev=j.prev
+          let frames=0
+          v.render=()=>frames++
+          try{
+            j.refresh=0
+            j.coverTime=j.t
+            for(let i=1;i<=120;i++)j.update(prev+i*1000/120)
+            return frames
+          }finally{v.render=draw;j.prev=performance.now()}
+        })
+        assert.equal(frames,30)
+      }
       await menu()
     }
     const adv=()=>click('#settings [data-open=graphics]')
