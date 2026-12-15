@@ -16,7 +16,6 @@ try{
       lab.freeze(true)
       lab.shot(-2.19,0,27.52,.39,-.194,6.2,0)
       const frame=lab.frame
-      v.options.temporal=false
       frame[11]=1
       const castAt=(x,z)=>[
         {kind:'Toller',id:1,time:2.31,x,y:0,z,yaw:.8},
@@ -24,6 +23,13 @@ try{
       ]
       const actors=castAt(-3.88,23.686)
       cast.step(actors,1/60)
+      // The touch default budgets one light. Exercise that budget, then
+      // require both kinds of shadow with enough tiles available.
+      v.resize(innerWidth,innerHeight,'eco')
+      v.render(frame,6.2)
+      const economical=u.localID.value.toArray()
+      v.resize(innerWidth,innerHeight,'high')
+      v.options.temporal=false // Compare shadowed and flat renders at the same sample.
       v.render(frame,6.2)
       const camera=v.torchCamera
       const target=v.camera.getWorldDirection(v.camera.position.clone()).multiplyScalar(3.2).add(v.camera.position)
@@ -60,11 +66,13 @@ try{
       v.render(frame,6.3)
       const cleared=u.mass.value.length()===0&&u.localID.value.toArray().every(i=>i===-1)&&!cast.near
       cast.clear()
-      return {lights,pads,delta,darker,similar,cleared,aim:Math.hypot(aim.x,aim.y),error:r.getContext().getError()}
+      return {economical,lights,pads,delta,darker,similar,cleared,aim:Math.hypot(aim.x,aim.y),error:r.getContext().getError()}
     })
     console.log(phone?'phone':'desktop',record)
     assert.deepEqual(errors,[])
     assert(record.aim<.0004)
+    assert.equal(record.economical.filter(i=>i!==-1).length,1)
+    assert(record.economical[0]<-1)
     assert(record.lights.some(i=>i<-1))
     assert(record.lights.some(i=>i>=0))
     assert(record.delta<.038&&record.pads===8&&record.cleared)
