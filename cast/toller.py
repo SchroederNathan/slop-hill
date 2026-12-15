@@ -12,7 +12,7 @@ from model import (Rig, X, Y, Z, SKIN, GUM, ENAMEL, CANVAS, WOOL, RUBBER, LEATHE
 from tailor import stud, tangent_basis, patch
 from hands import finger_bones, hand
 from glb import export
-from procession import gown
+from procession import gown, shawl
 
 sides = [(1,'_L'),(-1,'_R')]
 # Angle of pitch, yaw and cant. All masks look in slightly different
@@ -369,6 +369,7 @@ def ribcage(m):
 def sculpt(m):
     ribcage(m)
     gown(m)
+    shawl(m)
     for index in range(len(masks)):
         mask(m,index)
         wimple(m,index)
