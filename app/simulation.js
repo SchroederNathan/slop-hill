@@ -16,13 +16,15 @@ export function simulation(game,world){
   }
   for(const block of world.blocks)game.obstacle(...block)
   for(const node of world.signals)game.marker(...node)
+  for(const p of world.tripods||[])game.tripod(p.id,...p.here,...p.subject,Math.round(p.power*100))
   function frame(){
     const ptr=game.present()
-    const snapshot=new Float32Array(game.memory.buffer,ptr,134)
-    const state=new Float64Array(132)
+    const snapshot=new Float32Array(game.memory.buffer,ptr,135)
+    const state=new Float64Array(133)
     state.set(snapshot.subarray(0,128))
     state[12]+=snapshot[128]*65536+snapshot[133]*2**32
     state.set(snapshot.subarray(129,133),128)
+    state[132]=snapshot[134]
     return state
   }
   function spawn(position=start,progress=0,line=[0,0,0,0]){

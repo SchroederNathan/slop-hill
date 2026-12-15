@@ -48,6 +48,7 @@ function plate(w,site,i){
   })
 }
 export function surveyMarks(w){
+  w.tripods=prints
   for(const [i,p] of prints.entries()){
     if(i===0)ground(w,p)
     else plate(w,p,i)

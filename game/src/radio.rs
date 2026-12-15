@@ -55,7 +55,7 @@ fn receive(s: &mut Walker, number: i32, ready: bool) {
     s.sequence = s.sequence.wrapping_add(1);
 }
 
-pub fn operate(s: &mut Walker, cmd: Controls, signals: &[Signal]) {
+pub fn operate(s: &mut Walker, cmd: Controls, district: &District, eye: Vec3) {
     s.horn_delay = s.horn_delay.saturating_sub(1);
     if s.radio.active != 0 {
         if let Some(number) = s.radio.tune(cmd) {
@@ -63,13 +63,30 @@ pub fn operate(s: &mut Walker, cmd: Controls, signals: &[Signal]) {
         }
         return;
     }
+    if cmd.buttons & 64 != 0 {
+        if let Some(number) = photograph::expose(s, eye, district, cmd.dial) {
+            receive(s, number, true);
+        }
+        return;
+    }
     if cmd.buttons & 4 == 0 || s.focus < 0 || !s.grounded {
         return;
     }
-    let Some(item) = signals.iter().find(|i| i32::from(i.number) == s.focus) else {
+    let Some(item) = district
+        .signals
+        .iter()
+        .find(|i| i32::from(i.number) == s.focus)
+    else {
         return;
     };
     let ready = s.progress & item.requires == item.requires;
+    // Examining the survey label raises the camera. Only the shutter
+    // can record an exposure, and the subject need not be the label.
+    if ready && district.tripods.iter().any(|m| m.number == item.number) {
+        s.event = 64 + i32::from(item.number);
+        s.sequence = s.sequence.wrapping_add(1);
+        return;
+    }
     // Local machinery can be switched off and back on. Each pull is
     // independent of the receiver and fog signal state.
     if ready && matches!(item.number, 14 | 15 | 27) {

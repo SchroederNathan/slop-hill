@@ -9,6 +9,7 @@ use exact_game_spatial::Grid;
 mod bounce;
 mod conveyor;
 pub mod host;
+mod photograph;
 mod radio;
 #[cfg(test)]
 mod tests;
@@ -74,6 +75,8 @@ pub struct District {
     circuit: f32,
     #[data(owned)]
     signals: Vec<Signal>,
+    #[data(owned)]
+    tripods: Vec<photograph::Tripod>,
     origin: Vec3,
     yaw: f32,
     pitch: f32,
@@ -238,7 +241,8 @@ impl Game for LowWater {
             let forward = rotation.rotate(-Vec3::Z);
             s.focus = focus(w, eyes(at, &s), forward, &args.signals, sources, s.progress);
             let sequence = s.sequence;
-            radio::operate(&mut s, cmd, &args.signals);
+            let eye = eyes(at, &s);
+            radio::operate(&mut s, cmd, args, eye);
             if sequence != s.sequence && s.event == 21 && args.wheel.radius > 0. {
                 s.ride = wheel::Ride::board(at);
             }

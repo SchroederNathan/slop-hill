@@ -373,3 +373,52 @@ fn discoveries_on_different_words_remain_independent() {
     let mut copy = Sim::load::<LowWater>(&game.save()).unwrap();
     assert_eq!(play(&mut copy, 2, 0., 0).state.progress, after.progress);
 }
+
+#[test]
+fn survey_plates_do_not_count_as_exposures() {
+    let mut layout = room();
+    let lock = 1 << 38;
+    let plate = 1 << 40;
+    layout.signals.push(Signal {
+        number: 40,
+        point: Vec3::new(0., 1.27, -0.72),
+        requires: lock,
+        frequency: 0,
+    });
+    layout.tripods.push(photograph::Tripod {
+        number: 40,
+        floor: Vec3::ZERO,
+        subject: Vec3::new(0., 1.6, -13.),
+        power: 200,
+    });
+    let photograph = |sim: &mut Sim, dial, turn| {
+        step(
+            sim,
+            Controls {
+                buttons: 64,
+                dial,
+                turn,
+                ..Controls::default()
+            },
+        );
+        view(sim).state
+    };
+    let mut locked = launch(layout.clone());
+    assert_eq!(play(&mut locked, 1, 0., 4).state.event, 168);
+    assert_eq!(photograph(&mut locked, 200, 0.).progress, 0);
+    layout.progress = lock;
+    let mut game = launch(layout.clone());
+    let read = play(&mut game, 1, 0., 4).state;
+    assert_eq!((read.event, read.progress), (104, lock));
+    assert_eq!(photograph(&mut game, 100, 0.).progress, lock);
+    assert_eq!(photograph(&mut game, 200, 0.34).progress, lock);
+    let mut restored = Sim::load::<LowWater>(&game.save()).unwrap();
+    for s in [&mut game, &mut restored] {
+        let first = photograph(s, 200, -0.34);
+        assert_eq!((first.progress, first.event), (lock | plate, 40));
+        assert_eq!(photograph(s, 200, 0.).sequence, first.sequence);
+    }
+    assert_eq!(game.hash(), restored.hash());
+    layout.origin = Vec3::new(0., 0., 2.1);
+    assert_eq!(photograph(&mut launch(layout), 200, 0.).progress, lock);
+}

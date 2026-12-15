@@ -11,7 +11,7 @@ struct Host {
 struct Session {
     sim: Sim,
     player: Entity,
-    frame: [f32; 134],
+    frame: [f32; 135],
 }
 thread_local! { static GAME: RefCell<Host> = RefCell::new(Host::default()); }
 
@@ -21,7 +21,7 @@ pub fn launch(layout: District) -> Sim {
         0x13bc,
         Identity {
             logic: 0x4c4f575741544501,
-            content: 0x104,
+            content: 0x105,
         },
     )
     .unwrap()
@@ -120,6 +120,28 @@ pub extern "C" fn marker(number: u32, x: f32, y: f32, z: f32, requires: f64, fre
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn tripod(
+    number: u32,
+    x: f32,
+    y: f32,
+    z: f32,
+    tx: f32,
+    ty: f32,
+    tz: f32,
+    power: i32,
+) {
+    assert!((1..53).contains(&number) && (100..=800).contains(&power));
+    GAME.with_borrow_mut(|host| {
+        host.layout.tripods.push(photograph::Tripod {
+            number: number as u8,
+            floor: Vec3::new(x, y, z),
+            subject: Vec3::new(tx, ty, tz),
+            power,
+        });
+    });
+}
+
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: f64) {
     GAME.with_borrow_mut(|host| {
         let layout = District {
@@ -134,7 +156,7 @@ pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: 
         host.live = Some(Session {
             sim,
             player,
-            frame: [0.; 134],
+            frame: [0.; 135],
         });
     });
 }
@@ -240,6 +262,7 @@ pub extern "C" fn present() -> *const f32 {
         ]);
         // The browser can persist 53 exact integer bits. Carry them as
         // 16 + 16 + 21 so the f32 snapshot never discards the first flag.
+        frame[134] = photograph::sight(&s, eye, &host.layout.tripods) as f32;
         frame[133] = (s.progress >> 32) as f32;
         frame[128] = f32::from((s.progress >> 16) as u16);
         frame[129..133].copy_from_slice(&[
