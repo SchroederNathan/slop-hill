@@ -33,9 +33,9 @@ for name in names:
         print('Motion',name,action.name,int(action.frame_range[1]),round(float(peak),4),flush=True)
     arm.animation_data.action=bpy.data.actions['Listen']
     scene.frame_set(37)
-    scene.cycles.samples=6
+    scene.cycles.samples=18
     scene.cycles.max_bounces=4
-    scene.render.resolution_percentage=48
+    scene.render.resolution_percentage=76
     scene.render.filepath=str(root/(name+'.png'))
     bpy.ops.render.render(write_still=True)
     assert (root/(name+'.png')).stat().st_size>22000

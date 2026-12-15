@@ -177,15 +177,15 @@ def studio(scene,skin,name):
         item.rotation_euler=(focus-item.location).to_track_quat('-Z','Y').to_euler()
         return item
     scene.world=bpy.data.worlds.new('Overcast')
-    scene.world.color=(.024,.032,.039)
+    scene.world.color=(.013,.017,.021)
     cam=bpy.data.cameras.new('Study')
     cam.lens=58
     camera=scene.camera=place(cam,(.83,-2.11,.22 if name!='Creel' else .83))
     for title,power,size,offset,tint in [
-        ('Window',86.,.651,(-.83,-.831,1.074),(1.,.842,.696)),
-        ('Glass',29.,1.31,(.512,-.89,.43),(.601,.797,1.)),
-        ('Sky',146.,.776,(.754,.634,.793),(.682,.837,1.)),
-        ('Sidelight',50.,.348,(-.937,.382,.115),(1.,.352,.12)),
+        ('Window',63.,.588,(-.878,-.912,.911),(1.,.842,.696)),
+        ('Glass',8.,1.31,(.552,-.89,.43),(.601,.797,1.)),
+        ('Sky',87.,.776,(.822,.774,.933),(.558,.78,1.)),
+        ('Sidelight',27.,.348,(-.937,.382,.115),(1.,.421,.19)),
     ]:
         light=bpy.data.lights.new(title,'AREA')
         light.shape='DISK'
@@ -193,6 +193,37 @@ def studio(scene,skin,name):
         light.size=size*span
         light.energy=power*span**2
         place(light,offset)
+    # The stage belongs only to the portrait collection. Deleting the
+    # entire collection leaves the production armature and skin intact.
+    floor=bpy.data.meshes.new('Slate')
+    # A curved backdrop keeps the edge of the floor out of the portrait.
+    inward=Vector((-camera.location.x,-camera.location.y,0)).normalized()
+    across=Vector((inward.y,-inward.x,0))
+    profile=[(-6.,0.),(.51,0.),(1.,0.)]
+    profile.extend((1.+.94*np.sin(t),.94*(1.-np.cos(t))) for t in np.linspace(0,np.pi/2,36)[1:])
+    profile.extend([(1.94,1.22),(1.94,6.)])
+    coords=[tuple(inward*(y*span)+across*(x*span)+Vector((0.,0.,z*span-.014)))
+            for y,z in profile for x in (-6.,6.)]
+    floor.from_pydata(coords,[],[(k,k+1,k+3,k+2) for k in range(0,len(coords)-2,2)])
+    for face in floor.polygons:face.use_smooth=True
+    material=bpy.data.materials.new('Rain on slate')
+    material.use_nodes=True
+    bsdf=material.node_tree.nodes.get('Principled BSDF')
+    bsdf.inputs['Base Color'].default_value=(.011,.015,.019,1)
+    bsdf.inputs['Roughness'].default_value=.525
+    bsdf.inputs['Specular IOR Level'].default_value=.192
+    tex=material.node_tree.nodes.new('ShaderNodeTexNoise')
+    tex.inputs['Scale'].default_value=366.
+    tex.inputs['Detail'].default_value=6.
+    tex.location=(-643,-25)
+    bump=material.node_tree.nodes.new('ShaderNodeBump')
+    bump.inputs['Strength'].default_value=.413
+    bump.inputs['Distance'].default_value=.00241
+    bump.location=(-389,-25)
+    material.node_tree.links.new(tex.outputs['Fac'],bump.inputs['Height'])
+    material.node_tree.links.new(bump.outputs[0],bsdf.inputs['Normal'])
+    floor.materials.append(material)
+    rack.objects.link(bpy.data.objects.new('Slate',floor))
     for ob in rack.objects:ob.hide_set(True)
     scene.render.engine='CYCLES'
     scene.cycles.samples=48
