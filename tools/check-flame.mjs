@@ -16,7 +16,6 @@ try{
       lab.freeze(true)
       const m=lab,v=m.view,r=v.r,flames=[]
       v.scene.traverse(o=>{if(o.name==='Flame')flames.push(o)})
-      const stove=flames.find(m=>m.position.distanceTo(v.camera.position)<12)
       v.options.temporal=false
       v.options.weather='sunbreak'
       const {width:w,height:h}=v.image
@@ -45,6 +44,9 @@ try{
       }
       const frame=[-4.225,0,26.227,0,-.069]
       m.shot(...frame,0)
+      // Select the test stove from the street, independent of the title camera.
+      const stove=flames.find(m=>m.position.distanceTo(v.camera.position)<4)
+      if(!stove)throw Error('Missing stove at the fire test position')
       const first=sample()
       for(let k=1;k<104;k++)v.burner.step(k/60)
       m.shot(...frame,104/60)
