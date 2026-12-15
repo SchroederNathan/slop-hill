@@ -247,7 +247,7 @@ export class Journey {
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
     if(!fresh&&this.world.signals.some(s=>s[0]===this.save.picked))this.hud.picked=this.save.picked
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
-    this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.stopAt=this.view.flightAt=-Infinity
+    this.view.developAt=this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.stopAt=this.view.flightAt=-Infinity
     this.view.postTimes.fill(-Infinity)
     this.view.roost.reset()
     this.input.tune(false)

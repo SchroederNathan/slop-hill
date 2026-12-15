@@ -28,7 +28,7 @@ export function objective(f,p,r,axis=Z,coat=brass,steps=26){
   shell([[.703,1.039],[.687,1.082],[.651,1.103]],coat)
   // The crown is drawn with a radial UV, so the iris sits on the
   // optical axis even when this lens is mounted under the enlarger.
-  const across=axis===Z?X:Z,up=axis===Z?Y:X
+  const across=axis===Z?X:Z,up=axis===Z?Y:axis===Y?X:[-1,0,0]
   const normal=(s,u)=>add(add(axis,across,s*.449),up,u*.449)
   const surface=(a,q)=>{
     const x=Math.cos(a)*q,y=Math.sin(a)*q

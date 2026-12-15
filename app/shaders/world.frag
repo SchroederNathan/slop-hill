@@ -8,6 +8,9 @@ uniform sampler2DArray rockNormals;
 uniform sampler2D atlas;
 uniform sampler2D letters;
 uniform vec4 shipMark;
+uniform vec4 timerMark;
+uniform vec4 printMark;
+uniform float printAge;
 uniform mat4 mirrorVP;
 uniform float drive;
 uniform float mirrorPlane;
@@ -282,6 +285,18 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
               float visibility=lampShadow(diffuseMaps,id,-d,r,ng);
             #endif
             result+=light*(brdf(base,f0,n,v,l,max(.28,rough))+.073*base)*attenuation(.158+d2,r)*mix(.084,1.,visibility);
+            #ifndef SALVAGE
+            // The bath reflects the whole red dome, including its wire guard.
+            if(rough<.144&&ng.y>.93&&(paint.a==F_BATH||paint.a==F_BILL&&paint.g==3.)){
+                vec3 ray=reflect(-v,n);
+                vec2 offset=ray.xz*((d.y+.142)/max(.029,ray.y))-d.xz;
+                float r=length(offset);
+                float edge=1.-smoothstep(.148,.211,r);
+                float bars=smoothstep(.009,.022,abs(fract((offset.x+offset.y*.127)*16.45+.5)-.5)*.061);
+                float sheen=.029+.439*pow5(1.-saturate(dot(n,v)));
+                result+=vec3(4.23,.126,.017)*sheen*visibility*edge*(.721+.279*bars);
+            }
+            #endif
         }
     }
     return result;
@@ -377,11 +392,33 @@ void main(){
             base=mix(base,pow(decal.rgb,vec3(2.2))*(.53+.47*d.b),decal.a*chip);
         }
     }
+    bool printInBath=finish==F_BILL&&paint.g>2.5&&paint.g<3.5;
     if(printed){
         vec4 ink=finish==F_BILL?texture(diffuseMaps,vec3(st,billIndex+floor(paint.r+.5))):texture(letters,st);
         if(ink.a<.416)discard;
         float inkWear=texture(grainMap,local*1.374).g;
         if((finish==44.||finish==F_BILL&&paint.g<.5)&&inkWear*.54+.25*dry+.21*wear.y<.292)discard;
+        if(printInBath){
+            // The print enters the solution from one corner. Shadows reach
+            // density first, followed by half tones and the unexposed margin.
+            vec2 q=(st-printMark.xy)/printMark.zw;
+            vec2 flow=texture(grainMap,q*.561+vec2(.043,-.036)*printAge).gb;
+            float arrival=length(q*vec2(1.,.57))*.723+.28*flow.x+.44*inkWear;
+            float reached=printAge-arrival;
+            vec3 transition=smoothstep(vec3(0.),2.63+1.051*ink.rgb,vec3(reached));
+            vec3 paper=vec3(.961,.93,.842)*(.991+.018*flow.r);
+            ink.rgb=mix(paper,ink.rgb,transition);
+        }
+        if(finish==F_BILL&&paint.g>3.5){
+            vec2 dial=((st-timerMark.xy)/timerMark.zw-.5)*vec2(2.,-2.);
+            float phase=printAge>=0.&&printAge<6.?printAge*10.:floor(time)+smoothstep(.85,1.,fract(time));
+            float a=phase*PI/30.;
+            vec2 hand=vec2(sin(a),cos(a));
+            vec2 offset=dial-hand*clamp(dot(dial,hand),-.19,.824);
+            float thickness=length(offset);
+            float coverage=1.-smoothstep(.014,.023+min(.154,fwidth(thickness)),thickness);
+            ink.rgb=mix(ink.rgb,vec3(.98,.371,.172),coverage);
+        }
         base=pow(ink.rgb,vec3(2.2))*(.81+.39*d.g);
         rough=finish==46.||finish==F_BILL&&paint.g>1.5?.41:.77;
         metallic=.032;
@@ -711,6 +748,16 @@ void main(){
         rough=.114;
         slopes*=.013;
     }
+    if(finish==F_BATH||printInBath){
+        vec2 drift=p.xz*1.144+vec2(.0117,-.0195)*time;
+        vec2 q=texture(grainMap,drift).gb-.5;
+        vec2 current=texture(grainMap,p.xz*2.379-q*.22+vec2(.016*time)).rg-.5;
+        float surge=printAge>0.?smoothstep(0.,.9,printAge)*(1.-smoothstep(1.32,4.75,printAge)):0.;
+        slopes=(current+q*.773)*(.021+.083*surge);
+        rough=.129;
+        metallic=.019;
+        base*=printInBath?1.03:.552;
+    }
     if(finish==F_CINDER){
         base=vec3(.014,.009,.007)*(.25+1.9*d.r);
         slopes*=.78;
@@ -749,6 +796,14 @@ void main(){
         vec3 ash=mix(vec3(.009,.006,.004),vec3(.104,.071,.046),flakes);
         c=min(vec3(.072,.036,.021),c*.48)+ash*(.472+cut*.417);
         c+=mix(vec3(.94,.033,.002),vec3(3.13,.531,.011),smoothstep(.45,1.02,pulse))*pulse;
+    }
+    if(finish==F_SAFELIGHT){
+        float flutes=.5+.5*sin((p.x+p.z*.31+p.y*.89)*287.);
+        c=vec3(5.84,.139,.023)*(.652+.116*flutes+.461*saturate(dot(ng,v)));
+    }
+    if(finish==F_BATH||printInBath){
+        float glint=pow5(1.-saturate(dot(n,v)));
+        c+=vec3(.047,.006,.002)*(.21+glint*.86);
     }
     if(finish==F_FLYING)c+=pow(tint,vec3(2.2))*vec3(.073,.083,.081)*(.627-.317*ng.y);
     if(finish==43.||finish==69.)c=lodging(p,v,ng,n,c,wear,dry);

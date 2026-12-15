@@ -34,6 +34,8 @@ import {FireRays} from './fire-rays.js'
 import {Temporal} from './temporal.js'
 import {exposureMeter} from './meter.js'
 import printAtlas from '../world/print.js'
+import {bills} from '../world/bills.js'
+import {tray} from '../world/exposures.js'
 import {grid} from '../world/lighting.js'
 import common from './shaders/common.glsl?raw'
 import worldF,{worldV} from './surface.js'
@@ -131,6 +133,7 @@ export class View {
         const p=world.lookouts[i]?.p
         return p?new T.Vector4(...p,positions[address(p)]??-1):new T.Vector4(0,0,0,-1)
       }),
+      timerMark:new T.Vector4(...bills.stoptime.slice(0,4)),printMark:new T.Vector4(...bills.proof42.slice(0,4)),printAge:-1,
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       directGain:vec(1,1,1),skyGain:vec(1,1,1),sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       rosePlane:new T.Vector4(...rose.p,.5/rose.radius),roseAxis:vec(...rose.n),roseIndex:layers.length,
@@ -344,6 +347,8 @@ export class View {
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff
+    const developed=Math.floor(frame[12]/2**tray)%2
+    u.printAge.value=developed?Math.min(8,time-(this.developAt??-Infinity)):-1
     u.eye.value.copy(p)
     u.invVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
     u.gi.value=o.bounce?1:0

@@ -2,6 +2,7 @@
 // dogleg at the back kept stray light from reaching the developing trays.
 import {M,mat,glass,PI,X,steel,random,finishes} from './build.js'
 import {Frame} from './frame.js'
+import {laboratory,supplies} from './darkroom.js'
 import {showroom,windowStock} from './cameras.js'
 import {cream,red,chart,wallLamp,lamp,furniture,mug,litter,letter} from './objects.js'
 import {brass} from './postal.js'
@@ -166,9 +167,11 @@ function backRoom(f){
     bench.box([x,.43,.599],[.692,.615,.049],teal)
     bench.box([x,.67,.651],[.196,.038,.069],brass)
   }
-  bench.signal(tray,[.109,1.087,.302],latent+2**studio)
+  laboratory(f,bench)
+  bench.signal(tray,[.109,1.039,.206],latent+2**studio)
   f.prop('wall_clock',[1.703,2.57,-14.802],0,1.703)
   const shelf=new Frame(f,[4.989,floor,-11.327],-PI/2)
+  supplies(shelf)
   furniture(shelf,'steel_frame_shelves_01',[0,0,0],.021,1.142)
   furniture(shelf,'painted_wooden_cabinet_02',[1.366,0,-.057],0)
   furniture(f,'industrial_storage_cart',[-3.926,floor,-9.016],.129)

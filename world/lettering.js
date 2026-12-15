@@ -27,7 +27,8 @@ export function lettering(w){
     const m={...M.grime,layer:kind==='stop'?finishes.STOP:kind==='paint'?44:kind==='paper'?45:46,pass:'letters'}
     if(page!==undefined){
       m.layer=finishes.BILL
-      m.t=[page,kind==='paint'?0:kind==='paper'?1:2,0]
+      const finish=kind==='paint'?0:kind==='paper'?1:kind==='latent'?3:kind==='timer'?4:2
+      m.t=[page,finish,0]
     }
     const a=add(add(p,u,-width*.5),v,-h*.5)
     w.detail(Math.max(width,h)>.88?110:28,()=>{
