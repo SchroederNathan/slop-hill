@@ -16,7 +16,8 @@ for(const {id,p,s} of [...world.plants,...world.props,...world.pieces]){
   const [x,y,z]=p,scale=Array.isArray(s)?Math.max(...s):s
   const point=new T.Vector3(x,y,z)
   const bounds=!pieces&&Math.max(...catalogue[id].size)>10?new T.Box3().setFromCenterAndSize(point,new T.Vector3(...catalogue[id].size).multiplyScalar(scale)):null
-  groups.get(id).items.push({x,y,z,scale,bounds,matrix:count++})
+  const hull=pieces?null:new T.Box3().setFromCenterAndSize(point,new T.Vector3(...catalogue[id].size).multiplyScalar(scale))
+  groups.get(id).items.push({x,y,z,scale,bounds,hull,matrix:count++})
 }
 const actual=new Int8Array(count),expected=new Int8Array(count)
 for(const [id,g] of groups)for(let t=0;t<(typeof id==='number'?1:3);t++){
@@ -26,21 +27,22 @@ for(const [id,g] of groups)for(let t=0;t<(typeof id==='number'?1:3);t++){
   }})
 }
 const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
-function reference(mobile,pass){
+function reference(mobile,pass,clip){
   const p=camera.position,shadow=pass==='torch'||pass==='sun',mirror=pass==='mirror'
   const zoom=shadow?1:Math.max(1,Math.tan(61*Math.PI/360)/Math.tan(camera.fov*Math.PI/360))
   planes.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   for(const [id,{items,span}] of groups){
     const piece=typeof id==='number'
-    for(const {x,y,z,scale,matrix,bounds} of items){
+    for(const {x,y,z,scale,matrix,bounds,hull} of items){
       const s=scale*span
       const d2=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2
       const limit=s>17?431:piece?Math.min(77,(8+s*105)*(mobile?.7:1)):shadow?200:Math.min(255,20+s*38)
       if(Math.sqrt(d2)/zoom>limit)continue
       sphere.center.set(x,y+s*.32,z)
       sphere.radius=s*.96
-      if(pass!=='sun'&&!planes.intersectsSphere(sphere))continue
-      if(!shadow&&d2>9&&(bounds?oc.box(bounds):oc.hides(x,y+s*.32,z,s,s,s)))continue
+      if(pass!=='sun'&&!(hull?planes.intersectsBox(hull):planes.intersectsSphere(sphere)))continue
+      if(hull&&clip&&(clip.below?hull.min.y>clip.y:hull.max.y<clip.y))continue
+      if(!shadow&&d2>9&&(hull?oc.box(hull):oc.hides(x,y+s*.32,z,s,s,s)))continue
       if(mirror&&s<.14&&d2/zoom**2>10)continue
       const d=(mirror?1.847:1.)*(bounds?bounds.distanceToPoint(p):Math.sqrt(d2))/(mobile?.73:1)/zoom
       if(mirror&&d>32+s*39)continue
@@ -64,8 +66,9 @@ for(const mobile of [false,true]){
       oc.from(camera.position,pass==='mirror'?.027:-Infinity)
       actual.fill(-1)
       expected.fill(-1)
-      const tested=arrange(camera,pass)
-      reference(mobile,pass)
+      const clip=pass==='mirror'?{below:i%4===0,y:i%2===0?1.26:0}:null
+      const tested=arrange(camera,pass,clip)
+      reference(mobile,pass,clip)
       if(pass==='colour'||pass==='mirror'){
         visited+=tested
         views++

@@ -32,6 +32,26 @@ export function decode(bytes,{n,count,factor,v,i}){
   return geo
 }
 
+// Bound the union of all three independently simplified meshes. Wind
+// also moves vertices outside of their authored bind pose on the GPU.
+export function enclose(meshes,items,span,plant){
+  const union=new T.Box3()
+  for(const {geometry:g} of meshes){
+    g.computeBoundingBox()
+    union.union(g.boundingBox)
+  }
+  for(const item of items){
+    if(span>10)item.bounds=meshes[0].geometry.boundingBox.clone().applyMatrix4(item.matrix)
+    const hull=item.hull=union.clone().applyMatrix4(item.matrix)
+    if(!plant)continue
+    const size=span*item.scale
+    const height=Math.max(0,hull.max.y-item.y)
+    // Reserve the movement of stems under a foot as well as the crown.
+    const pad=span>3?.078*size+.286:height*.735+.371
+    hull.expandByScalar(pad)
+  }
+}
+
 export function placement({p,yaw,s,roll=0,tilt=0}){
   return new T.Matrix4().compose(new T.Vector3(...p),
       new T.Quaternion().setFromEuler(new T.Euler(tilt,yaw,roll,'YXZ')),

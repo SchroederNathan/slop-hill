@@ -181,6 +181,8 @@ export class View {
     deliveries(this,enamel,makeGeometry)
     flypast(this,enamel,makeGeometry)
     this.occlusion=new Occlusion(world.occluders)
+    this.buildingFrustum=new T.Frustum()
+    this.buildingVP=new T.Matrix4()
     this.buildings=[]
     this.objects=[]
     this.leafMeshes=[]
@@ -190,7 +192,10 @@ export class View {
       if(g.pass==='solid')this.rays.add(mesh.geometry)
       if(g.pass==='glass')mesh.layers.enable(3)
       if(g.pass==='leaf')this.leafMeshes.push(mesh)
-      this.buildings.push({mesh,bounds:mesh.geometry.boundingBox,range:g.range,counts:g.counts})
+      const bounds=mesh.geometry.boundingBox
+      // Include the full throw of moving cloth, pull cords and grass.
+      const hull=bounds.clone().expandByScalar(g.pass==='leaf'?1.47:.356)
+      this.buildings.push({mesh,bounds,hull,range:g.range,counts:g.counts})
       this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
     }
     this.updateGlass=glazing(this,window,world.vehicles)
@@ -295,12 +300,16 @@ export class View {
     const wetMirror=mirror&&this.u.immersed.value
     if(wetMirror)oc.limit=0
     else if(!shadow)oc.from(camera.position,mirror?this.u.mirrorPlane.value+.027:-Infinity)
+    const clip=mirror?{below:!!wetMirror,y:this.u.mirrorPlane.value}:null
+    const frustum=this.buildingFrustum
+    if(!shadow)frustum.setFromProjectionMatrix(this.buildingVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const zoom=shadow?1:magnification(camera)
     const scale=mirror?2.05/this.mirror.height:shadow?.00134:1.05/this.height
-    for(const {mesh,bounds,range,counts} of this.buildings){
+    for(const {mesh,bounds,hull,range,counts} of this.buildings){
       const d=bounds.distanceToPoint(camera.position)/zoom
       const close=!range||d<range*(mirror?.704:1)
-      mesh.visible=close&&(shadow||!oc.box(bounds))
+      mesh.visible=close&&(shadow||frustum.intersectsBox(hull)&&!oc.box(bounds)&&
+        (!clip||(clip.below?hull.min.y<=clip.y:hull.max.y>=clip.y)))
       if(!mesh.visible)continue
       const limit=d*scale
       let k=grades.length-1
@@ -308,7 +317,7 @@ export class View {
       mesh.geometry.setDrawRange(0,counts[k])
     }
     this.arrangeCars(camera,pass)
-    this.arrange?.(camera,pass)
+    this.arrange?.(camera,pass,clip)
   }
   reflection(dir){
     const {r,u,reflected:c,camera}=this

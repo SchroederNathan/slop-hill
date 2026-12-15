@@ -12,7 +12,7 @@ import {anchorBlades,footTrail} from './trample.js'
 import {shedding} from './shedding.js'
 import {branchShadows} from './branch-shadow.js'
 import {culler} from './visibility.js'
-import {decode,placement} from './scans.js'
+import {decode,placement,enclose} from './scans.js'
 
 async function modelData(){
   const data=new Uint8Array(bundles.reduce((n,p)=>n+p.size,0))
@@ -85,13 +85,8 @@ export function populate(view,world,pack){
       view.cutout.push({mesh,depth})
       return mesh
     })
-    // For broad outcrops the nearest surface can be over 40 metres closer
-    // than the origin. Select detail from the transformed scanned bounds.
-    if(Math.max(...model.size)>10){
-      meshes[0].geometry.computeBoundingBox()
-      for(const item of items)item.bounds=meshes[0].geometry.boundingBox.clone().applyMatrix4(item.matrix)
-    }
     const plant=['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02','fir_tree_01','grass_medium_02','grass_bermuda_01','wild_rooibos_bush','flower_gazania','island_tree_01','island_tree_02','pine_tree_01'].includes(id)
+    enclose(meshes,items,Math.max(...model.size),plant)
     if(!plant){
       for(const item of items)view.rays.add(meshes[2].geometry,item.matrix)
     }

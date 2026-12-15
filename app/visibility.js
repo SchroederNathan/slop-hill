@@ -24,12 +24,16 @@ export function partition(groups,mobile){
       const key=[k,Math.floor(x/side),Math.floor(y/side),Math.floor(z/side)].join('/')
       let bin=byKey.get(key)
       if(!bin){
-        bin={items:[],box:new T.Box3(),limit:0,shadow:0}
+        bin={items:[],box:new T.Box3(),scans:!pieces,limit:0,shadow:0}
         byKey.set(key,bin)
       }
       bin.items.push(item)
       bin.limit=Math.max(bin.limit,max)
       bin.shadow=Math.max(bin.shadow,shadow)
+      if(item.hull){
+        bin.box.union(item.hull).expandByPoint(point.set(x,y,z))
+        continue
+      }
       shell.set(point.set(x,y+s*.32,z),s*.96)
       bin.box.expandByPoint(point.set(x-shell.radius,shell.center.y-shell.radius,z-shell.radius))
       bin.box.expandByPoint(point.set(x+shell.radius,shell.center.y+shell.radius,z+shell.radius))
@@ -49,7 +53,7 @@ export function culler(groups,occlusion,mobile){
   const bins=partition(groups,mobile)
   const meshes=groups.flatMap(g=>g.meshes)
   const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
-  return (camera,pass)=>{
+  return (camera,pass,clip=null)=>{
     const sun=pass==='sun',shadow=sun||pass==='torch',mirror=pass==='mirror'
     const p=camera.position
     const zoom=shadow?1:magnification(camera)
@@ -62,17 +66,23 @@ export function culler(groups,occlusion,mobile){
     for(const bin of bins){
       if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
       if(!sun&&!planes.intersectsBox(bin.box))continue
+      if(clip&&bin.scans&&(clip.below?bin.box.min.y>clip.y:bin.box.max.y<clip.y))continue
       visited+=bin.items.length
       for(const item of bin.items){
         const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
         const d2=dx*dx+dy*dy+dz*dz
         if(d2>(shadow?item.shadow:item.limit*gain2))continue
         const size=item.size
-        sphere.center.set(item.x,item.y+size*.32,item.z)
-        sphere.radius=size*.96
-        if(!sun&&!planes.intersectsSphere(sphere))continue
-        if(!shadow&&d2>9.){
-          if(item.bounds?occlusion.box(item.bounds):occlusion.hides(item.x,sphere.center.y,item.z,size,size,size))continue
+        const hull=item.hull
+        if(hull){
+          if(!sun&&!planes.intersectsBox(hull))continue
+          if(clip&&(clip.below?hull.min.y>clip.y:hull.max.y<clip.y))continue
+          if(!shadow&&d2>9&&occlusion.box(hull))continue
+        }else{
+          sphere.center.set(item.x,item.y+size*.32,item.z)
+          sphere.radius=size*.96
+          if(!sun&&!planes.intersectsSphere(sphere))continue
+          if(!shadow&&d2>9&&occlusion.hides(item.x,sphere.center.y,item.z,size,size,size))continue
         }
         if(mirror&&size<.14&&d2>10*gain2)continue
         const d=scale*(item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2))
