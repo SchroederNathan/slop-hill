@@ -99,6 +99,7 @@ function flank(f,side,m,broken,r){
 }
 
 function lamps(f,m,broken,wagon,r){
+  const plate='plate'+Math.floor(r()*12)
   for(const side of [-1,1]){
     const front=side===1
     const z=front?2.182:-2.232
@@ -106,7 +107,7 @@ function lamps(f,m,broken,wagon,r){
     f.box([0,.343,z+side*.141],[1.82,.187,.153],dark)
     f.box([0,.396,z+side*.174],[1.883,.029,.137],chrome)
     f.box([0,.363,z+side*.234],[.446,.161,.022],mat('grime',0x96865b))
-    f.sign('address'+(Math.floor(r()*6)),[0,.361,z+side*.248],.409,.131,front?0:PI)
+    f.sign(plate,[0,.361,z+side*.248],.411,.163,front?0:PI)
     f.box([0,.59,z+side*.074],[1.658,.211,.062],rubber)
     for(const j of [-1,1]){
       f.box([j*.641,.578,z+side*.115],[.371,.181,.046],front&&broken&&j===1?well:front?head:tail)

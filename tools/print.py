@@ -452,13 +452,29 @@ for i,name in enumerate(['C O D','OYSTERS','HAKE','MUSSELS']):
     text(['2.45','4.00','1.95','3.50'][i],66,78,92,34,'marker','#f1ca7e',2,5)
     text('/ DZ' if i==1 else '/ LB',131,83,32,14,'marker',paper,1)
 
+# The harbour district issues its own stamped plates. Keep the letters
+# legible when oblique and offset the raised enamel from its dark edge.
+for i,code in enumerate(['MH 743','UV 056','MX 493','AN 180','GH 834','RN 271',
+                         'HP 010','UW 875','MB 964','EP 671','RN 636','ST 507']):
+    dark=i%3==0
+    mid,edge,panel=('#ddd6ac','#0b1219','#153741') if dark else ('#153433','#8d816d','#e5dcbc')
+    canvas('plate'+str(i),211,86,panel)
+    frame(2,2,mid,6)
+    text('MORROW  QUAY',105,14,86,9,'normal',mid,10)
+    text(code,106,50,180,46,'normal',edge,13)
+    text(code,105,49,180,46,'normal',mid,13)
+    d.rectangle((174,8,199,20),gold if not dark else rust)
+    text('84',186,14,13,8,'code',coal if not dark else paper)
+
+# Two replicated edge texels and seven clear pixels on each side.
+gutter=9
 # A MaxRects pass keeps the chart and the small frequency cards together.
 def layout(prints,size):
     space=[(0,0,size,size)]
     out={}
     order=sorted(prints.items(),key=lambda pair:-max(pair[1].size))
     for key,data in order:
-        w,h=data.width+24,data.height+24
+        w,h=data.width+2*gutter,data.height+2*gutter
         valid=[(min(c-w,d-h),max(c-w,d-h),b,a) for a,b,c,d in space if w<=c and h<=d]
         if not valid:raise RuntimeError(key+' exceeds atlas')
         _,_,y,x=min(valid)
@@ -501,9 +517,9 @@ for key,data in sorted(prints.items(),key=lambda pair:-pair[1].height):
     elif not key.startswith('address'):
         ar[:,:,3]=np.where(grain+dirt*1.38>3.88,0,ar[:,:,3])
     ar=np.pad(ar,((2,2),(2,2),(0,0)),mode='edge')
-    out.paste(Image.fromarray(ar),(x+10,y+10))
-    items[key]=[(x+12.5)/S,(y+12.5)/S,(w-1)/S,(h-1)/S]
-print(len(items),'prints, coverage',round(sum((im.width+24)*(im.height+24) for im in prints.values())/S**2,3))
+    out.paste(Image.fromarray(ar),(x+gutter-2,y+gutter-2))
+    items[key]=[(x+gutter+.5)/S,(y+gutter+.5)/S,(w-1)/S,(h-1)/S]
+print(len(items),'prints, coverage',round(sum((im.width+2*gutter)*(im.height+2*gutter) for im in prints.values())/S**2,3))
 out.save('public/surface/lettering.webp',quality=86,method=5)
 sheet=Image.new('RGB',(S,S),(82,79,75))
 sheet.paste(out,(0,0),out)
