@@ -33,7 +33,7 @@ try{
     await page.tap('#start')
     await page.waitForFunction(()=>document.querySelector('video').currentTime>.14)
   })
-  for(const target of [23.14,2.40,27.18]){
+  for(const [target,caption] of [[23.14,/shriek/],[2.40,/telephone/],[27.18,/surf/]]){
     await log('seek '+target,async()=>{
       await page.evaluate(target=>{
         const v=document.querySelector('video')
@@ -45,6 +45,8 @@ try{
         const v=document.querySelector('video')
         return !v.seeking&&v.readyState>=2&&Math.abs(v.currentTime-target)<.06&&v.textTracks[0].activeCues?.length===1
       },target)
+      const line=await page.evaluate(()=>document.querySelector('video').textTracks[0].activeCues[0].text)
+      assert.match(line,caption)
     })
   }
   console.log('Range responses',ranges.slice(-12))

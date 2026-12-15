@@ -64,27 +64,40 @@ try{
   console.log(driver,info)
   assert.deepEqual(info,{length:30,w:1920,h:864,n:1,
     controls:true,muted:false,language:'en',src:movie})
-  await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length===12)
-  const seek=async t=>{
+  await page.waitForFunction(()=>document.querySelector('video').textTracks[0].cues?.length===16)
+  const cues=await page.evaluate(()=>Array.from(document.querySelector('video').textTracks[0].cues,
+    c=>[c.startTime,c.endTime,c.text]))
+  for(const [start,end,line] of cues){
+    assert.match(line,/^\[[^\[\]]+\]$/)
+    assert(start<end&&end<=30)
+  }
+  const seek=async (t,expected=1)=>{
     await page.evaluate(t=>{
       const v=document.querySelector('video')
       v.pause()
       v.currentTime=t
     },t)
-    await page.waitForFunction(t=>{
+    await page.waitForFunction(({t,expected})=>{
       const v=document.querySelector('video')
-      return !v.seeking&&Math.abs(v.currentTime-t)<.1&&v.readyState>=2&&v.textTracks[0].activeCues.length===1
-    },t)
-    return page.evaluate(()=>document.querySelector('video').textTracks[0].activeCues[0].text)
+      return !v.seeking&&Math.abs(v.currentTime-t)<.1&&v.readyState>=2&&v.textTracks[0].activeCues.length===expected
+    },{t,expected})
+    return page.evaluate(()=>document.querySelector('video').textTracks[0].activeCues[0]?.text)
   }
-  assert.match(await seek(11.67),/as safe/)
-  assert.match(await seek(20.58),/church bell/)
-  assert.match(await seek(24.84),/breathing/)
+  assert.match(await seek(4.76),/knocks to the right/)
+  assert.match(await seek(7.71),/knocks to the left/)
+  await seek(10.51,0)
+  assert.match(await seek(11.67),/foghorn/)
+  assert.match(await seek(17.67),/church bell/)
+  assert.match(await seek(21.37),/claws/)
+  await seek(23.66,0)
+  assert.match(await seek(26.42),/screech/)
+  await seek(26.86,0)
+  assert.match(await seek(24.84),/sharp breath/)
   await page.screenshot({path:dir+driver+'-line.png'})
   await page.keyboard.press('Escape')
   await page.waitForSelector('#cover')
   await start()
-  await seek(2.64)
+  assert.match(await seek(2.64),/telephone/)
   await page.click('#close')
   await start()
   assert.match(await seek(28.98),/surf/)
