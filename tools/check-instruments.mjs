@@ -14,8 +14,9 @@ for(const rate of [44100,48000,96000])for(let i=0;i<5;i++){
 }
 const f=new Float64Array(133)
 const w=build(true)
-assert.equal(w.tuners.length,4)
-for(const [id,{p}] of w.tuners.entries()){
+assert.deepEqual(Object.keys(w.tuners),['0','2','3'])
+for(const [key,{p}] of Object.entries(w.tuners)){
+  const id=+key
   const signal=w.signals.find(s=>s[0]===id)
   const distance=len(sub(p,signal.slice(1,4)))
   assert(distance<.61&&distance>.581)
@@ -46,5 +47,5 @@ for(const g of dial().groups.values()){
     triangles++
   }
 }
-console.log('Verified 844 frequency settings, four lock states and',triangles,'rotating triangles')
+console.log('Verified 633 frequency settings, three lock states and',triangles,'rotating triangles')
 

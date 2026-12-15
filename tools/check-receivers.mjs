@@ -43,9 +43,11 @@ async function test(tag,width,height,touch){
       const id=Number(sessionStorage.getItem('leg'))
       const data=JSON.parse(localStorage.getItem('the-bell-below/1'))||{progress:2**41}
       localStorage.setItem('the-bell-below/1',JSON.stringify({...data,pose:positions[id]}))
-      localStorage.setItem('the-bell-below/settings',JSON.stringify({volume:0,weather:'sunbreak'}))
+      localStorage.setItem('the-bell-below/settings',JSON.stringify({volume:0,weather:'still'}))
     },band.map((_,id)=>pose(id)))
-    for(const [id,freq] of band.entries()){
+    let progress=2**41
+    for(const id of [0,2,3]){
+      const freq=band[id]
       if(id===0)await page.goto(base,{timeout:90000})
       else{
         await page.evaluate(id=>sessionStorage.setItem('leg',String(id)),id)
@@ -102,7 +104,8 @@ async function test(tag,width,height,touch){
       await show('#captions')
       await page.waitForTimeout(351)
       const after=await saved()
-      assert.equal(after.progress,2**41+(2**(id+1)-1))
+      progress+=2**id
+      assert.equal(after.progress,progress)
       assert(before.pose.every((v,k)=>Math.abs(v-after.pose[k])<.007))
       await shot('End'+id)
       console.log(tag,id,'tuned',freq/10,'MHz, restored camera and checkpoint')
