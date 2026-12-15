@@ -230,11 +230,18 @@ function cabin(f){
   const z=[-2.239,a,b,.883,1.919]
   const rows=z.map(section)
   loft(f,rows,(i,j)=>{
-    if(i===13||i===24||j===1&&i>=23)return null
+    if(i===13||i===24||!f.flying&&j===1&&i>=23)return null
     return band(i)
   },{closed:true,span:1.27,fold:[8,23,29]})
   f.box([-1.102,floor-.009,door],[.114,.034,1.491],alu)
   panes(f,1,z[0],z.at(-1))
+  if(f.flying){
+    panes(f,-1,z[0],z.at(-1))
+    const border=rim(1.411,1.827,.081,5).map(([x,y])=>[-1.117,2.598+y,door+x])
+    trim(f,border,.012,seam,6,true,X)
+    f.box([-1.149,2.281,door+.412],[.039,.045,.176],alu)
+    return
+  }
   panes(f,-1,z[0],a)
   panes(f,-1,b,z.at(-1))
   const h=3.886-floor
@@ -282,6 +289,17 @@ export function airframe(w){
   cabin(f)
   cowling(f)
   w.rooms.push({name:'airmail',p:f.at([0,2.712,.328]),half:[1.132,1.349,2.638],yaw:course,shelter:1.161})
+  return f
+}
+
+export function airborne(w){
+  const f=new Frame(w,[0,0,0])
+  f.flying=true
+  f.port=f.starboard=f.front={...mat('grime',0x406065),layer:47}
+  for(const s of sides)float(f,s)
+  tail(f)
+  cabin(f)
+  cowling(f)
   return f
 }
 
@@ -390,6 +408,15 @@ export function cowling(f){
   turn(f,[0,center,0],Z,[[.329,4.416],[.297,4.586],[.262,4.747],[.182,4.841],[.142,4.963]],frame,30)
   turn(f,[0,center,0],Z,[[.214,4.93],[.274,5.016],[.25,5.156],[.228,5.219],[.163,5.302],
     [.09,5.351],[.035,5.377],[.003,5.381]],alu,32)
+  f.tube([-.44,1.732,3.883],[-.584,1.228,3.96],.128,seam,13,.104,true)
+  if(f.flying)return
+  // Allow room to look into the cylinders, with a thin stop on the blades.
+  f.obstacle([0,2.554,5.012],[2.839,2.604,.158],alu)
+  propeller(f,true)
+}
+
+export const propAxis=[0,2.349,5.027]
+export function propeller(f,broken=false){
   for(let i=0;i<3;i++){
     const angle=i*TAU/3-.223
     const axis=[Math.sin(angle),Math.cos(angle),0]
@@ -399,8 +426,8 @@ export function cowling(f){
       [1.667,.067,.021],[1.69,.025,.016]]
     const rows=profile.map(([r,w,h])=>{
       const t=(r-.15)/1.54,a=.769-.63*t
-      const bend=i===1?.361*Math.max(0,t-.553)**1.6*3.4:0
-      const p=add([0,center,5.027-bend],axis,r)
+      const bend=broken&&i===1?.361*Math.max(0,t-.553)**1.6*3.4:0
+      const p=add(add(propAxis,Z,-bend),axis,r)
       return sections(13,s=>{
         const theta=TAU*s*13/14,u=w*Math.cos(theta),v=h*Math.sin(theta)
         return add(add(p,Z,u*Math.sin(a)+v*Math.cos(a)),side,u*Math.cos(a)-v*Math.sin(a)+.086*t*t)
@@ -409,8 +436,5 @@ export function cowling(f){
     loft(f,rows,(_,k)=>k<2?alu:k===6?ochre:k>=7?oxide:rubber,{closed:true})
     for(let j of [0,6])trim(f,rows.map(row=>row[j]),.006,alu,5)
   }
-  // Allow room to look into the cylinders, with a thin stop on the blades.
-  f.obstacle([0,2.554,5.012],[2.839,2.604,.158],alu)
-  f.tube([-.44,1.732,3.883],[-.584,1.228,3.96],.128,seam,13,.104,true)
 }
 

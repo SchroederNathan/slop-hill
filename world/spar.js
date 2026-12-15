@@ -30,10 +30,10 @@ function bend([x,y,z]){
     4.075+u*Math.sin(theta)+h*Math.cos(theta),z-.156*(x-split)]
 }
 const bendIf=(side,t,p)=>side>0&&t>split?bend(p):p
-function foil(side,t){
+function foil(side,t,damaged=true){
   return sections(27,j=>{
     const theta=TAU*j*27/28
-    return bendIf(side,t,skin(side*t,.5-.5*Math.cos(theta),theta>PI?-1:1))
+    return bendIf(damaged?side:0,t,skin(side*t,.5-.5*Math.cos(theta),theta>PI?-1:1))
   })
 }
 function exposed(f,side,t,broken){
@@ -56,7 +56,7 @@ function exposed(f,side,t,broken){
 }
 
 function segment(f,side,stations,damaged=false){
-  const span=stations.map(s=>foil(side,s))
+  const span=stations.map(s=>foil(side,s,damaged))
   const rng=random(582104)
   if(damaged){
     const breakAt=stations[0]>split?0:span.length-1
@@ -82,7 +82,7 @@ function segment(f,side,stations,damaged=false){
     trim(f,span[j],.0074,steel,4,true)
   }
   if(stations.at(-1)===tip){
-    const p=bendIf(side,tip,skin(side*tip,.5,0))
+    const p=bendIf(damaged?side:0,tip,skin(side*tip,.5,0))
     const axis=unit(sub(p,span.at(-2)[7]))
     cap(f,p,span.at(-1),oxide,axis)
   }
@@ -114,12 +114,7 @@ function segment(f,side,stations,damaged=false){
   })
 }
 
-export function wings(f){
-  segment(f,-1,cuts)
-  segment(f,1,cuts.filter(s=>s<split),true)
-  segment(f,1,cuts.filter(s=>s>split),true)
-  stencil(f,'floatID',20,9,(u,v)=>add(skin(-7.976+4.742*u,.578-.39*v,1),Y,.017))
-  stencil(f,'flyingPost',20,9,(u,v)=>add(skin(-4.487-3.27*u,.603-.385*v,-1),Y,-.018))
+function tornSkin(f){
   exposed(f,1,4.893,false)
   exposed(f,1,5.353,true)
   for(let j=0;j<6;j++){
@@ -127,6 +122,20 @@ export function wings(f){
     const b=bend(skin(5.603,.258+j*.104,-1))
     f.cable(a,b,j===1?1.972:.23+.397*(j%3),.013,j%2?rubber:steel,11)
   }
+}
+
+export function wings(f){
+  segment(f,-1,cuts)
+  if(f.flying){
+    segment(f,1,cuts)
+    stencil(f,'floatID',20,9,(u,v)=>add(skin(8.033-5.798*u,.213+.531*v,-1),Y,-.019))
+  }else{
+    segment(f,1,cuts.filter(s=>s<split),true)
+    segment(f,1,cuts.filter(s=>s>split),true)
+    tornSkin(f)
+  }
+  stencil(f,'floatID',20,9,(u,v)=>add(skin(-7.976+4.742*u,.188+.39*v,1),Y,.017))
+  stencil(f,'flyingPost',20,9,(u,v)=>add(skin(-4.487-3.27*u,.218+.385*v,-1),Y,-.018))
   for(const a of [-1,1]){
     for(const z of [1.219,-.587]){
       const p=[a*1.082,1.751,.744+z*.203]
