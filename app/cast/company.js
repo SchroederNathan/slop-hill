@@ -43,7 +43,7 @@ export class Company {
     actor.root.removeFromParent()
     actor.mesh.skeleton.dispose()
     actor.previous?.dispose()
-    actor.mesh.material.dispose()
+    this.view.fireReceivers.dispose(actor.mesh.material)
     this.members.delete(id)
   }
   clear(){

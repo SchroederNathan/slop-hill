@@ -43,7 +43,7 @@ export function populate(view,world,pack){
   view.u.passage={value:trail.points}
   view.pressGrass=trail.update
   const u={...view.u,diffuseMaps:{value:diffuse},normalMaps:{value:normal},rockMaps:view.u.diffuseMaps,rockNormals:view.u.normalMaps}
-  const props=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:common+worldF,defines:{SALVAGE:1},uniforms:u,side:T.DoubleSide})
+  const props=view.fireReceivers.material({vertexShader:worldV,fragmentShader:common+worldF,defines:{SALVAGE:1},uniforms:u,side:T.DoubleSide})
   const depth=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:`
     precision highp sampler2DArray;
     uniform sampler2DArray diffuseMaps;
@@ -99,6 +99,6 @@ export function populate(view,world,pack){
   branchShadows(view,groups.filter(g=>g.plant),depth)
   view.u.fireTree.value=view.rays.source=view.rays.finish()
   view.traceIncident=flamePlanes(view,view.u.fireTree.value)
-  view.arrange=culler(groups,view.occlusion,view.mobile)
+  view.arrange=culler(groups,view.occlusion,view.mobile,view.fireReceivers)
   return {props,depth}
 }

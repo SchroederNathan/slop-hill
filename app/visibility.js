@@ -50,7 +50,7 @@ export function partition(groups,mobile){
   return bins
 }
 
-export function culler(groups,occlusion,mobile){
+export function culler(groups,occlusion,mobile,receivers){
   const bins=partition(groups,mobile)
   const meshes=groups.flatMap(g=>g.meshes)
   const faces=[]
@@ -65,7 +65,8 @@ export function culler(groups,occlusion,mobile){
     const litter=gain2/(bias*bias)
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     planes.setFromProjectionMatrix(vp)
-    for(const mesh of meshes)mesh.count=0
+    const light=pass==='colour'&&receivers?.sources.length
+    for(const mesh of meshes){mesh.count=0;mesh.fireContact=false}
     let visited=0
     for(const bin of bins){
       if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
@@ -98,6 +99,7 @@ export function culler(groups,occlusion,mobile){
         if(mirror&&d>32+size*39)continue
         const tier=item.meshes.length===1||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
         const mesh=item.meshes[tier]
+        if(light&&!mesh.fireContact)mesh.fireContact=hull?receivers.box(hull):receivers.sphere(sphere.center,2*size)
         mesh.setMatrixAt(mesh.count++,item.matrix)
       }
     }

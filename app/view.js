@@ -38,6 +38,7 @@ import {hardware} from './benches.js'
 import {roomAt} from './space.js'
 import {lighting} from './lights.js'
 import {firelight} from './fire.js'
+import {FireReceivers} from './fire-receivers.js'
 import {FireRays} from './fire-rays.js'
 import {Temporal} from './temporal.js'
 import {exposureMeter} from './meter.js'
@@ -75,10 +76,10 @@ function matrixOf(camera,m){
   camera.updateMatrixWorld()
   return m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
 }
-function material(u,params={}){
-  const m=new T.ShaderMaterial({
+function material(view,params={}){
+  const m=view.fireReceivers.material({
     vertexShader:worldV,fragmentShader:common+worldF,
-    uniforms:u,side:T.DoubleSide,...params
+    uniforms:view.u,side:T.DoubleSide,...params
   })
   m.defaultAttributeValues.extents=[0,0]
   return m
@@ -140,6 +141,7 @@ export class View {
     this.adaption=1
     this.fires=world.fires
     this.options={weather:'tide',rain:null,temporal:true,mist:mistAt(100),exposure:1.85,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.111}
+    this.fireReceivers=new FireReceivers()
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
       lookouts:Array.from({length:maxLookouts},(_,i)=>{
@@ -177,9 +179,9 @@ export class View {
     projector(this,world.cinema)
     u.received={value:0}
     this.temporal=new Temporal(this)
-    const solids=this.solids=material(u)
-    const enamel=material(u,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
-    const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
+    const solids=this.solids=material(this)
+    const enamel=material(this,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
+    const window=material(this,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
     fleet(this,world.vehicles,window,makeGeometry)
     this.stopAt=-Infinity
     receivers(this,world,makeGeometry)
@@ -202,10 +204,12 @@ export class View {
       const bounds=mesh.geometry.boundingBox
       // Include the full throw of moving cloth, pull cords and grass.
       const hull=bounds.clone().expandByScalar(g.pass==='leaf'?1.47:.356)
+      mesh.fireBounds=hull
       this.buildings.push({mesh,bounds,hull,range:g.range,counts:g.counts})
       this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
     }
     this.updateGlass=glazing(this,window,world.vehicles)
+    this.fireReceivers.pairs.get(window).full.onBeforeRender=window.onBeforeRender
     world.groups.clear()
     world.charts.length=0
     const sky=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({
@@ -339,6 +343,7 @@ export class View {
     const frustum=this.buildingFrustum
     const sun=pass==='sun',torch=pass==='torch'
     if(!sun)frustum.setFromProjectionMatrix(this.buildingVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    if(pass==='colour')this.fireReceivers.prepare(frustum,this.u)
     const zoom=shadow?1:magnification(camera)
     // Keep physical range separate from projected error. A long lens
     // resolves the surface but won't remove the fog between us and it.
@@ -364,6 +369,7 @@ export class View {
     this.cast?.prepare(camera,pass)
     this.arrangeCars(camera,pass,mist,reach,bias)
     this.arrange?.(camera,pass,clip,mist,reach,bias)
+    if(!shadow)this.fireReceivers.select(this.scene,mirror)
   }
   reflection(dir){
     const {r,u,reflected:c,camera}=this

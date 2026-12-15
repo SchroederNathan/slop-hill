@@ -38,6 +38,7 @@ vec3 torchBounce(vec3 p,vec3 n){
     }
     return c;
 }
+#ifndef CACHED_FIRE_ONLY
 bool obstructed(int cursor,vec3 from,vec3 ray){
     if(cursor<0)return false;
     int end=int(treeAt(cursor).w);
@@ -72,6 +73,7 @@ bool obstructed(int cursor,vec3 from,vec3 ray){
     }
     return false;
 }
+#endif
 float cachedShadow(vec3 from,vec3 source){
     float occluded=0.;
     for(int i=0;i<4;i++){
@@ -91,6 +93,9 @@ float fireVisibility(int i,vec3 p,vec3 ng,vec3 d,float d2){
         float blocked=cachedShadow(p+ng*.019,p+d);
         return 1.-.816*blocked*(1.-smoothstep(22.,42.,d2));
     }
+    #ifdef CACHED_FIRE_ONLY
+    return 1.;
+    #else
     // Each sub-pixel samples a different point within the moving flame.
     // Accumulating those samples produces a penumbra on the street.
     vec2 px=gl_FragCoord.xy+floor(time*60.)*vec2(1.17,4.13);
@@ -99,6 +104,7 @@ float fireVisibility(int i,vec3 p,vec3 ng,vec3 d,float d2){
     vec3 ray=firePos[i]+jitter*vec3(.136,.29,.136)-from;
     bool blocked=obstructed(int(fireRoot[i]),from,ray);
     return blocked?mix(.184,1.,smoothstep(22.,42.,d2)):1.;
+    #endif
 }
 // leaf optics
 vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 relief){

@@ -77,7 +77,7 @@ export async function wardrobe(reduced,progress=()=>{},names=['Clerk','Creel','T
     const cuff=own?mesh.skeleton.bones.findIndex(b=>b.name==='Cuff_L'):0
     if(cuff<0)throw Error('Missing watch attachment')
     const previous=view.fp?palette(view,mesh,uniforms):null
-    mesh.material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,vertexColors:true,side:T.DoubleSide,
+    mesh.material=view.fireReceivers.material({vertexShader,fragmentShader,uniforms,vertexColors:true,side:T.DoubleSide,
       defines:{OPERATOR:own,MOTION:!!previous,CUFF:cuff}})
     mesh.name=name
     mesh.geometry=levels[0]
