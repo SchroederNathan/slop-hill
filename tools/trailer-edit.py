@@ -19,7 +19,28 @@ movie = out/'The-Bell-Below.mp4'
 cuts = json.loads(Path('tools/trailer-cut.json').read_text())
 assert cuts[-1]['end'] == 30*fps
 ffmpeg = ['ffmpeg','-nostdin','-y','-loglevel','error']
-grade = "curves=r='0/0.005 0.045/0.033 0.117/0.085 0.267/0.222 0.525/0.528 0.777/0.83 1/0.998':g='0/0.009 0.045/0.046 0.117/0.114 0.267/0.261 0.525/0.552 0.777/0.819 1/0.992':b='0/0.014 0.045/0.048 0.117/0.12 0.267/0.273 0.525/0.533 0.777/0.78 1/0.96'"
+print_grade = "curves=r='0/0.005 0.045/0.033 0.117/0.085 0.267/0.222 0.525/0.528 0.777/0.83 1/0.998':g='0/0.009 0.045/0.046 0.117/0.114 0.267/0.261 0.525/0.552 0.777/0.819 1/0.992':b='0/0.014 0.045/0.048 0.117/0.12 0.267/0.273 0.525/0.533 0.777/0.78 1/0.96'"
+# Separate exposure curves for backlit fog. Preserve the lower end of
+# the range in the interiors and close portraits. Name the takes so that
+# changing a cut length never moves a grade onto the following shot.
+def contrast(names, knots):
+    ranges = []
+    at = 0
+    for cut in cuts:
+        if cut['scene'] in names:
+            ranges.append(f"between(n,{at},{cut['end']-1})")
+        at = cut['end']
+    assert len(ranges) == len(names)
+    return "curves=all='"+knots+"':enable='"+"+".join(ranges)+"'"
+
+
+grade = ','.join([
+    contrast({'square','garden','ship','vigil','caller'},
+             '0/0 .064/.045 .172/.113 .271/.215 .381/.37 .53/.567 .742/.758 1/1'),
+    contrast({'wheel','procession'},
+             '0/0 .07/.029 .154/.067 .234/.131 .367/.335 .48/.505 .71/.738 1/1'),
+    print_grade,
+])
 tag = ',setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709'
 space = ['-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv']
 info = ['-metadata','title=The Bell Below','-metadata','comment=In-engine trailer • Morrow Quay',
