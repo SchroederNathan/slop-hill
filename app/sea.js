@@ -5,7 +5,8 @@ import {crest,span,wake,soundings} from '../world/flood.js'
 import {tide} from '../world/channel.js'
 import {clamp} from '../world/build.js'
 import surface from './shaders/sea.frag?raw'
-import swell from './shaders/sea.vert?raw'
+import swell from './shaders/swell.glsl?raw'
+import wavesVertex from './shaders/sea.vert?raw'
 import common from './shaders/common.glsl?raw'
 
 const waves=[[.195,.981,32.63,.237,1.73],[-.447,.894,21.29,.143,6.02],
@@ -33,7 +34,7 @@ export function ocean(view,blocks){
   u.tide={value:tide}
   u.mirrorPlane={value:0}
   const material=new T.ShaderMaterial({
-    vertexShader:swell,fragmentShader:common+surface,uniforms:u,
+    vertexShader:swell+wavesVertex,fragmentShader:common+surface,uniforms:u,
     side:T.DoubleSide,defines:{PATCH:patch,EXTENT:span.toFixed(1),BREAK:wake.toFixed(2),...(spectrum?{SPECTRUM:1}:{})}
   })
   const sea=new T.Mesh(new T.PlaneGeometry(2,2,grid,grid),material)
