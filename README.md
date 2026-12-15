@@ -54,18 +54,39 @@ For slower graphics hardware, select **Performance** in Settings. Reflections an
 
 This repository started as an independent clone of Low Water at `1c5b984`. The night shift has its own deployment, simulation, cast, recordings, puzzles and endings. The games share their town and the original lighting bake.
 
+Use Node.js, Git, rustup and read access to [expo/exact](https://github.com/expo/exact). The first build fetches the Exact commit in `exact.rev` into `.work/exact`. The checkout is private to this project. The Rust toolchain file selects the compiler and the WebAssembly target.
+
 ```sh
 npm ci
 npm run dev
 ```
 
-Start with Node.js, Git, rustup and access to [Expo Exact3](https://github.com/expo/exact3). The engine checkout in `.work/exact3` follows `exact3.rev`. Rust's WebAssembly target comes from `rust-toolchain.toml`. Open http://127.0.0.1:5174/ in a WebGL 2 browser. All runtime art, lighting, motion controllers, audio and captions are in the repository.
+Open http://127.0.0.1:5174/ in a WebGL 2 browser. All runtime art, lighting, motion controllers, audio and captions are in the repository.
 
-Use `npm run wasm` after Rust changes. Run `npm run survey` when changing walkable floors or obstructions. To update Exact3, review main in its isolated checkout, advance it to the chosen revision, write the full commit ID to `exact3.rev` and retest. No custom engine patch is required.
+Use `npm run wasm` after Rust changes. Run `npm run survey` when changing walkable floors or obstructions.
+
+### Updating Exact
+
+Run `npm run engine` to fetch or check the pinned revision without compiling. To upgrade, first review any local changes in `.work/exact`. Fetch and inspect the new revision before switching.
+
+```sh
+git -C .work/exact fetch --no-tags origin main
+git -C .work/exact diff --stat HEAD FETCH_HEAD -- game gpu rust-toolchain.toml
+```
+
+After review, update the checkout and the pin together. Each revision gets its own Cargo output directory under `game/target/`.
+
+```sh
+git -C .work/exact checkout --detach FETCH_HEAD
+git -C .work/exact rev-parse HEAD > exact.rev
+npm test
+npm run build
+node tools/check-save.mjs
+```
 
 ### Simulation, rendering and animation
 
-- The game uses Exact3 in Rust and WebAssembly. Fixed 60 Hz ticks handle the player's body, collision, hearing, pursuit, stamina, guard timing, contact and recovery. A survey of the quay connects stairs, roofs and decks on different floors. The town has 46 patrols and 14 shelters.
+- The game runs the Expo Exact simulation in Rust and WebAssembly. Fixed 60 Hz ticks handle the player's body, collision, hearing, pursuit, stamina, guard timing, contact and recovery. A survey of the quay connects stairs, roofs and decks on different floors. The town has 46 patrols and 14 shelters.
 - Three.js and custom WebGL 2 shaders draw the world. Indirect light was traced offline for five bounces. The nearest fires use a 3D gas simulation and software ray queries for local shadows. A 64-layer fog volume gathers light from windows, lamps, the flashlight and the projector. Each breath is released from the current pose and drifts in world space.
 - The skeletal meshes have four detail levels. Live controllers solve gait, planted feet, reach and recoil. The renderer reprojects the previous skinned position of moving surfaces to reduce ghosting. Reflections and shadow maps choose their own detail levels.
 - The [character library](cast/README.md) describes the Blender files, glTF clips, bone counts and mesh detail. To regenerate the masters, run the four character scripts in `cast/`, then `node tools/record-cast.mjs`. Run `cast/workshop.py`, `cast/dressing.py` and `cast/proof.py` using Blender in background mode, in that order. Finish with `python3 cast/package.py`. The generator uses Python with NumPy, SciPy, scikit-image, fast-simplification and a C++20 compiler. All of these steps are optional for playing.
@@ -74,6 +95,8 @@ Use `npm run wasm` after Rust changes. Run `npm run survey` when changing walkab
 
     npm test
     npm run build
+    node tools/check-save.mjs
+    node tools/check-rest.mjs
     node tools/check-register.mjs
     node tools/check-streets.mjs
     WALK=1 LISTEN=1 node tools/check-shift.mjs

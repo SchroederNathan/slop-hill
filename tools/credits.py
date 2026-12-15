@@ -57,16 +57,16 @@ Type
 
 """
 for license in sorted(licenses.glob('*.txt')):
-    if license.stem in ['three','meshoptimizer','exact3']:continue
+    if license.stem in ['three','meshoptimizer','exact']:continue
     text+='  /licenses/'+license.name+'\n'
 text+="""
 Runtime
-  Expo Exact3                       https://github.com/expo/exact3
+  Expo Exact                        https://github.com/expo/exact
   Three.js                          https://threejs.org
   meshoptimizer                     https://github.com/zeux/meshoptimizer
 
 """
-for lib,path in [('exact3','.work/exact3/LICENSE'),('three','node_modules/three/LICENSE'),
+for lib,path in [('exact','.work/exact/LICENSE'),('three','node_modules/three/LICENSE'),
                  ('meshoptimizer','node_modules/meshoptimizer/LICENSE.md')]:
     copyfile(path,licenses/(lib+'.txt'))
     text+='  /licenses/'+lib+'.txt\n'

@@ -223,10 +223,10 @@ Type
   /licenses/spacemono.txt
 
 Runtime
-  Expo Exact3                       https://github.com/expo/exact3
+  Expo Exact                        https://github.com/expo/exact
   Three.js                          https://threejs.org
   meshoptimizer                     https://github.com/zeux/meshoptimizer
 
-  /licenses/exact3.txt
+  /licenses/exact.txt
   /licenses/three.txt
   /licenses/meshoptimizer.txt
