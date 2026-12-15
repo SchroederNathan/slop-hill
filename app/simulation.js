@@ -1,4 +1,5 @@
 import {spindle,radius,bearing,suspension} from '../world/midway.js'
+import {register,readPulse} from './encounters.js'
 export const start=[-1.82,0,31.8,-.059,.116]
 export async function loadGame(world){
   const response=await fetch('/runtime/the-bell-below.wasm')
@@ -6,8 +7,9 @@ export async function loadGame(world){
   const {instance}=await WebAssembly.instantiate(await response.arrayBuffer())
   return simulation(instance.exports,world)
 }
-export function simulation(game,world){
+export function simulation(game,world,actors=world.haunts,shelters=world.shelters||[]){
   game.clear()
+  if(actors)register(game,actors,shelters)
   game.wheel(...spindle,bearing,radius,suspension)
   if(world.ground){
     const {x,z,width,depth,spacing,samples}=world.ground
@@ -25,12 +27,14 @@ export function simulation(game,world){
     state[12]+=snapshot[128]*65536+snapshot[133]*2**32
     state.set(snapshot.subarray(129,133),128)
     state.set(snapshot.subarray(134,142),132)
+    if(actors)state.pulse=readPulse(game,actors.length)
     return state
   }
-  function spawn(position=start,progress=0,line=[0,0,0,0]){
+  function spawn(position=start,progress=0,line=[0,0,0,0],life={}){
+    if(actors)game.survival(life.health??100,life.grace||0)
     game.conveyor(world.circuit||0,...line)
     game.spawn(...position,progress)
     return frame()
   }
-  return {frame,spawn,drive:game.drive}
+  return {frame,spawn,drive:game.drive,direct:game.direct}
 }

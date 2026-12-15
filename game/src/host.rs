@@ -8,7 +8,10 @@ struct Host {
     layout: District,
     live: Option<Session>,
 }
+const WIDTH: usize = 32;
 struct Session {
+    cast: Vec<Entity>,
+    pulse: [f32; (encounter::MAX + 1) * WIDTH],
     sim: Sim,
     player: Entity,
     frame: [f32; 142],
@@ -21,7 +24,7 @@ pub fn launch(layout: District) -> Sim {
         0x13bc,
         Identity {
             logic: 0x42454c4c42454c01,
-            content: 0x105,
+            content: 0x106,
         },
     )
     .unwrap()
@@ -142,6 +145,154 @@ pub extern "C" fn tripod(
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn resident(
+    kind: u32,
+    x: f32,
+    y: f32,
+    z: f32,
+    tx: f32,
+    ty: f32,
+    tz: f32,
+    yaw: f32,
+    scale: f32,
+    requires: f64,
+    ban: f64,
+) {
+    GAME.with_borrow_mut(|host| {
+        host.layout.haunts.push(encounter::Haunt {
+            kind,
+            foot: Vec3::new(x, y, z),
+            end: Vec3::new(tx, ty, tz),
+            yaw,
+            scale,
+            requires: requires as u64,
+            ban: ban as u64,
+        });
+    });
+}
+
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn haven(x: f32, y: f32, z: f32, radius: f32, requires: f64) {
+    GAME.with_borrow_mut(|host| {
+        host.layout.shelters.push(encounter::Shelter {
+            point: Vec3::new(x, y, z),
+            radius,
+            requires: requires as u64,
+        })
+    });
+}
+
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn survival(health: f32, grace: u32) {
+    GAME.with_borrow_mut(|h| {
+        h.layout.survival = true;
+        h.layout.initial_health = health;
+        h.layout.mercy = grace;
+    });
+}
+
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn direct(id: u32, x: f32, y: f32, z: f32) {
+    GAME.with_borrow_mut(|h| {
+        h.live
+            .as_mut()
+            .unwrap()
+            .sim
+            .send(
+                "path",
+                encounter::Guide {
+                    id,
+                    point: Vec3::new(x, y, z),
+                },
+            )
+            .unwrap();
+    });
+}
+
+// The call to present() commits a single tick to both tables. Reading
+// this one never requests another presentation or advances the tick.
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
+pub extern "C" fn pulse() -> *const f32 {
+    GAME.with_borrow(|host| host.live.as_ref().unwrap().pulse.as_ptr())
+}
+
+fn torso(a: survivor::Vital, count: usize) -> [f32; WIDTH] {
+    [
+        count as f32,
+        a.health,
+        a.energy,
+        a.ready,
+        a.guard,
+        a.inspect,
+        a.hand,
+        a.strike as f32 / survivor::DURATION as f32,
+        a.force,
+        a.reach,
+        a.contact as f32,
+        a.contact_serial as f32,
+        a.swing_serial as f32,
+        a.shock as f32 / 36.,
+        a.source,
+        a.impact as f32,
+        a.impact_serial as f32,
+        a.pause as f32,
+        a.death as f32 / 60.,
+        a.danger,
+        f32::from(a.safe),
+        a.fatigue,
+        a.damage,
+        a.body as f32,
+        a.protected as f32 / 60.,
+        f32::from(a.strain),
+        a.braced as f32 / 60.,
+        a.push.x,
+        a.push.z,
+        0.,
+        0.,
+        0.,
+    ]
+}
+
+fn figure(look: &encounter::Figure) -> [f32; WIDTH] {
+    let a = look.state;
+    let p = look.foot;
+    [
+        a.id as f32,
+        a.kind as f32,
+        p.x,
+        p.y,
+        p.z,
+        a.yaw,
+        a.scale,
+        a.attention,
+        a.gaze,
+        a.pitch,
+        a.strike as f32 / a.beats() as f32,
+        a.hand,
+        a.hurt as f32 / 43.,
+        a.side,
+        a.sink(),
+        (a.daze as f32 / 49.).min(1.),
+        math::sin(a.cry as f32 * std::f32::consts::PI / 94.),
+        a.still,
+        a.notice as f32,
+        a.serial as f32,
+        a.memory as f32 / 60.,
+        a.destination.x,
+        a.destination.y,
+        a.destination.z,
+        f32::from(a.awake),
+        f32::from(a.seen),
+        f32::from(a.heard),
+        a.route as f32,
+        a.stuck as f32,
+        f32::from(a.enabled),
+        a.down as f32,
+        a.resistance,
+    ]
+}
+
+#[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: f64) {
     GAME.with_borrow_mut(|host| {
         let layout = District {
@@ -153,7 +304,15 @@ pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: 
         };
         let sim = launch(layout);
         let player = sim.world().query::<&Walker>().iter().next().unwrap().0;
+        let cast = sim
+            .world()
+            .query::<&encounter::Visitor>()
+            .iter()
+            .map(|(e, _)| e)
+            .collect();
         host.live = Some(Session {
+            cast,
+            pulse: [0.; (encounter::MAX + 1) * WIDTH],
             sim,
             player,
             frame: [0.; 142],
@@ -182,7 +341,13 @@ pub extern "C" fn drive(right: f32, forward: f32, turn: f32, tilt: f32, buttons:
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
 pub extern "C" fn present() -> *const f32 {
     GAME.with_borrow_mut(|host| {
-        let Session { sim, player, frame } = host.live.as_mut().unwrap();
+        let Session {
+            sim,
+            player,
+            frame,
+            cast,
+            pulse,
+        } = host.live.as_mut().unwrap();
         sim.present(&Settings::default());
         let looks = sim.looks();
         let view = looks.get::<ViewState>(*player).unwrap();
@@ -272,6 +437,14 @@ pub extern "C" fn present() -> *const f32 {
             s.line.pitch,
             s.line.rate,
         ]);
+        if host.layout.survival {
+            pulse[0..WIDTH].copy_from_slice(&torso(s.vital, cast.len()));
+            for (i, e) in cast.iter().enumerate() {
+                let look = looks.get::<encounter::Figure>(*e).unwrap();
+                let k = WIDTH * (1 + i);
+                pulse[k..k + WIDTH].copy_from_slice(&figure(look));
+            }
+        }
         frame.as_ptr()
     })
 }
