@@ -72,6 +72,34 @@ try{
     assert(await p.isVisible('#papers'))
     await tap('#field-heading [data-back]')
     await mode('play')
+    // The optional fourth tab must fit even in landscape on a phone.
+    await key('Escape')
+    await mode('pause-menu')
+    await tap('#quit')
+    await mode('title')
+    await p.evaluate(()=>localStorage.setItem('low-water/1',JSON.stringify({
+      pose:[-1.82,0,31.8,-.059,.116],progress:2**31+2**34+2**5,picked:32,
+    })))
+    await p.reload()
+    await tap('#enter')
+    await mode('play')
+    await open()
+    await p.waitForSelector('#post:not([hidden])')
+    assert.equal(await p.locator('#post [data-goal]').count(),3)
+    assert(await p.evaluate(()=>{
+      const area=document.querySelector('#sections')
+      return area.scrollWidth<=area.clientWidth+2
+    }),'Post tab wider than '+width)
+    await shot('Post')
+    await tap('#post [data-goal="33"]')
+    await mode('play')
+    await open()
+    assert((await read()).includes('7 Orchard Lane'))
+    await tap('[data-tab="targets"]')
+    await tap('#targets [data-goal="0"]')
+    await mode('play')
+    await open()
+    assert((await read()).includes('Last Stop Diner'))
     console.log(id,'chart navigation passed')
     await p.close()
   }
