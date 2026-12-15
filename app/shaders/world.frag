@@ -1028,8 +1028,5 @@ void main(){
         c+=dot(splashes,splashes)*vec3(.039,.043,.046)*coverage;
     }
     gl_FragColor=vec4(c,1.);
-    if(mirrorPass>.5){
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.138,.178,.19)*skyGain,1.-exp(-.006*distanceToEye));
-    }
 }
 #endif

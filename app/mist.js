@@ -15,30 +15,54 @@ export function seaFog(view,post){
   const type=fp?T.HalfFloatType:T.UnsignedByteType
   const target=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type})
   const a=target(),b=target(),dims=new T.Vector2()
+  const left=target(),right=target(),reflected=new T.Vector2(),image=target()
+  const inverse=new T.Matrix4()
   Object.assign(u,{
     fogGrid:{value:dims},fogReach:{value:96},scattering:{value:null},
-    saltLight:{value:new T.Vector3(.039,.048,.051)},stride:{value:1}
+    saltLight:{value:new T.Vector3(.039,.048,.051)},stride:{value:1},
+    fogEye:{value:u.eye.value},fogVP:{value:u.invVP.value},
+    fogDepth:{value:view.image.depthTexture},incidentImage:{value:view.mirror.texture}
   })
   const format=fp?'':'#define BYTE_FOG\n'
   const inject=post([format,common,grid,...lightDefines(),fixtures,field].join('\n'))
   const scan=post(format+grid+sweep)
   const resolve=post(format+grid+compose)
+  const returning=post('#define RETURNING\n'+format+grid+compose)
+  function integrate(one,two){
+    u.scattering.value=null
+    view.screen(inject,one)
+    for(const n of [1,4,16]){
+      u.stride.value=n
+      u.scattering.value=(n===4?two:one).texture
+      view.screen(scan,n===4?one:two)
+    }
+    u.scattering.value=two.texture
+  }
   return {
-    a,b,scan,inject,resolve,
+    a,b,scan,inject,resolve,left,right,image,returning,
     resize(w,h,low,high){
       const pitch=Math.max(low?16:high?8:12,Math.sqrt(w*h/46200))
       dims.set(Math.ceil(w/pitch),Math.ceil(h/pitch))
+      reflected.set(Math.ceil(w/(pitch*2.2)),Math.ceil(h/(pitch*2.2)))
       for(const t of [a,b])t.setSize(8*dims.x,8*dims.y)
+      for(const t of [left,right])t.setSize(8*reflected.x,8*reflected.y)
+    },
+    reflection(c){
+      image.setSize(view.mirror.width,view.mirror.height)
+      u.fogDepth.value=view.mirror.depthTexture
+      u.fogEye.value=c.position
+      u.fogVP.value=inverse.multiplyMatrices(c.matrixWorld,c.projectionMatrixInverse)
+      u.fogGrid.value=reflected
+      integrate(left,right)
+      view.screen(returning,image)
+      u.fogGrid.value=dims
+      u.fogDepth.value=view.image.depthTexture
+      u.fogVP.value=u.invVP.value
+      u.fogEye.value=u.eye.value
+      return image.texture
     },
     integrate(){
-      u.scattering.value=null
-      view.screen(inject,a)
-      for(const n of [1,4,16]){
-        u.stride.value=n
-        u.scattering.value=(n===4?b:a).texture
-        view.screen(scan,n===4?a:b)
-      }
-      u.scattering.value=b.texture
+      integrate(a,b)
       view.screen(resolve,view.haze)
     }
   }

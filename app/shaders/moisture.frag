@@ -15,8 +15,9 @@ uniform sampler2D reelImage;
 uniform vec3 reelLamp;
 uniform vec3 reelCentre;
 uniform vec2 reelSize;
-uniform vec3 eye;
-uniform mat4 invVP;
+uniform vec3 fogEye;
+uniform mat4 fogVP;
+uniform float mirrorPlane;
 uniform float sampleOffset;
 uniform float mist;
 uniform vec3 saltLight;
@@ -120,13 +121,23 @@ void main(){
     int k;
     addressInFog(xy,k);
     vec2 uv=(vec2(xy)+.5)/fogGrid;
-    vec4 farPoint=invVP*vec4(uv*2.-1.,1.,1.);
-    vec3 dir=normalize(farPoint.xyz-eye*farPoint.w);
+    vec4 farPoint=fogVP*vec4(uv*2.-1.,1.,1.);
+    vec3 dir=normalize(farPoint.xyz-fogEye*farPoint.w);
     float start=radiusAt(float(k)),end=radiusAt(float(k+1));
+    if(mirrorPass>.5){
+        // Integrate only the segment between the reflected object and
+        // the water. The direct pass accounts for the rest of the ray.
+        float across=(mirrorPlane-fogEye.y)/max(.000001,dir.y);
+        if(dir.y<.00001||end<=across){
+            gl_FragColor=storeFog(vec4(0.,0.,0.,1.));
+            return;
+        }
+        start=max(start,across);
+    }
     float dt=end-start;
     float offset=fract(sampleOffset+float(k)*.618033989);
     float r=start+dt*(.173+.654*offset);
-    vec3 p=eye+dir*r;
+    vec3 p=fogEye+dir*r;
     float inside=textureLod(shelter,(p-roomMin)*roomScale,0.).r;
     float sky=opening(p);
     // Ease the first few metres so fingers, faces and the wet ground

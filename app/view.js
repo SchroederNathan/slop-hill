@@ -336,7 +336,7 @@ export class View {
     r.setRenderTarget(this.mirror)
     r.render(this.scene,c)
     this.waterSurface.visible=visible
-    u.waterImage.value=this.mirror.texture
+    u.waterImage.value=this.fog.reflection(c)
     u.mirrorPass.value=0
   }
   render(frame,time){

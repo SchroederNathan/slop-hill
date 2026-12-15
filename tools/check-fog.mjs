@@ -30,10 +30,25 @@ async function render(mobile){
       if(!v.fp)throw Error('No floating point colour attachment')
       const {x:w,y:h}=v.u.fogGrid.value
       const sites=[]
-      let checked=0,peak=0,sum=0,largest=0
+      let checked=0,peak=0,sum=0,largest=0,clear=0,hazy=0
       const poses=[[-1.82,0,31.8,-.059,.016],[11.93,.152,21.84,-.87,-.038],[-134.25,2.59,-158,3,-.017]]
       for(const pose of poses){
         lab.shot(...pose,6.34,0)
+        // At the virtual eye the part of a ray *below* the reflecting
+        // surface contributes no light. Check this with independent rays.
+        const mirror=v.fog.right,colors=read(mirror),mx=mirror.width/8,my=mirror.height/8
+        const c=v.reflected,vector=c.position.clone()
+        for(let j=0;j<my;j+=3)for(let i=0;i<mx;i+=3){
+          vector.set((i+.5)/mx*2-1,(j+.5)/my*2-1,1).unproject(c).sub(c.position).normalize()
+          for(let k=0;k<64;k++){
+            const o=4*(i+(k%8)*mx+8*mx*(j+(k>>3)*my))
+            const y=c.position.y+v.u.fogReach.value*((k+1)/64)**2*vector.y
+            if(y<v.u.mirrorPlane.value-.003){
+              if(half(colors[o+3])!==1||colors[o]||colors[o+1]||colors[o+2])throw Error('Fog behind the mirror')
+              clear++
+            }else if(y>v.u.mirrorPlane.value+3&&half(colors[o+3])<.95)hazy++
+          }
+        }
         const src=()=>{
           v.u.scattering.value=null
           v.screen(inject,a)
@@ -71,12 +86,12 @@ async function render(mobile){
         for(let i=0;i<serial.length;i+=4)if(lit[i]>serial[i]+4)changed++
         sites.push({transmission:t/n,light:mag/n,changed})
       }
-      return {sites,largest,checked,peak,mean:sum/checked,error:v.r.getContext().getError()}
+      return {sites,largest,checked,clear,hazy,peak,mean:sum/checked,error:v.r.getContext().getError()}
     })
     console.log(mobile?'touch':'desktop',result)
     assert.deepEqual(errors,[])
     assert.equal(result.error,0)
-    assert(result.checked>50000)
+    assert(result.checked>50000&&result.clear>400&&result.hazy>120)
     assert(result.peak<.005&&result.mean<1/4096)
     assert(result.sites[1].transmission>result.sites[0].transmission)
     assert(result.sites.every(site=>site.changed>250&&site.light>0))

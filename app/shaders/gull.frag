@@ -28,6 +28,5 @@ void main(){
     base*=1.-.078*smoothstep(.68,.996,abs(vane)+abs(flock));
     vec3 c=base*(light+lightning*.147);
     c+=pow5(1.-facing)*.03*skyGain;
-    if(mirrorPass>.5)c=mix(c,vec3(.138,.178,.19)*skyGain,1.-exp(-.006*length(cameraPosition-p)));
     gl_FragColor=vec4(c,1.);
 }

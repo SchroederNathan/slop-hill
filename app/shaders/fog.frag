@@ -1,15 +1,16 @@
 varying vec2 tc;
-uniform sampler2D sceneDepth;
-uniform vec3 eye;
-uniform mat4 invVP;
+uniform sampler2D fogDepth;
+uniform sampler2D incidentImage;
+uniform vec3 fogEye;
+uniform mat4 fogVP;
 vec4 fogTap(vec2 p,int k){
     vec2 t=(vec2(fogTile(k))+p)*.125;
     return readFog(textureLod(scattering,t,0.));
 }
 void main(){
-    float depth=texture(sceneDepth,tc).x;
-    vec4 q=invVP*vec4(tc*2.-1.,depth*2.-1.,1.);
-    float d=min(fogReach,length(q.xyz/q.w-eye));
+    float depth=texture(fogDepth,tc).x;
+    vec4 q=fogVP*vec4(tc*2.-1.,depth*2.-1.,1.);
+    float d=min(fogReach,length(q.xyz/q.w-fogEye));
     float i=min(63.,floor(sqrt(d/fogReach)*64.));
     vec2 p=clamp(tc,.5/fogGrid,1.-.5/fogGrid);
     vec4 front=i<1.?vec4(0.,0.,0.,1.):fogTap(p,int(i)-1);
@@ -19,5 +20,10 @@ void main(){
     // or the edge of a hand can lie much nearer than the next pixel.
     float a=back.a/max(front.a,1.e-6);
     if(a<.976)f=(1.-pow(max(.00001,a),f))/(1.-a);
-    gl_FragColor=mix(front,back,f);
+    vec4 air=mix(front,back,f);
+    #ifdef RETURNING
+        gl_FragColor=vec4(air.rgb+air.a*texture(incidentImage,tc).rgb,1.);
+    #else
+        gl_FragColor=air;
+    #endif
 }
