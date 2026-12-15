@@ -40,8 +40,12 @@ try{
     const f=lab.frame
     f[0]=-35;f[1]=1.7;f[2]=53;f[12]=1<<14
     src.update(f,6,{amount:1,name:'cinema'},.5,false,6)
-    if(!src.song||Math.abs(src.buffers.matinee.duration-36)>.12)bad.push('matinee')
+    if(!src.song||Math.abs(src.buffers.matinee.duration-35)>.12)bad.push('matinee')
     f[12]=0
+    f.panel={id:14,roll:false}
+    src.update(f,7,{amount:1,name:'cinema'},.5,false)
+    if(!src.song)bad.push('negative')
+    f.panel=null
     src.update(f,8,{amount:1,name:'cinema'},.5,false)
     if(src.song)bad.push('switch')
     src.stopVoice()
@@ -111,7 +115,8 @@ try{
   })
   assert.deepEqual(errors,[])
   const {default:calls}=await import('../world/voices.js')
-  assert.equal(results.rms.length,7+calls.length)
+  assert.deepEqual(results.rms.map(e=>e[0]).sort(),
+    ['foley','wind','fire','rain','static','sounds','reel','matinee',...calls.map((_,i)=>'call'+i)].sort())
   for(const [name,n] of results.rms)assert(n>.008&&n<.7,name)
   assert.deepEqual(results.bad,[])
   console.log('Surface and voice amplitudes',results.dry,'and underwater',results.wet)

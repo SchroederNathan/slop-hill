@@ -212,10 +212,12 @@ export class QuayAudio {
   project(f,t,room,level,loop,phase){
     const ctx=this.ctx,now=ctx.currentTime
     const [d,panTo]=this.locate(this.world.cinema.lens,f)
-    const on=(f[12]&(1<<14))&&d<27
+    const inspecting=f.panel?.id===14
+    const on=(inspecting||(f[12]&(1<<14)))&&d<27
     const inside=room.name==='cinema'?1:.178
     const volumeAt=on?level*inside*clamp(1-d/24):0
-    loop('reel',volumeAt*.462/(1+.471*d),panTo)
+    const run=!inspecting||f.panel.roll
+    loop('reel',volumeAt*(run?.421:.039)/(1+.471*d),panTo)
     if(!on){
       if(this.song){
         volume(this.song.level.gain,0,now,.082)
@@ -231,12 +233,12 @@ export class QuayAudio {
       const stereo=pan(ctx,this.bus)
       const level=gain(ctx,stereo)
       src.connect(level)
-      src.start(0,phase%36)
+      src.start(0,phase%src.buffer.duration)
       this.song={src,level,stereo}
     }
     if(this.song){
       const [distance,where]=this.locate(this.world.cinema.screen,f)
-      volume(this.song.level.gain,.413*volumeAt/(1+.077*distance),now,.19)
+      volume(this.song.level.gain,(run?.407:.286)*volumeAt/(1+.077*distance),now,.19)
       volume(this.song.stereo.pan,where*.56,now,.07)
     }
   }
