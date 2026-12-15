@@ -26,6 +26,9 @@ export const finishes=Object.freeze({FOREST:70,ROSE:71,WICK:72,TIN:73,BRASS:74,D
   NICKEL:77,SAFETY:78,PRISM:79,COAT:80,AIRFRAME:81,
   CURTAIN:82,PORCH:85,CALL:88,FLYING:89,VINYL:90,PULL:91,DOME:92,STOP:93,LITTER:94,BILL:95,CINDER:96,
   OPTIC:97,DISPLAY:98,SAFELIGHT:99,BATH:100,INSERT:101,BAKELITE:102,GLAZE:103,FLINT:104,DREGS:105})
+export const maxLookouts=96
+const reflective=new Set([finishes.GLAZE,finishes.FLINT,finishes.NICKEL,finishes.TIN,finishes.BRASS,
+  finishes.OPTIC,finishes.COAT,finishes.VINYL,finishes.BAKELITE])
 export const layers=Object.keys(reflectance)
 export const size={ruin:3.8,stucco:3.6,cement:2.7,brick:2.35,tile:1.85,rust:1.7,
   plate:1.75,boards:2.1,leaves:2.75,rubble:2.8,stone:3.2,asphalt:3.6,bark:1.7,
@@ -136,6 +139,7 @@ export class District {
     this.props=[]
     this.vehicles=[]
     this.lookouts=[]
+    this.indoor=[]
     this.pieces=[]
     this.deposits=[]
     this.words=[]
@@ -186,6 +190,7 @@ export class District {
     const s=unit(u),t=cross(n,s)
     // World-space projection on the face axes keeps mortar courses continuous.
     const scaleUV=1/m.span
+    const mirror=m.lookout||(!density&&this.indoor.length&&reflective.has(m.layer)?this.nearest(a):0)
     if(density&&d){
       this.charts.push({batch:g,index:i*2,a,u,v,n,
         w:Math.max(2,Math.ceil(len(u)*density)),h:Math.max(2,Math.ceil(len(v)*density)),id:this.charts.length})
@@ -200,7 +205,7 @@ export class District {
       g.ink[k*4+3]=m.layer
       // A chart at x=0 normally means free-space lighting. Its spare Y
       // coordinate can address a local reflection without another stream.
-      if(!density&&m.lookout)g.lm[k*2+1]=m.lookout
+      if(!density&&mirror)g.lm[k*2+1]=mirror
       g.uv[k*2]=uv?uv[j][0]:dot(p,s)*scaleUV
       g.uv[k*2+1]=uv?uv[j][1]:dot(p,t)*scaleUV
     }
@@ -213,9 +218,21 @@ export class District {
     }
   }
 
-  lookout(p){
-    if(this.lookouts.length>=48)throw Error('Too many window reflection centres')
-    return this.lookouts.push({p})
+  lookout(p,radius=0){
+    if(this.lookouts.length>=maxLookouts)throw Error('Too many reflection centres')
+    const index=this.lookouts.push({p,radius})
+    if(radius)this.indoor.push({p,index,r2:radius*radius})
+    return index
+  }
+
+  nearest(p){
+    let shortest=Infinity,anchor=0
+    for(const site of this.indoor){
+      const q=site.p,dx=q[0]-p[0],dy=q[1]-p[1],dz=q[2]-p[2]
+      const d2=dx*dx+dy*dy+dz*dz
+      if(d2<site.r2&&d2<shortest){shortest=d2;anchor=site.index}
+    }
+    return anchor
   }
 
   rect(o,u,v,m,density=0,uv,edges=false){

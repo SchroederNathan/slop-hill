@@ -1,3 +1,4 @@
+import {indoor} from './showcases.js'
 import {surveyMarks} from './marks.js'
 import {depot,centre} from './depot.js'
 import {airframe} from './flight.js'
@@ -51,6 +52,7 @@ import {railway} from './rail.js'
 
 export function build(bake=false){
   const w=new District(bake)
+  for(const [x,y,z,r] of indoor)w.lookout([x,y,z],r)
   terrain(w)
   bluff(w)
   woodland(w)

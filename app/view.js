@@ -19,7 +19,7 @@ import {observationWheel} from './wheel.js'
 import {messenger} from './messenger.js'
 import {peal} from './bell.js'
 import {rose} from '../world/parish.js'
-import {grades,layers} from '../world/build.js'
+import {grades,layers,maxLookouts} from '../world/build.js'
 import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
 import {ocean} from './sea.js'
@@ -135,9 +135,10 @@ export class View {
     this.options={weather:'passing',rain:null,temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
-      lookouts:Array.from({length:48},(_,i)=>{
-        const p=world.lookouts[i]?.p
-        return p?new T.Vector4(...p,positions[address(p)]??-1):new T.Vector4(0,0,0,-1)
+      lookouts:Array.from({length:maxLookouts},(_,i)=>{
+        const spot=world.lookouts[i]
+        const id=spot&&positions[address(spot.p)]
+        return id==null?new T.Vector4(0,0,0,-1):new T.Vector4(...spot.p,id+(spot.radius?256:0))
       }),
       timerMark:new T.Vector4(...bills.stoptime.slice(0,4)),printMark:new T.Vector4(...bills.proof42.slice(0,4)),printAge:-1,
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),

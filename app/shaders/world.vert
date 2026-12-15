@@ -13,7 +13,7 @@ varying vec4 paint;
 attribute float cell;
 #endif
 varying vec4 localProbe;
-uniform vec4 lookouts[48];
+uniform vec4 lookouts[MAX_LOOKOUTS];
 uniform float time;
 uniform float pull;
 uniform vec4 stopCord;
@@ -37,7 +37,7 @@ void main(){
     paint=ink;
     localProbe=vec4(0.,0.,0.,-1.);
     if(chart.x==0.&&chart.y>0.){
-      vec4 anchor=lookouts[clamp(int(65535.*chart.y+.5)-1,0,47)];
+      vec4 anchor=lookouts[clamp(int(65535.*chart.y+.5)-1,0,MAX_LOOKOUTS-1)];
       localProbe=vec4(worldPos-anchor.xyz,anchor.w);
     }
     #ifdef USE_INSTANCING_COLOR

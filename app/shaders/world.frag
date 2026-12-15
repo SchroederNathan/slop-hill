@@ -50,14 +50,19 @@ vec4 captureAt(vec3 ray,float lod){
     vec3 p=ray/(abs(ray.x)+abs(ray.y)+abs(ray.z));
     vec2 s=p.xz;
     if(p.y<0.)s=(1.-abs(s.yx))*mix(vec2(-1.),vec2(1.),step(vec2(0.),s));
-    float i=floor(localProbe.w+.5);
+    float i=mod(floor(localProbe.w+.5),256.);
     vec2 tile=vec2(mod(i,4.),mod(floor(i*.25),4.));
     vec2 uv=(tile+.5+s*(124./256.))*.25;
     return textureLod(diffuseMaps,vec3(uv,firstReflection+floor(i/16.)),lod);
 }
 vec3 streetLight(vec3 ray,float r){
-    if(localProbe.w<-.5||firstReflection<0.)return min(skyLight(ray),vec3(.48))*.216;
+    if(localProbe.w<-.5||firstReflection<0.){
+        vec4 ambient=probeLight(worldPos,ray);
+        return min(skyLight(ray),vec3(.48))*(.23*ambient.a*ambient.a)+min(ambient.rgb,vec3(.13))*.773;
+    }
+    bool inside=localProbe.w>=255.5;
     vec3 delta=localProbe.xyz;
+    if(inside)delta*=min(1.,1.38/max(.01,length(delta)));
     // Intersect a sphere at the sampled depth, then refine the hit using
     // a new depth from the corrected direction. Bound the correction by
     // the size of the car when the capture sees a tyre or a nearby curb.
@@ -65,14 +70,22 @@ vec3 streetLight(vec3 ray,float r){
     float h=dot(delta,ray);
     float miss=dot(delta,delta)-h*h;
     for(int i=0;i<2;i++){
-        float t=clamp((captureAt(q,1.38).a-.41)/.59,.006,.68);
-        float d=max(3.192,(1.-t)/(.146*t));
+        float t=clamp((captureAt(q,1.38).a-.41)/.59,.006,inside?.966:.68);
+        float d=max(inside?.46:3.192,(1.-t)/(.146*t));
+        if(inside)d=max(d,1.21*length(delta));
         q=normalize(delta+ray*(sqrt(max(d*d-miss,.03))-h));
     }
     float ds=float(textureSize(diffuseMaps,0).x)/1024.;
     float blur=clamp(4.24*r-.273+log2(ds),0.,2.33);
     vec3 code=captureAt(q,blur).rgb;
-    return max(vec3(0.),(exp2(7.4*code)-1.)/42.)*skyGain+lightning*smoothstep(.2,.62,q.y);
+    vec3 hdr=max(vec3(0.),(exp2(7.4*code)-1.)/42.);
+    if(inside){
+        // Warm practical lights remain lit during a squall. Attenuate
+        // predominantly cool samples with the outdoor light level.
+        float bulb=smoothstep(.002,.036,hdr.r-hdr.b);
+        return hdr*mix(skyGain,vec3(1.),bulb);
+    }
+    return hdr*skyGain+lightning*smoothstep(.2,.62,q.y);
 }
 
 // sealed rooms
@@ -873,8 +886,8 @@ void main(){
         // glass also picks up transmitted light from the far wall.
         float edge=pow5(1.-saturate(dot(ng,v)));
         vec3 ray=reflect(-v,n);
-        vec4 ambient=probeLight(p,ng,n);
-        vec3 sheen=ambient.a*min(vec3(.67),skyLight(ray))*(.027+.281*edge);
+        vec3 environment=streetLight(ray,rough);
+        vec3 sheen=min(vec3(1.331),environment)*(.047+.272*edge);
         c+=sheen*(1.-rough);
         if(finish==F_FLINT){
             vec3 through=probeLight(p,-ng,-n).rgb;
@@ -915,6 +928,13 @@ void main(){
         vec3 ray=reflect(-v,normalize(mix(ng,n,finish==F_PRISM?.69:.326)));
         vec3 env=streetLight(ray,rough);
         c+=env*(layer+.453*angle)*polished;
+    }
+    if(localProbe.w>255.5&&(finish==F_TIN||finish==F_BRASS||finish==F_BAKELITE||finish==F_VINYL)){
+        float polish=1.-smoothstep(.248,.814,rough);
+        float fresnel=pow5(1.-saturate(dot(ng,v)));
+        vec3 reflected=streetLight(reflect(-v,n),rough);
+        float amount=finish==F_BRASS?.342:finish==F_TIN?.158:.034;
+        c+=reflected*(amount+.21*fresnel)*polish;
     }
     if(finish==47.||finish==48.){
         vec3 ray=reflect(-v,normalize(mix(ng,n,finish==47.?.289:.071)));

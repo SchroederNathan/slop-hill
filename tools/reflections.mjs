@@ -21,13 +21,13 @@ try{
     window.capture=setup(window.lab,resolution)
     return [...window.lab.world.vehicles,...window.lab.world.lookouts]
   },resolution)
-  for(const [i,{p}] of vehicles.entries()){
+  for(const [i,{p,radius}] of vehicles.entries()){
     const bytes=Buffer.from(await page.evaluate(i=>window.capture(i),i),'base64')
     if(errors.length)throw Error(errors.join('\n').slice(0,2500))
     assert.equal(bytes.length,256*256*4)
     assert(bytes.some((v,j)=>j%4===3&&v>145))
-    assert(bytes.some((v,j)=>j%4===3&&v<143))
-    assert(bytes.some((v,j)=>j%4===1&&v>43))
+    assert(bytes.some((v,j)=>j%4===3&&v<(radius?212:143)),'Occluded panorama at '+p)
+    assert(bytes.some((v,j)=>j%4===1&&v>43),'Underexposed panorama at '+p)
     const n=Math.floor(i/16)
     const dest=pages[n]??=Buffer.alloc(1024*1024*4)
     const x=i%4*256,y=((i>>2)%4)*256
