@@ -144,7 +144,14 @@ try{
   }
   await p.reload()
   await p.click('#enter')
+  // The long take ends facing down the street. Check that Continue
+  // preserves that turn, then use the arrow key to return to the booth.
+  if(process.env.LONG){
+    assert((await save()).pose[3]>.927)
+    await p.keyboard.down('ArrowLeft')
+  }
   await hint('Listen again')
+  if(process.env.LONG)await p.keyboard.up('ArrowLeft')
   await check()
   await key('e')
   await voice('Mae')

@@ -1,4 +1,5 @@
 import clips from './sounds.js'
+import {engineTone,radial,rate} from './radial.js'
 import {telephone} from '../world/exchange.js'
 import {ringing} from './deliveries.js'
 import {effects,ringPower} from './mail-sounds.js'
@@ -231,7 +232,40 @@ export class QuayAudio {
       volume(this.song.stereo.pan,where*.56,now,.07)
     }
   }
-  update(f,t,room,weather,voicing,phase=0){
+  airPost(age,f,level){
+    const ctx=this.ctx,now=ctx.currentTime
+    if(!(age>=0&&age<19.19)){
+      if(this.plane){
+        volume(this.plane.power,0,now,.037)
+        this.plane.src.stop(now+.227)
+        this.plane=null
+      }
+      return
+    }
+    if(!this.plane){
+      if(!this.engineLoop){
+        const sample=radial()
+        const buf=this.engineLoop=ctx.createBuffer(1,sample.length,rate)
+        buf.getChannelData(0).set(sample)
+      }
+      const src=ctx.createBufferSource()
+      src.buffer=this.engineLoop
+      src.loop=true
+      const stereo=pan(ctx,this.air)
+      const out=gain(ctx,stereo)
+      const shelf=filter(ctx,out,728)
+      src.connect(shelf)
+      src.start()
+      this.plane={src,power:out.gain,side:stereo.pan,cutoff:shelf.frequency}
+    }
+    const {balance,pitch,volume:loudness,cutoff}=engineTone(age,f)
+    const {src,power,side,cutoff:hz}=this.plane
+    volume(src.playbackRate,pitch,now,.027)
+    volume(side,balance,now,.037)
+    volume(power,loudness*level,now,.046)
+    volume(hz,cutoff,now,.041)
+  }
+  update(f,t,room,weather,voicing,phase=0,flightAge=Infinity){
     if(!this.ctx||!this.air)return
     const now=this.ctx.currentTime
     const loop=(id,level,p=0)=>{
@@ -248,6 +282,7 @@ export class QuayAudio {
       if(dist<48)this.oneShot('jangle',ringPower(dist)*.443*outside*duck,0,side*.898)
     }
     this.ringing=ringingNow
+    this.airPost(flightAge,f,outside)
     const motorSpeed=clamp(Math.min(f[126]-2,46-f[126])/6)
     volume(this.motor.volume,motorSpeed*.039,now,.154)
     volume(this.motor.pitch,39+motorSpeed*18+Math.sin(t*3.5)*.45,now,.151)
