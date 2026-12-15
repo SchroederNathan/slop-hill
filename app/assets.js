@@ -93,6 +93,9 @@ export async function stack(r,size,suffix,progress,keys=layers,dir="surface"){
     tex.mipmapsAutoUpdate=++uploaded===keys.length
     r.copyTextureToTexture(slice,tex,null,offset.set(0,0,n))
     slice.image.data=null
+    // WebGL has consumed this layer's private buffer. Release it now on
+    // supporting browsers so earlier decodes don't wait for the next GC.
+    data.buffer.transfer?.(0)
     progress()
   }
   const packed=sheets(texturePages[dir+suffix+'-'+size])

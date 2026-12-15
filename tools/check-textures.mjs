@@ -26,7 +26,7 @@ try{
       if(target===this.TEXTURE_2D_ARRAY&&format===this.RGBA8&&width>=256&&width===height){
         let bytes=0
         for(let i=0;i<levels;i++)bytes+=4*depth*Math.max(1,width>>i)*Math.max(1,height>>i)
-        const record={width,levels,depth,bytes,layers:[],mips:[]}
+        const record={width,levels,depth,bytes,layers:[],mips:[],retained:0}
         tracked.set(current(this),record)
         arrays.push(record)
       }
@@ -39,6 +39,9 @@ try{
            type!==this.UNSIGNED_BYTE||data?.byteLength!==4*w*h)
           throw Error('Expected a single uncompressed RGBA layer')
         record.layers.push(z)
+        if(data.buffer.transfer){
+          queueMicrotask(()=>{if(data.byteLength)record.retained++})
+        }
       }
       return upload.apply(this,arguments)
     }
@@ -70,6 +73,7 @@ try{
       assert(index>=0,JSON.stringify({width,depth,records}))
       const [a]=records.splice(index,1)
       assert.equal(a.levels,1+Math.log2(width))
+      assert.equal(a.retained,0,'Decoded pixels retained after upload')
       assert.deepEqual(a.layers.sort((a,b)=>a-b),Array.from({length:depth},(_,i)=>i))
       assert.deepEqual(a.mips,[depth],'Build mips once after the final layer')
       bytes+=a.bytes
