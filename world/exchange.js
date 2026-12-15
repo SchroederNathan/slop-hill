@@ -127,6 +127,7 @@ export function exchange(w){
   f.box([0,.257,0],[1.374,.057,1.395],vermilion)
   f.obstacle([0,1.428,-.123],[1.368,2.486,1.041],deep)
   f.obstacle([0,.735,.332],[1.321,.929,.78],deep)
+  for(const s of sides)f.obstacle([.644*s,1.749,.519],[.087,1.159,.396],vermilion)
   f.box([0,.568,0],[1.318,.661,1.343],vermilion)
   f.box([0,.511,.666],[1.241,.384,.027],deep)
   f.box([0,.518,.681],[1.184,.321,.026],vermilion)

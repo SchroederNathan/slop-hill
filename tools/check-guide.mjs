@@ -13,7 +13,7 @@ const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-
 const sim=simulation(instance.exports,world),pilot=new Pilot(world)
 const fmt=p=>p.map(v=>+v.toFixed(2)).join(',')
 const pairs=Object.keys(approach).map(id=>[-1,+id])
-pairs.push([0,1],[1,2],[2,3],[3,4],[4,17],[17,18],[4,18],[4,0],[19,26],[26,23],[23,21],[21,19],[20,22],[10,13],[3,24],[19,23],[20,9],[2,10],[24,26])
+pairs.push([0,1],[1,2],[2,3],[3,4],[4,17],[17,18],[4,18],[4,0],[19,26],[26,23],[23,21],[21,19],[20,22],[10,13],[3,24],[19,23],[20,9],[2,10],[24,26],[21,35],[30,35],[31,35],[36,35],[35,36],[36,37])
 if(process.env.ALL){
   for(const a of Object.keys(approach))for(const b of Object.keys(approach)){
     if(a!==b&&!pairs.some(([u,v])=>u===+a&&v===+b))pairs.push([+a,+b])

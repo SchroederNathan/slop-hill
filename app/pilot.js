@@ -103,7 +103,9 @@ export class Pilot {
     const end=this.signals.find(a=>a[0]===id)
     const points=this.path?.slice(1).map(s=>s.p)??[approach[id]]
     const q=points[0],last=points.length===1
-    const final=last&&close(p,q,1.12)||f[13]===id
+    // A receiver can be in range while the player is beside a window.
+    // Keep pointing to the open side until they reach the approach.
+    const final=last&&close(p,q,1.12)
     const point=final?end.slice(1,4):[q[0],q[1]+1.33,q[2]]
     const a=Math.atan2(p[0]-point[0],p[2]-point[2])-f[3]
     return {id,point,title:instruction(id,p,q,last),distance:length([p,...points]),
