@@ -422,3 +422,87 @@ fn survey_plates_do_not_count_as_exposures() {
     layout.origin = Vec3::new(0., 0., 2.1);
     assert_eq!(photograph(&mut launch(layout), 200, 0.).progress, lock);
 }
+
+fn field_unit(progress: u64) -> Sim {
+    let mut hall = room();
+    hall.progress = progress;
+    hall.signals.push(Signal {
+        number: recorder::UNIT,
+        point: Vec3::new(0., 1.133, -1.117),
+        requires: 0,
+        frequency: 0,
+    });
+    launch(hall)
+}
+
+fn press(sim: &mut Sim, key: i32, buttons: u32) -> Walker {
+    step(
+        sim,
+        Controls {
+            dial: key,
+            buttons: buttons | 128,
+            ..Controls::default()
+        },
+    );
+    view(sim).state
+}
+
+#[test]
+fn listen_for_five_calls_then_reply_and_replay_from_a_checkpoint() {
+    let before = (1u64 << 45) | (1 << 2);
+    let mut sim = field_unit(before);
+    let start = play(&mut sim, 1, 0., 4);
+    assert_eq!(start.state.recorder.mode, recorder::LISTEN);
+    let mut song = Vec::new();
+    for _ in 0..302 {
+        let v = play(&mut sim, 1, 1., 11);
+        let r = v.state.recorder;
+        if r.age == 0 && r.key != 0 {
+            song.push(r.key);
+        }
+        assert!(!v.state.lamp);
+        assert_eq!(v.position, start.position);
+        assert_eq!(v.state.progress, before);
+    }
+    assert_eq!(song, recorder::CALLS);
+    assert_eq!(press(&mut sim, 1, 0).recorder.matched, 1);
+    let mut loaded = Sim::load::<LowWater>(&sim.save()).unwrap();
+    for g in [&mut sim, &mut loaded] {
+        for &note in &song[1..] {
+            press(g, note.into(), 0);
+        }
+        let v = play(g, 41, 0., 0).state;
+        assert_eq!(v.event, 44);
+        assert_eq!(v.sequence, 1);
+        assert_eq!(v.progress, before | (1 << 44));
+        assert_eq!(v.recorder.mode, 0);
+    }
+    let mut replay = field_unit(view(&mut loaded).state.progress);
+    play(&mut replay, 1, 0., 4);
+    let v = play(&mut replay, 400, 0., 0).state;
+    assert_eq!((v.recorder.mode, v.sequence, v.event), (0, 1, 44));
+}
+
+#[test]
+fn wrong_pitch_rewinds_and_cancel_wins_over_a_keypress() {
+    let mut sim = field_unit(0);
+    play(&mut sim, 1, 0., 4);
+    assert_eq!(press(&mut sim, 1, 0).recorder.matched, 0);
+    play(&mut sim, 300, 0., 0);
+    assert_eq!(press(&mut sim, -1, 0).recorder.mode, recorder::REPLY);
+    assert_eq!(press(&mut sim, 2, 0).recorder.mode, recorder::REWIND);
+    assert_eq!(
+        play(&mut sim, 60, 0., 0).state.recorder.mode,
+        recorder::LISTEN
+    );
+    assert_eq!(press(&mut sim, 4, 0).recorder.mode, recorder::REWIND);
+    play(&mut sim, 360, 0., 0);
+    for note in [1, 3, 2, 1] {
+        press(&mut sim, note, 0);
+    }
+    let cancelled = press(&mut sim, 3, 32 | 4);
+    assert_eq!(cancelled.recorder.mode, 0);
+    assert_eq!((cancelled.progress, cancelled.sequence), (0, 0));
+    play(&mut sim, 1, 0., 4);
+    assert_eq!(view(&mut sim).state.recorder.mode, recorder::LISTEN);
+}

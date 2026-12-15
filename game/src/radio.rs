@@ -57,6 +57,14 @@ fn receive(s: &mut Walker, number: i32, ready: bool) {
 
 pub fn operate(s: &mut Walker, cmd: Controls, district: &District, eye: Vec3) {
     s.horn_delay = s.horn_delay.saturating_sub(1);
+    if s.recorder.mode != 0 {
+        if s.recorder
+            .advance(cmd, s.progress & (1 << recorder::UNIT) != 0)
+        {
+            receive(s, recorder::UNIT.into(), true);
+        }
+        return;
+    }
     if s.radio.active != 0 {
         if let Some(number) = s.radio.tune(cmd) {
             receive(s, number, true);
@@ -80,6 +88,11 @@ pub fn operate(s: &mut Walker, cmd: Controls, district: &District, eye: Vec3) {
         return;
     };
     let ready = s.progress & item.requires == item.requires;
+    if ready && item.number == recorder::UNIT {
+        s.recorder = recorder::Recorder::begin();
+        s.velocity = Vec3::ZERO;
+        return;
+    }
     // Examining the survey label raises the camera. Only the shutter
     // can record an exposure, and the subject need not be the label.
     if ready && district.tripods.iter().any(|m| m.number == item.number) {

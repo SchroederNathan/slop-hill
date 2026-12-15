@@ -11,6 +11,7 @@ mod conveyor;
 pub mod host;
 mod photograph;
 mod radio;
+mod recorder;
 #[cfg(test)]
 mod tests;
 mod wheel;
@@ -114,6 +115,7 @@ struct Walker {
     event: i32,
     sequence: u32,
     radio: radio::Radio,
+    recorder: recorder::Recorder,
     ride: wheel::Ride,
     line: conveyor::Line,
     horn_delay: u32,
@@ -217,7 +219,7 @@ impl Game for LowWater {
             .unwrap_or_default();
         let e = w.query::<&Walker>().iter().next().unwrap().0;
         let mut s = *w.require::<Walker>(e);
-        let motion = if s.radio.active == 0 {
+        let motion = if s.radio.active == 0 && s.recorder.mode == 0 {
             cmd
         } else {
             Controls::default()
