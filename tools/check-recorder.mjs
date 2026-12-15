@@ -42,7 +42,7 @@ for(const district of [aluminium(),needle(),keycap(1)]){
 }
 assert(triangles>4000&&spools[0].r>spools[1].r)
 const world=build(true)
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
 const sim=simulation(instance.exports,world)
 const before=2**45+2**43+2**37+2**16+7
 const begin=(bits=before)=>sim.spawn([...gallery[reelDeck],0,-.29],bits)

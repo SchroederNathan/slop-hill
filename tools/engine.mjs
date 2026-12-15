@@ -28,6 +28,6 @@ if (cmd) {
   else if (cmd === 'build') {
     run('cargo','build', ...arg, '--release', '--target', 'wasm32-unknown-unknown')
     mkdirSync('public/runtime', {recursive:true})
-    copyFileSync('game/target/wasm32-unknown-unknown/release/low_water.wasm', 'public/runtime/low-water.wasm')
+    copyFileSync('game/target/wasm32-unknown-unknown/release/the_bell_below.wasm', 'public/runtime/the-bell-below.wasm')
   } else throw Error('Unknown action ' + cmd)
 }

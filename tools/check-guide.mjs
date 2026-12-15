@@ -9,7 +9,7 @@ import {approach} from '../world/bearings.js'
 import {build} from '../world/index.js'
 const world=build(true)
 world.harbour=new Harbour(readFileSync('public/trails.bin').buffer)
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
 const sim=simulation(instance.exports,world),pilot=new Pilot(world)
 const fmt=p=>p.map(v=>+v.toFixed(2)).join(',')
 const pairs=Object.keys(approach).map(id=>[-1,+id])

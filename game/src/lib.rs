@@ -143,7 +143,7 @@ impl kinematic::Limits for Streets {
     const PAIRS: usize = 1;
 }
 
-pub struct LowWater;
+pub struct BellBelow;
 
 fn flashlight() -> Spot {
     Spot::new([1., 0.937, 0.815], 14500., 32., 0.135, 0.44)
@@ -157,7 +157,7 @@ fn eyes(position: Vec3, s: &Walker) -> Vec3 {
     position + Vec3::Y * (0.732 - 0.59 * s.crouch + s.bob)
 }
 
-impl Game for LowWater {
+impl Game for BellBelow {
     type Args = District;
 
     fn registration() -> Registration {

@@ -5,7 +5,7 @@ import {simulation} from '../app/simulation.js'
 import {build} from '../world/index.js'
 import {has,nextPrint} from '../app/story.js'
 import {approach} from '../world/bearings.js'
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
 const world=build(true)
 const sim=simulation(instance.exports,world)
 const frame=()=>sim.frame()

@@ -10,7 +10,7 @@ const store=new Map()
 Object.defineProperty(globalThis,'localStorage',{value:{
   getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value),
 }})
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
 const ground=[0,-.5,0,100,1,100,0,0,0,.5,.45,.47]
 const sim=simulation(instance.exports,{blocks:[ground],signals:[[31,0,1.4,-1.3,1,0]]})
 

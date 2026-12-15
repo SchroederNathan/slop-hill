@@ -28,7 +28,7 @@ line(eastPath-3.92,eastPath+3.8,x=>[x,eastStop])
 line(midway.left,midway.right,x=>[x,midway.edge])
 for(const side of [midway.left,midway.right])line(midway.edge,-80,z=>[side,z])
 console.log('Sampled',count,'contacts on the boundary and quay')
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
 const sim=simulation(instance.exports,world)
 for(const [x,y,z,yaw,axis,limit] of [[119,.14,-115.8,0,2,midway.edge],[149.44,.14,-94,-Math.PI/2,0,midway.right],[0,.057,pierTip+1.617,0,2,pierTip],
   [westPath,.131,-124,0,2,-125.418],[eastPath,.136,-152,0,2,eastStop],

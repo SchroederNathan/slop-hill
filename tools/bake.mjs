@@ -11,7 +11,7 @@ const w=build(true)
 const shells=await tracedProps(w)
 if(!shells.every(Number.isFinite))throw Error('Invalid scan in lighting pass')
 const geometry=(w.triangles.length+shells.length)/12
-const {instance:{exports:g}}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
+const {instance:{exports:g}}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
 g.spawn(0,0,0,0,0,0)
 const ptr=g.present(), frame=new Float32Array(g.memory.buffer,ptr,128)
 const out=openSync('.work/bake.bin','w')

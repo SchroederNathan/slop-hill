@@ -16,11 +16,11 @@ struct Session {
 thread_local! { static GAME: RefCell<Host> = RefCell::new(Host::default()); }
 
 pub fn launch(layout: District) -> Sim {
-    Sim::new::<LowWater>(
+    Sim::new::<BellBelow>(
         layout,
         0x13bc,
         Identity {
-            logic: 0x4c4f575741544501,
+            logic: 0x42454c4c42454c01,
             content: 0x105,
         },
     )

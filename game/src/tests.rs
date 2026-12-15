@@ -57,7 +57,7 @@ fn falling_climbing_and_save_load_are_repeatable() {
     let mut game = launch(hall);
     let p = play(&mut game, 75, 1., 0);
     assert!(p.position.y > 2.15 && p.state.grounded, "{:?}", p.position);
-    let mut loaded = Sim::load::<LowWater>(&game.save()).unwrap();
+    let mut loaded = Sim::load::<BellBelow>(&game.save()).unwrap();
     play(&mut game, 50, 1., 0);
     play(&mut loaded, 50, 1., 0);
     assert_eq!(game.hash(), loaded.hash());
@@ -126,7 +126,7 @@ fn tuning_requires_a_steady_signal_and_survives_a_checkpoint() {
     turn(&mut sim, 7);
     let pending = play(&mut sim, 46, 0., 0);
     assert_eq!(pending.state.progress, 0);
-    let mut saved = Sim::load::<LowWater>(&sim.save()).unwrap();
+    let mut saved = Sim::load::<BellBelow>(&sim.save()).unwrap();
     let q = play(&mut sim, 1, 0., 0);
     assert_eq!(
         (q.state.event, q.state.progress, q.state.radio.active),
@@ -169,7 +169,7 @@ fn local_switches_resume_without_affecting_the_rescue() {
     let mut sim = launch(hall);
     let start = play(&mut sim, 1, 0., 4).state;
     assert_eq!((start.event, start.progress), (14, 0x1400f));
-    let mut loaded = Sim::load::<LowWater>(&sim.save()).unwrap();
+    let mut loaded = Sim::load::<BellBelow>(&sim.save()).unwrap();
     assert_eq!(play(&mut loaded, 90, 0., 0).state.progress, start.progress);
     let stop = play(&mut loaded, 1, 0., 4).state;
     assert_eq!((stop.sequence, stop.progress), (2, 0x1000f));
@@ -226,7 +226,7 @@ fn observation_wheel_round_trip_and_midair_checkpoint() {
     assert!((top.position.y - 40.687).abs() < 0.01);
     assert!(!top.state.grounded && top.state.focus < 0);
     assert!((top.state.ride.angle() - std::f32::consts::PI).abs() < 0.0001);
-    let mut copy = Sim::load::<LowWater>(&g.save()).unwrap();
+    let mut copy = Sim::load::<BellBelow>(&g.save()).unwrap();
     let back = play(&mut g, wheel::TRIP / 2, 0., 0);
     play(&mut copy, wheel::TRIP / 2, 0., 0);
     assert_eq!(g.hash(), copy.hash());
@@ -304,7 +304,7 @@ fn keepsake_can_be_found_early_and_returned_only_once_the_ferry_is_in_port() {
     let mut sim = launch(booth);
     let picked = play(&mut sim, 1, 0., 4).state;
     assert_eq!((picked.event, picked.progress), (17, 1 << 17));
-    let mut loaded = Sim::load::<LowWater>(&sim.save()).unwrap();
+    let mut loaded = Sim::load::<BellBelow>(&sim.save()).unwrap();
     assert_eq!(play(&mut loaded, 2, 0., 4).state.focus, -1);
     let mut landing = room();
     landing.signals.push(Signal {
@@ -341,7 +341,7 @@ fn lost_property_line_swings_wraps_saves_and_brakes() {
     assert_eq!(on.progress, 1 << 27);
     let before = play(&mut game, 55, 0., 0).state.line;
     assert!(before.speed > 0.53 && before.pitch < -0.034);
-    let mut copy = Sim::load::<LowWater>(&game.save()).unwrap();
+    let mut copy = Sim::load::<BellBelow>(&game.save()).unwrap();
     let full = play(&mut game, 1860, 0., 0).state.line;
     assert_eq!(full, play(&mut copy, 1860, 0., 0).state.line);
     assert!(full.distance > 0.1 && full.distance < 5.2 && full.speed == 1.53);
@@ -370,7 +370,7 @@ fn discoveries_on_different_words_remain_independent() {
     let after = play(&mut game, 1, 0., 4).state;
     assert_eq!(after.event, 52);
     assert_eq!(after.progress, (1 << 52) | (1 << 32) | 1);
-    let mut copy = Sim::load::<LowWater>(&game.save()).unwrap();
+    let mut copy = Sim::load::<BellBelow>(&game.save()).unwrap();
     assert_eq!(play(&mut copy, 2, 0., 0).state.progress, after.progress);
 }
 
@@ -412,7 +412,7 @@ fn survey_plates_do_not_count_as_exposures() {
     assert_eq!((read.event, read.progress), (104, lock));
     assert_eq!(photograph(&mut game, 100, 0.).progress, lock);
     assert_eq!(photograph(&mut game, 200, 0.34).progress, lock);
-    let mut restored = Sim::load::<LowWater>(&game.save()).unwrap();
+    let mut restored = Sim::load::<BellBelow>(&game.save()).unwrap();
     for s in [&mut game, &mut restored] {
         let first = photograph(s, 200, -0.34);
         assert_eq!((first.progress, first.event), (lock | plate, 40));
@@ -466,7 +466,7 @@ fn listen_for_five_calls_then_reply_and_replay_from_a_checkpoint() {
     }
     assert_eq!(song, recorder::CALLS);
     assert_eq!(press(&mut sim, 1, 0).recorder.matched, 1);
-    let mut loaded = Sim::load::<LowWater>(&sim.save()).unwrap();
+    let mut loaded = Sim::load::<BellBelow>(&sim.save()).unwrap();
     for g in [&mut sim, &mut loaded] {
         for &note in &song[1..] {
             press(g, note.into(), 0);

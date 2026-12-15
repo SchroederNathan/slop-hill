@@ -28,7 +28,7 @@ for(const dirent of readdirSync(dist,{recursive:true,withFileTypes:true})){
   size+=bytes.length
 }
 lightPages().verify(dist)
-for(const key of ['/index.html','/runtime/low-water.wasm',...bundles.map(({file})=>'/salvage/'+file)]){
+for(const key of ['/index.html','/runtime/the-bell-below.wasm',...bundles.map(({file})=>'/salvage/'+file)]){
   if(!manifest[key])throw Error('Incomplete game, missing '+key)
 }
 const files=[...byHash.values()]
