@@ -10,7 +10,8 @@ const touch=!!process.env.TOUCH
 const width=+(process.env.W||1440),height=+(process.env.H||810)
 const shots=process.env.SHOTS
 const preset=process.env.QUALITY||(touch?'eco':'high')
-const length=+(process.env.N||126)
+const traverse=process.argv.slice(2).includes('Traverse')
+const length=+(process.env.N||(traverse?840:126))
 // With BATCH set, drain the GPU only on batch boundaries. This measures
 // throughput above the refresh limit. Use the default mode for frame pacing.
 const batch=+(process.env.BATCH||0)
@@ -54,6 +55,9 @@ try{
     ['Coast',0,0,0,false,.43,[-134.25,2.59,-158,3,-.017]],
     ['Jetty',0,0,0,false,.32,[-2.78,.12,-101,.51,-.157]],
   ]
+  // A continuous sprint from the square to the market, including the
+  // first torch and encounters, rain cover and several cascade changes.
+  if(traverse)cases.push(['Traverse',0,0,0,false,.73,[4.18,0,85.9,.06337,-.062]])
   for(const [name,...scene] of cases){
     if(process.argv.length>2&&!process.argv.slice(2).includes(name))continue
     const {stats,png}=await page.evaluate(async ({name,scene,length,batch,capture})=>{
@@ -76,16 +80,23 @@ try{
       const timings=[],costs=[],draws=[],counts=[]
       const next=()=>new Promise(requestAnimationFrame)
       const levels=new Set()
-      let then=await next(),start=0
+      let then=await next(),start=0,travel=0,cascades=0
+      const previous=v.lastSun.clone()
       const size=[v.width,v.height]
       for(let k=-31;k<length;k++){
         const stamp=batch&&k>=0?0:await next(),dt=1/60
         if(batch&&k===0){drain();start=performance.now()}
         const at=performance.now()
         if(name==='Walk'&&k===0)j.input.keys.add('KeyW')
+        if(name==='Traverse'){
+          if(k===0){j.input.keys.add('KeyW');j.input.keys.add('ShiftLeft')}
+          if(k===92)j.input.pulse('torch')
+          if(k===690)j.input.pulse('swing')
+        }
         if(id&&k===28)j.input.keys.add('KeyK')
         if(id&&k===63)j.input.keys.delete('KeyK')
         if(id&&k===76)j.input.pulse('swing')
+        const before=j.frame
         j.t+=dt
         j.tick(dt)
         const end=performance.now()
@@ -97,12 +108,18 @@ try{
             timings.push(...Array(n).fill((now-start)/n))
             start=now
           }
+          if(name==='Traverse'){
+            travel+=Math.hypot(j.frame[0]-before[0],j.frame[2]-before[2])
+            if(!v.lastSun.equals(previous))cascades++
+            previous.copy(v.lastSun)
+          }
           costs.push(end-at)
           const {calls,triangles}=v.r.info.render
           counts.push(triangles)
           draws.push(calls)
           if(id)levels.add(v.cast.members.get(id)?.lod)
         }
+        if(k===-1)previous.copy(v.lastSun)
         then=stamp
       }
       const mean=a=>a.reduce((o,n)=>o+n)/a.length
@@ -111,13 +128,16 @@ try{
       if(v.width!==size[0]||v.height!==size[1])throw Error('Render size changed during measurement')
       const png=capture?v.r.domElement.toDataURL('image/png').split(',')[1]:null
       return {png,stats:{fps:dec(1000/mean(timings)),ms:dec(mean(timings)),
-        ...(batch?{}:{median:dec(q(timings,.5)),p95:dec(q(timings,.95))}),
-        ...(batch?{}:{submit:dec(mean(costs))}),calls:Math.round(mean(draws)),triangles:Math.round(mean(counts)),
+        ...(batch?{}:{median:dec(q(timings,.5)),p95:dec(q(timings,.95)),p99:dec(q(timings,.99)),
+          max:dec(Math.max(...timings)),
+          over50:timings.filter(t=>t>50.5).length,submit:dec(mean(costs))}),
+        ...(name==='Traverse'?{metres:dec(travel),cascades}:{}),calls:Math.round(mean(draws)),triangles:Math.round(mean(counts)),
         levels:[...levels],active:v.cast.closest.length,gl:gl.getError()}}
     },{name,scene,length,batch,capture:!!capture})
     if(png)writeFileSync('.work/shots/'+capture+name+'.png',Buffer.from(png,'base64'))
     console.log(name,JSON.stringify(stats))
     assert.equal(stats.gl,0)
+    if(name==='Traverse'&&length>=840)assert(stats.metres>63&&stats.cascades>=6)
     assert(stats.fps>0&&stats.calls>5&&stats.triangles>1000)
     if(scene[0])assert(stats.levels.every(k=>k>=0&&k<4))
     if(shots)await page.screenshot({path:'.work/shots/'+shots+name+'.png'})
