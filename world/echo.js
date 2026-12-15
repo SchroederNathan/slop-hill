@@ -58,7 +58,9 @@ function quay(f){
     }
     for(let k=0;k<2;k++){
       const x=path+sign*(.873+.073*k)
-      f.box([x,.005,-.961],[.047,.013,33.978],k?tar:steel)
+      // Stop at the cross member. The old slip rails used to extend
+      // past the concrete and hang unsupported over the channel.
+      f.box([x,.005,.121],[.047,.013,2*south-.527],k?tar:steel)
     }
   }
   const z=-south+.119
