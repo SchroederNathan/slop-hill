@@ -102,6 +102,7 @@ void main(){
     water+=vec3(.036,.061,.049)*shadow*max(0.,dot(n,sunDir))*pow(scatter,4.)*(.49+shoal);
     float vessel=(1.-smoothstep(-.1,2.,box(vec2(across,along+.453),vec2(1.56,4.718))));
     water*=.98-.377*bank-.32*vessel;
+    water*=skyGain;
     float f=fresnel(n,v);
     vec3 c=mix(water,reflected*vec3(.83,.814,.747),(.019+.968*f)*(.916-.268*bank));
     c*=.77+.233*shadow;
@@ -115,7 +116,7 @@ void main(){
     float foam=smoothstep(.824,1.171,turbulence+.39*wash+.246*waterLine+.379*peak+(.42+ripple)*kettle+.411*churn);
     foam+=.106*bank*small.r;
     float lace=smoothstep(.36,.51,micro.g)*(.493+.495*small.g);
-    vec3 white=vec3(.131,.172,.165)+sunTint*shadow*.493;
+    vec3 white=vec3(.131,.172,.165)*skyGain+sunTint*shadow*.493;
     c=mix(c,white,foam*(.391+.609*lace)*(.39+.61*calm));
     if(beaconOn>.5){
         vec3 off=p-lightPoint;

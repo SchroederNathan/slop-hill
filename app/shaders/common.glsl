@@ -3,6 +3,8 @@ uniform vec3 sunDir;
 uniform vec3 sunTint;
 uniform vec3 directGain;
 uniform vec3 skyGain;
+uniform float cloud;
+uniform float night;
 uniform vec4 rosePlane;
 uniform vec3 roseAxis;
 uniform float roseIndex;
@@ -55,21 +57,39 @@ float max3(vec3 c){return max(c.r,max(c.g,c.b));}
 float hash(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 float pow5(float v){float a=v*v;return a*a*v;}
 
+vec3 hemisphere(float u,float h,float scale,float layer){
+    float v=clamp(.5-atan(tan(clamp(h,0.,1.57072))*scale)/PI,.00046,.495);
+    vec3 c=textureLod(sky,vec2(u,(2.*v+layer)/3.),0.).rgb;
+    return (exp2(10.*c)-1.)*.25;
+}
 vec3 skyLight(vec3 d) {
     float h=asin(clamp(d.y,-1.,1.));
     float u=atan(d.z*sunDir.x-d.x*sunDir.z,d.x*sunDir.x+d.z*sunDir.z)/6.2831853+.5;
-    // Match the captured sun elevation to the Exact3 light without a
-    // discontinuity in the gradient at either the horizon or the zenith.
-    float angle=max(0.,h);
-    float v=.5-atan(tan(angle)*2.27)/PI;
-    v=angle>1.57?.0001:v;
-    vec3 c=textureLod(sky,vec2(u+time*.00004,clamp(v,.00042,.493)*2./3.),0.).rgb;
-    c=(exp2(c*10.)-1.)*.25;
-    float sun=max(dot(d,sunDir),0.);
-    vec3 air=vec3(.187,.215,.225)+sunTint*(.06+.117*sun);
-    vec3 dome=pow(max(c,vec3(.0)),vec3(1.53))*.142;
-    c=mix(air,dome*mix(vec3(.945,1.008,1.08),sunTint*1.24,sun*sun),smoothstep(-.017,.21,d.y));
-    return c+sunTint*(.34*pow(sun,50.)+1.4*pow(sun,490.)+14.*smoothstep(.99991,.99999,sun))+lightning;
+    // Reproject the apparent elevation of each source to the directional
+    // light. Rotate the overcast layer separately, keeping the moon fixed.
+    float sun=saturate(dot(d,sunDir));
+    vec3 dome;
+    vec3 air=vec3(.187,.215,.225)*skyGain+sunTint*(.06+.117*sun);
+    if(night>.5){
+        vec3 c=hemisphere(u,h,.588,2.);
+        dome=pow(min(c,vec3(8.)),vec3(1.656))*vec3(.0062,.0082,.0106);
+        dome+=vec3(.663,.819,.998)*.006*max(vec3(0.),c-4.);
+    }else{
+        vec3 c=hemisphere(u+.0037*sin(time*.023),h,2.27,0.);
+        vec3 noon=vec3(1.,.748,.496);
+        dome=pow(c,vec3(1.53))*.142*mix(vec3(.945,1.008,1.08),noon*1.24,sun*sun);
+    }
+    if(cloud>.0){
+        vec3 bank=hemisphere(u+time*.000617,h,1.247,1.);
+        float drift=smoothstep(.21,.91,d.y)*.234;
+        float visibility=clamp(cloud+(cloud-cloud*cloud)*(.428-bank.r*.414)+drift*cloud*(1.-cloud),0.,1.);
+        vec3 water=pow(bank,vec3(2.18))*vec3(.094,.107,.114);
+        if(night>.5)water*=vec3(.063,.098,.152);
+        dome=mix(dome,water,visibility);
+    }
+    vec3 c=mix(air,dome,smoothstep(-.017,.21,d.y));
+    float disk=.34*pow(sun,50.)+1.4*pow(sun,490.)+14.*smoothstep(.99991,.99999,sun);
+    return c+sunTint*disk*(1.-cloud)*mix(1.,.177,night)+lightning;
 }
 vec3 projectTo(mat4 vp,vec3 p){
     vec4 s=vp*vec4(p,1.);

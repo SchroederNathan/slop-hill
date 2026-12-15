@@ -70,7 +70,7 @@ void main(){
     }
     float lit=sunTap(p);
     float light=pow(max(0.,dot(dir,sunDir)),8.);
-    vec3 c=vec3(.157,.188,.209)+sunTint*lit*(.143+.746*light)+1.37*lightning;
+    vec3 c=vec3(.157,.188,.209)*skyGain+sunTint*lit*(.143+.746*light)+1.37*lightning;
     if(flashOn>.5){
         float spot=smoothstep(flashCone.x,flashCone.y,dot(flashDir,dir));
         c+=flashColour*spot*1.016/(.7+d*d);

@@ -53,6 +53,7 @@ export function setup(lab,resolution){
   const v=lab.view
   lab.freeze(true)
   v.options.temporal=false
+  v.options.weather='sunbreak'
   v.u.firstReflection.value=-1
   v.resize(resolution,resolution,'native')
   const c=v.camera

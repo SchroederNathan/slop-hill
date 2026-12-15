@@ -106,7 +106,12 @@ void main(){
     col+=flashColour*.017*torch*stepLength;
     float optical=mist*(.0028*range+.0051*max(0.,distanceToEye-31.))*(.67+.33*height);
     if(depth>=.9999998)optical=min(optical,.23);
+    if(rain>.001){
+        vec2 wind=direction.xz/max(.157,abs(direction.y)+.2);
+        float veil=textureLod(grainMap,wind*.12+vec2(-.009,.0023)*time,1.5).g;
+        optical*=1.+rain*(.119+.673*veil);
+    }
     float a=exp(-optical);
-    col+=mix(vec3(.063,.081,.089),vec3(.24,.211,.168),pow(sun,3.))*(1.-a);
+    col+=(mix(vec3(.063,.081,.089),vec3(.24,.211,.168),pow(sun,3.))*skyGain+lightning*.339)*(1.-a);
     gl_FragColor=vec4(col,a);
 }

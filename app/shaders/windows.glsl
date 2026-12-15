@@ -58,7 +58,7 @@ vec3 lodging(vec3 p,vec3 v,vec3 ng,vec3 n,vec3 c,vec3 wear,float dry){
         cloth=smoothstep(gap-.011,gap+.014,edge)*(.69+.181*dry);
         fabric=mix(vec3(.017,.006,.003),vec3(.028,.021,.015),seed)*(.47+.72*crease);
     }
-    vec3 roomBehind=mix(room,fabric*(.451+wear.y),cloth);
+    vec3 roomBehind=mix(room,fabric*(.451+wear.y),cloth)*skyGain;
     vec2 aa=max(vec2(.001),fwidth(st)*.65);
     float recess=max(abs(delta.x),abs(delta.y));
     float shadow=1.-smoothstep(.371,.483,recess)*.674;
@@ -69,13 +69,13 @@ vec3 lodging(vec3 p,vec3 v,vec3 ng,vec3 n,vec3 c,vec3 wear,float dry){
         ref=streetLight(ray,.153+dry*.238);
     }else{
         float skyline=smoothstep(.139,.406,ray.y+.265*texture(grainMap,vec2(ray.x+ray.z,ray.y)).r);
-        ref=mix(vec3(.014,.021,.022),min(skyLight(ray),vec3(.692)),skyline);
+        ref=mix(vec3(.014,.021,.022)*skyGain,min(skyLight(ray),vec3(.692)),skyline);
     }
     float streak=texture(grainMap,vec2(p.x+p.z,p.y*.108)*.983).g;
     float grime=smoothstep(.31,.79,wear.z*.44+.237*dry+.323*streak);
     float fresnel=.032+.398*pow5(1.-saturate(side));
     vec3 pane=roomBehind+ref*fresnel*(1.03-.61*grime);
-    pane+=vec3(.005,.005,.003)*grime*(.295+wear.y)+c*(.022+.087*grime);
+    pane+=vec3(.005,.005,.003)*skyGain*grime*(.295+wear.y)+c*(.022+.087*grime);
     // Jagged remnants vary per quarter of a broken sash.
     vec2 cell=floor(st*2.);
     float crack=step(.867,hash(cell*5.961+seed*65.));
@@ -85,7 +85,7 @@ vec3 lodging(vec3 p,vec3 v,vec3 ng,vec3 n,vec3 c,vec3 wear,float dry){
     float level=clamp(log2(max(.001,length(fwidth(st))*float(textureSize(diffuseMaps,0).x)*.31)),0.,3.);
     vec3 fragment=textureLod(diffuseMaps,vec3((tile+chip)*.25,roomIndex+6.),level).rgb;
     pane=mix(pane,roomBehind*.851,crack*(1.-fragment.r));
-    pane+=crack*fragment.g*(.009+ref*.211);
+    pane+=crack*fragment.g*(.009*skyGain+ref*.211);
     vec2 lattice=abs(delta);
     float rails=1.-smoothstep(.013,.015+aa.y,abs(delta.y+.037));
     float column=1.-smoothstep(.014,.017+aa.x,lattice.x);
@@ -93,6 +93,6 @@ vec3 lodging(vec3 p,vec3 v,vec3 ng,vec3 n,vec3 c,vec3 wear,float dry){
     frame=max(frame,smoothstep(.441,.456+aa.x,recess));
     float weather=.354+.826*wear.z-.182*dry;
     float edge=1.-smoothstep(.0,.013+aa.x,abs(delta.x-.025));
-    vec3 sash=(.004+.317*c)*weather+vec3(.009,.011,.01)*edge;
+    vec3 sash=(.004*skyGain+.317*c)*weather+vec3(.009,.011,.01)*edge*skyGain;
     return mix(pane*shadow,sash,frame);
 }

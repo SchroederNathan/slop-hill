@@ -1,6 +1,7 @@
 import {request} from './stop.js'
 import {eaves} from './roofs.js'
 import {downpour} from './rain.js'
+import {lightWeather} from './climate.js'
 import {release} from '../world/stop.js'
 import {goodsLine} from './luggage.js'
 import {flypast} from './flypast.js'
@@ -118,7 +119,7 @@ export class View {
     this.rooms=world.rooms
     this.adaption=1
     this.fires=world.fires
-    this.options={rain:0,temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
+    this.options={weather:'passing',rain:null,temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
       lookouts:Array.from({length:48},(_,i)=>{
@@ -144,6 +145,7 @@ export class View {
       pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,rain:0,
     })
     const u=this.u
+    this.lightWeather=lightWeather(this,initial)
     this.eaves=eaves(this)
     coastline(this,assets.range)
     this.launchHull=makeGeometry(launch().groups.values().next().value)
@@ -303,7 +305,7 @@ export class View {
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
-    u.rain.value=o.rain
+    const rain=this.lightWeather(time)
     // One pair of rotating Fresnel lenses. A flash passes every four seconds.
     const phase=time*Math.PI/4
     u.beaconOn.value=frame[12]&32768?1:0
@@ -353,7 +355,7 @@ export class View {
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range
-    const gatherRain=o.rain>0&&this.eaves.needs(p)
+    const gatherRain=rain>0&&this.eaves.needs(p)
     if(gatherRain||!this.cacheFar||p.distanceTo(this.lastSun)>10)this.prepare(camera,'sun')
     if(gatherRain)this.eaves.update(p)
     if(!this.cacheFar){
@@ -372,12 +374,12 @@ export class View {
       this.prepare(c,'torch')
       this.renderDepth(c,this.spot)
     }
-    this.updateRings(o.rain,p)
+    this.updateRings(rain,p)
     this.rain.visible=false
     if(o.water)this.reflection(dir)
-    this.rain.visible=o.rain>.001
+    this.rain.visible=rain>.001
     this.prepare(camera,'colour')
-    for(const k of ['mist','steps','ao','film'])u[k].value=o[k]
+    for(const k of ['steps','ao','film'])u[k].value=o[k]
     this.room=roomAt(this.rooms,p)
     const gain=this.room.name==='bridge'?.48:this.room.name==='trolley'?.812:1.436
     // The canopy encloses a valley with a bright clearing around the glasshouse.

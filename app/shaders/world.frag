@@ -73,7 +73,7 @@ vec3 streetLight(vec3 ray,float r){
     float ds=float(textureSize(diffuseMaps,0).x)/1024.;
     float blur=clamp(4.24*r-.273+log2(ds),0.,2.33);
     vec3 code=captureAt(q,blur).rgb;
-    return max(vec3(0.),(exp2(7.4*code)-1.)/42.)+lightning*smoothstep(.2,.62,q.y);
+    return max(vec3(0.),(exp2(7.4*code)-1.)/42.)*skyGain+lightning*smoothstep(.2,.62,q.y);
 }
 
 // sealed rooms
@@ -728,7 +728,7 @@ void main(){
         float spread=.5+.5*dot(ng,sunDir);
         float lit=sunTap(p+sunDir*.056);
         float back=pow(max(0.,dot(-v,sunDir)),3.);
-        c=mix(c,colour*(vec3(.087,.131,.124)+lit*sunTint*(.292+.412*spread+.77*back)),.674);
+        c=mix(c,colour*(vec3(.087,.131,.124)*skyGain+lit*sunTint*(.292+.412*spread+.77*back)),.674);
     }
     #endif
     c*=1.-.652*contact;
@@ -797,7 +797,7 @@ void main(){
         float inside=step(dot(v,roseAxis),0.);
         float warm=pow(max(0.,dot(-v,sunDir)),73.);
         vec3 glass=pow(panel,vec3(2.32));
-        vec3 surface=mix(vec3(.041,.053,.067),sunTint,inside);
+        vec3 surface=mix(vec3(.041,.053,.067)*skyGain,sunTint,inside);
         c=c*.074+glass*surface*(.661+warm*5.87);
         c+=vec3(.006,.009,.013)*pow5(1.-abs(dot(ng,v)));
     }
@@ -844,7 +844,7 @@ void main(){
         float openness=irradiance(p,ng).a;
         vec3 refl=skyLight(reflect(-v,n))*(.025+.41*smoothstep(.047,.57,openness));
         float grime=smoothstep(.35,.92,wear.g*.74+dry*.51);
-        c=mix(c*.92+.006,refl,.054+.612*fres);
+        c=mix(c*.92+.006*skyGain,refl,.054+.612*fres);
         gl_FragColor=vec4(c,.126+.40*grime+.39*fres);
         if(finish==F_SAFETY||localProbe.w>-.5){
             float runs=texture(grainMap,st*vec2(6.43,.57)).r;
@@ -852,7 +852,7 @@ void main(){
             bool cabin=finish==F_SAFETY;
             bool inside=dot(localProbe.xyz,ng)>0.;
             float g=(cabin?.47:inside?.109:.219)+.31*dirt+.22*fres;
-            vec3 dirtColour=vec3(.016,.016,.012)*dirt;
+            vec3 dirtColour=vec3(.016,.016,.012)*skyGain*dirt;
             vec3 street=streetLight(reflect(-v,normalize(mix(ng,n,.073))),.157+dirt*.216);
             float factor=inside&&!cabin?.026:.137+.59*fres;
             gl_FragColor=vec4(dirtColour+c*.093+street*factor*(1.-.515*dirt),g);
@@ -861,6 +861,6 @@ void main(){
         gl_FragColor=vec4(c,1.);
     #endif
     if(mirrorPass>.5){
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.138,.178,.19),1.-exp(-.006*distanceToEye));
+        gl_FragColor.rgb=mix(gl_FragColor.rgb,vec3(.138,.178,.19)*skyGain,1.-exp(-.006*distanceToEye));
     }
 }

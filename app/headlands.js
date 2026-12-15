@@ -64,7 +64,7 @@ void main(){
     vec3 air=mix(vec3(.112,.149,.169),vec3(.269,.226,.175),facing);
     if(mirrorPass>.5)depth=max(depth,.61*smoothstep(0.,241.,range));
     rgb=mix(rgb,air,min(.97,depth));
-    gl_FragColor=vec4(rgb,1.);
+    gl_FragColor=vec4(rgb*skyGain,1.);
 }`
 export function coastline(view,data){
   if(data.byteLength!==cells*3)throw Error('Missing coastal relief')

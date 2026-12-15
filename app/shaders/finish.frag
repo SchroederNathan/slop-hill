@@ -77,7 +77,7 @@ void main(){
     float align=max(0.,dot(dir,sunDir));
     if(align>.85){
         float visibility=sunTap(eye+dir*.08);
-        colour+=sunTint*visibility*(.006*pow(align,18.)+.05*pow(align,104.));
+        colour+=sunTint*(1.-cloud)*visibility*(.006*pow(align,18.)+.05*pow(align,104.));
     }
     float gain=exposure*exp2(textureLod(meter,vec2(.5),0.).r);
     colour=tone(colour*gain*(1.-min(.58,film*(.117*r2+.106*edge))));
