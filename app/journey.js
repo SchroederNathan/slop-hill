@@ -52,6 +52,13 @@ export class Journey {
   }
   apply(){
     const s=this.settings,o=this.view.options
+    if(s.weather!==o.weather){
+      this.view.temporal.stable=0
+      o.weather=s.weather
+      this.audio.thunderAt=Infinity
+      this.flash=null
+      this.view.u.lightning.value=0
+    }
     o.exposure=2.67*s.brightness/100
     o.bounce=s.gi
     o.water=s.reflection
@@ -384,7 +391,7 @@ export class Journey {
       this.open('ending')
     }
     if(!playing())return
-    if(this.t>this.storm){
+    if(this.t>this.storm&&view.u.rain.value>.442){
       this.flash=this.t
       this.storm+=this.weather(37,96)
       if(audio.ctx)audio.thunderAt=audio.ctx.currentTime+this.weather(1.9,5.3)
@@ -392,7 +399,7 @@ export class Journey {
     const s=this.t-(this.flash??-10)
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
     this.draw()
-    audio.update(f,this.t,view.room,.44+.41*Math.sin(this.t*.067),!!this.call,view.u.reelAge.value,this.t-view.flightAt)
+    audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt)
     hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13]))
   }
   draw(){

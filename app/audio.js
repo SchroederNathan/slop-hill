@@ -322,8 +322,8 @@ export class QuayAudio {
     if(f[8]>.252&&!(this.impact>.18))this.fx('stone3',.84*f[8],.583)
     this.impact=f[8]
     volume(this.air.frequency,1300+8300*outside*outside,now,.19)
-    loop('wind',(.41+.097*Math.sin(t*.193)+.13*clamp(f[1]/14))*outside*duck,Math.sin(t*.114)*.314)
-    loop('rain',(.181+weather*.179)*outside*duck,.36*Math.sin(t*.2))
+    loop('wind',(.344+.183*weather+.097*Math.sin(t*.193)+.13*clamp(f[1]/14))*outside*duck,Math.sin(t*.114)*.314)
+    loop('rain',(.029+Math.sqrt(weather)*.442)*outside*duck,.36*Math.sin(t*.2))
     let nearest=Infinity,where=0
     for(const fire of this.world.fires){
       const [d,p]=this.locate(fire.p,f)
