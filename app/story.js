@@ -17,7 +17,7 @@ export const notes={
   19:['One light in four','Glassy Point','My father could tell which ship was coming by the way the gulls lifted off the wall. The Hesper always made them rise in a little wave, from west to east.\n\nI still see them do it some mornings, even with her sitting halfway up Quay Street.','Agnes, keeper'],
   13:['Gull Iron Works','West yard','The wind has been lifting the rail right off the ties. We bolted down a gangway from the westbound line to the Hesper this morning.\n\nThe old hull sings like a tuning fork when someone walks across.','Nico'],
 }
-export const has=(bits,id)=>!!(bits&(1<<id))
+export const has=(bits,id)=>Math.floor(bits/2**id)%2===1
 export const heard=bits=>+has(bits,0)+has(bits,1)+has(bits,2)
 export const rescued=bits=>has(bits,4)
 export const noteCount=bits=>Object.keys(notes).filter(k=>has(bits,k)).length

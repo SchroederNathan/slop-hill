@@ -48,7 +48,7 @@ impl Radio {
 }
 
 fn receive(s: &mut Walker, number: i32, ready: bool) {
-    s.event = if ready { number } else { number + 32 };
+    s.event = if ready { number } else { number + 128 };
     if ready {
         s.progress |= 1 << number;
     }

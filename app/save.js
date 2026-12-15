@@ -27,9 +27,9 @@ export class Checkpoint {
     const c=read(slot),p=c?.pose
     this.persisted=true
     if(Array.isArray(p)&&p.length===5&&p.every(Number.isFinite)&&
-       Math.abs(p[0])<=161&&p[2]>=-173&&p[2]<=161&&p[1]>=-4&&p[1]<62&&Number.isInteger(c.progress)){
+       Math.abs(p[0])<=161&&p[2]>=-173&&p[2]<=161&&p[1]>=-4&&p[1]<62&&Number.isSafeInteger(c.progress)){
       this.pose=p
-      this.progress=c.progress>>>0
+      this.progress=c.progress<0?c.progress>>>0:c.progress
       this.lamp=!!c.lamp
       const a=c.line
       if(Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<100&&

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {simulation} from '../app/simulation.js'
+import {has} from '../app/story.js'
 import {build} from '../world/index.js'
 import {routes} from './routes.mjs'
 const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
@@ -18,7 +19,7 @@ function use(id){
   sim.drive(0,0,yaw-f[3],pitch-f[4],4,0)
   const q=sim.frame()
   assert.equal(q[13],id,'focus at '+gps(q))
-  assert.equal(q[12]&requires,requires)
+  for(let k=0;k<53;k++)if(has(requires,k))assert(has(q[12],k))
   if(frequency){
     assert.equal(q[121],id+1)
     const d=frequency-q[122]
@@ -32,7 +33,7 @@ function use(id){
   }
   const end=sim.frame()
   assert.equal(end[14],id)
-  assert(end[12]&(1<<id))
+  assert(has(end[12],id))
   if(id===4)assert.equal(end[12]&31,31)
   console.log('Interaction',id,'at',gps(end),end[12])
   return true

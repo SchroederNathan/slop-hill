@@ -11,7 +11,7 @@ struct Host {
 struct Session {
     sim: Sim,
     player: Entity,
-    frame: [f32; 133],
+    frame: [f32; 134],
 }
 thread_local! { static GAME: RefCell<Host> = RefCell::new(Host::default()); }
 
@@ -21,7 +21,7 @@ pub fn launch(layout: District) -> Sim {
         0x13bc,
         Identity {
             logic: 0x4c4f575741544501,
-            content: 0x103,
+            content: 0x104,
         },
     )
     .unwrap()
@@ -107,26 +107,26 @@ pub extern "C" fn conveyor(length: f32, distance: f32, speed: f32, pitch: f32, r
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
-pub extern "C" fn marker(number: u32, x: f32, y: f32, z: f32, requires: u32, frequency: i32) {
-    assert!(number < 32 && (frequency == 0 || (870..=1080).contains(&frequency)));
+pub extern "C" fn marker(number: u32, x: f32, y: f32, z: f32, requires: f64, frequency: i32) {
+    assert!(number < 53 && (frequency == 0 || (870..=1080).contains(&frequency)));
     GAME.with_borrow_mut(|host| {
         host.layout.signals.push(Signal {
             number: number as u8,
             point: Vec3::new(x, y, z),
-            requires,
+            requires: requires as u64,
             frequency,
         })
     });
 }
 
 #[cfg_attr(target_arch = "wasm32", no_mangle)]
-pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: u32) {
+pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: f64) {
     GAME.with_borrow_mut(|host| {
         let layout = District {
             origin: Vec3::new(x, y, z),
             yaw,
             pitch,
-            progress,
+            progress: progress as u64,
             ..host.layout.clone()
         };
         let sim = launch(layout);
@@ -134,7 +134,7 @@ pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: 
         host.live = Some(Session {
             sim,
             player,
-            frame: [0.; 133],
+            frame: [0.; 134],
         });
     });
 }
@@ -238,8 +238,9 @@ pub extern "C" fn present() -> *const f32 {
             s.ride.status(),
             s.ride.angle(),
         ]);
-        // f32 cannot represent every u32. Preserve every discovery bit even
-        // when the very first receiver and the very last note are both set.
+        // The browser can persist 53 exact integer bits. Carry them as
+        // 16 + 16 + 21 so the f32 snapshot never discards the first flag.
+        frame[133] = (s.progress >> 32) as f32;
         frame[128] = f32::from((s.progress >> 16) as u16);
         frame[129..133].copy_from_slice(&[
             s.line.distance,

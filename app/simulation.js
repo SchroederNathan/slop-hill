@@ -18,10 +18,10 @@ export function simulation(game,world){
   for(const node of world.signals)game.marker(...node)
   function frame(){
     const ptr=game.present()
-    const snapshot=new Float32Array(game.memory.buffer,ptr,133)
+    const snapshot=new Float32Array(game.memory.buffer,ptr,134)
     const state=new Float64Array(132)
     state.set(snapshot.subarray(0,128))
-    state[12]+=snapshot[128]*65536
+    state[12]+=snapshot[128]*65536+snapshot[133]*2**32
     state.set(snapshot.subarray(129,133),128)
     return state
   }

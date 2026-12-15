@@ -246,7 +246,7 @@ export class Journey {
       hud.taskTime=0
       return
     }
-    if(id===50){
+    if(id===128+18){
       hud.say('His tin boat is still in the window booth at the Last Stop.',t,5.9)
       hud.picked=-1
       hud.bearing(t,17)
@@ -258,7 +258,7 @@ export class Journey {
       hud.helpTime=hud.guideTime=hud.taskTime=0
       return
     }
-    if(id===61){
+    if(id===128+29){
       hud.picked=-1
       hud.say('Anthea’s still beyond the reef. Leave the blue float down.',t,4.3)
       return
@@ -294,9 +294,9 @@ export class Journey {
       }
       return
     }
-    if(id>=32){
+    if(id>=128){
       audio.fx('switch')
-      hud.say(id===35?'Find the three shore receivers first.':'Tune the pilot channel on the bridge first.',t,4.3)
+      hud.say(id===128+3?'Find the three shore receivers first.':'Tune the pilot channel on the bridge first.',t,4.3)
       hud.bearing(t)
       return
     }

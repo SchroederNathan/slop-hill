@@ -34,7 +34,7 @@ pub struct Block {
 pub struct Signal {
     number: u8,
     point: Vec3,
-    requires: u32,
+    requires: u64,
     frequency: i32,
 }
 
@@ -77,7 +77,7 @@ pub struct District {
     origin: Vec3,
     yaw: f32,
     pitch: f32,
-    progress: u32,
+    progress: u64,
 }
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Data)]
@@ -106,7 +106,7 @@ struct Walker {
     impact: f32,
     crouch: f32,
     lamp: bool,
-    progress: u32,
+    progress: u64,
     focus: i32,
     event: i32,
     sequence: u32,
@@ -348,7 +348,7 @@ fn focus(
     dir: Vec3,
     signals: &[Signal],
     sources: &[&dyn Source],
-    progress: u32,
+    progress: u64,
 ) -> i32 {
     let mut best = -1;
     let mut score = -1.;

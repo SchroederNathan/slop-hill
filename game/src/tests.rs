@@ -87,7 +87,7 @@ fn a_signal_needs_clear_sight_and_its_prerequisite() {
     assert_eq!(play(game, 1, 0., 4).state.focus, -1);
     layout.blocks.truncate(1);
     let p = play(&mut launch(layout.clone()), 1, 0., 4);
-    assert_eq!((p.state.event, p.state.progress), (35, 0));
+    assert_eq!((p.state.event, p.state.progress), (131, 0));
     layout.progress = 1;
     let q = play(&mut launch(layout), 1, 0., 4);
     assert_eq!((q.state.event, q.state.progress), (3, 9));
@@ -185,7 +185,7 @@ fn horn_needs_two_distinct_pulls_after_the_pilot_call() {
     });
     assert_eq!(
         play(&mut launch(district.clone()), 1, 0., 4).state.event,
-        36
+        132
     );
     district.progress = 15;
     let mut sim = launch(district);
@@ -316,7 +316,10 @@ fn keepsake_can_be_found_early_and_returned_only_once_the_ferry_is_in_port() {
     landing.progress = picked.progress;
     assert_eq!(play(&mut launch(landing.clone()), 1, 0., 4).state.focus, -1);
     landing.progress = 31;
-    assert_eq!(play(&mut launch(landing.clone()), 1, 0., 4).state.event, 50);
+    assert_eq!(
+        play(&mut launch(landing.clone()), 1, 0., 4).state.event,
+        146
+    );
     landing.progress |= picked.progress;
     let end = play(&mut launch(landing), 1, 0., 4).state;
     assert_eq!(end.event, 18);
@@ -349,4 +352,24 @@ fn lost_property_line_swings_wraps_saves_and_brakes() {
     let stopped = play(&mut game, 1200, 0., 0).state.line;
     assert_eq!((stopped.speed, stopped.pitch, stopped.rate), (0., 0., 0.));
     assert_eq!(stopped, play(&mut game, 120, 0., 0).state.line);
+}
+
+#[test]
+fn discoveries_on_different_words_remain_independent() {
+    let mut layout = room();
+    layout.signals.push(Signal {
+        number: 52,
+        point: Vec3::new(0., 1.45, -1.48),
+        requires: (1 << 32) | 1,
+        frequency: 0,
+    });
+    layout.progress = 1;
+    assert_eq!(play(&mut launch(layout.clone()), 1, 0., 4).state.event, 180);
+    layout.progress |= 1 << 32;
+    let mut game = launch(layout);
+    let after = play(&mut game, 1, 0., 4).state;
+    assert_eq!(after.event, 52);
+    assert_eq!(after.progress, (1 << 52) | (1 << 32) | 1);
+    let mut copy = Sim::load::<LowWater>(&game.save()).unwrap();
+    assert_eq!(play(&mut copy, 2, 0., 0).state.progress, after.progress);
 }
