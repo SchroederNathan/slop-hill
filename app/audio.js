@@ -265,7 +265,7 @@ export class QuayAudio {
     volume(power,loudness*level,now,.046)
     volume(hz,cutoff,now,.041)
   }
-  update(f,t,room,weather,voicing,phase=0,flightAge=Infinity){
+  update(f,t,room,weather,voicing,phase=0,flightAge=Infinity,flock=[]){
     if(!this.ctx||!this.air)return
     const now=this.ctx.currentTime
     const loop=(id,level,p=0)=>{
@@ -283,6 +283,13 @@ export class QuayAudio {
     }
     this.ringing=ringingNow
     this.airPost(flightAge,f,outside)
+    if(flock.length&&t>(this.gullAt||0)){
+      const b=flock[0]
+      const [d,panTo]=this.locate(b.p,f)
+      const gain=duck*(.46+.54*outside)*.383/(1+.062*d)
+      this.fx('bird'+Math.floor(r(0,4)),gain,r(.82,1.183),panTo,d/343)
+      this.gullAt=t+r(.234,.569)
+    }
     const motorSpeed=clamp(Math.min(f[126]-2,46-f[126])/6)
     volume(this.motor.volume,motorSpeed*.039,now,.154)
     volume(this.motor.pitch,39+motorSpeed*18+Math.sin(t*3.5)*.45,now,.151)

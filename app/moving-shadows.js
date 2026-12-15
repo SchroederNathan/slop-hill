@@ -17,6 +17,7 @@ export function movingShadows(view,world,shadow){
   })
   const camera=new T.OrthographicCamera()
   camera.layers.set(2)
+  camera.layers.enable(4)
   const goods=vec().fromArray(world.freight)
   const bell=vec().fromArray(world.peal.p)
   const tiles=matrices.map(()=>({lastSun:vec(),stamp:-Infinity,centre:vec()}))
@@ -49,13 +50,17 @@ export function movingShadows(view,world,shadow){
   }
   view.updateShadows=(p,time)=>{
     draw(0,u.boatPosition.value,11.4,26,170,p,time)
-    draw(1,bell,5.1,11,78,p,time-view.bellAt<26?time:-1)
+    draw(1,bell,5.1,11,78,p,time-view.bellAt<26||view.nearFlock?time:-1)
     draw(2,goods,12,22,63,p,view.bagStamp)
     // The square is well outside the range of the market machinery.
     // Reuse that tile for the length of the flight and the long shadow
     // down on Quay Street. Keep enough depth to reach the road.
     if(view.inFlight&&p.distanceToSquared(view.tallyCentre)>47*47){
       draw(3,view.aircraftCentre,11.732,124,169,p,time)
+    }else if(view.nearFlock&&p.distanceToSquared(view.tallyCentre)>47*47){
+      // No moving machinery here. Give the spare tile to the birds and
+      // follow the player so the silhouettes can cross the deck and street.
+      draw(3,p,23.47,74,1,p,time)
     }else draw(3,view.tallyCentre,5.14,15,47,p,time)
   }
 }

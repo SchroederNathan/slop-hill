@@ -1,3 +1,4 @@
+import {wildlife} from './wildlife.js'
 import {request} from './stop.js'
 import {eaves} from './roofs.js'
 import {downpour} from './rain.js'
@@ -194,6 +195,7 @@ export class View {
     peal(this,world,makeGeometry)
     goodsLine(this,makeGeometry)
     tally(this,makeGeometry)
+    wildlife(this)
     movingShadows(this,world,shadow)
     ocean(this)
     messenger(this,world,makeGeometry)
@@ -327,6 +329,7 @@ export class View {
     u.stopPower.value=stop.power
     this.updatePost(frame,time,p)
     this.updateFlight(time)
+    this.updateFlock(frame,time,p)
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff

@@ -219,6 +219,7 @@ export class Journey {
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
     this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.stopAt=this.view.flightAt=-Infinity
     this.view.postTimes.fill(-Infinity)
+    this.view.roost.reset()
     this.input.tune(false)
     this.call=null
     this.endTime=Infinity
@@ -299,11 +300,13 @@ export class Journey {
     if(id===26){
       if(t-this.view.bellAt>3.33){
         this.view.bellAt=t
+        this.view.roost.flee(t,'bell')
         audio.bell()
       }
       return
     }
     if(id===68||id===4){
+      this.view.roost.flee(t,'horn')
       audio.fx('signal',.866,1,.08)
       if(id===68){
         hud.say('One more long blast',t,4.48)
@@ -399,7 +402,7 @@ export class Journey {
     const s=this.t-(this.flash??-10)
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
     this.draw()
-    audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt)
+    audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,view.heard)
     hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13]))
   }
   draw(){
