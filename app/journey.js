@@ -1,3 +1,4 @@
+import {postEvent,postReply,posting} from './airmail.js'
 import {arrival} from '../world/channel.js'
 import {ticks,followFloat} from './tally.js'
 import {Controls} from './controls.js'
@@ -169,7 +170,7 @@ export class Journey {
     this.modeTo('title')
     this.resize()
   }
-  open(mode){
+  open(mode,tab){
     this.history.push(this.mode)
     this.modeTo(mode)
     if(mode==='journal'){
@@ -178,7 +179,7 @@ export class Journey {
         this.checkpoint()
         this.hud.bearing(this.t,23)
         this.resume()
-      },id=>this.read(id))
+      },id=>this.read(id),tab)
       $('#log').scrollTop=0
     }
   }
@@ -208,7 +209,8 @@ export class Journey {
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
     if(!fresh&&this.world.signals.some(s=>s[0]===this.save.picked))this.hud.picked=this.save.picked
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
-    this.view.windAt=this.view.bellAt=this.view.returnAt=-Infinity
+    this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.flightAt=-Infinity
+    this.view.postTimes.fill(-Infinity)
     this.input.tune(false)
     this.call=null
     this.endTime=Infinity
@@ -228,6 +230,7 @@ export class Journey {
   event(id,was){
     const {audio,hud,t}=this
     if(id===hud.picked)hud.picked=-1
+    if(id>=31&&id<=35||id>=160&&id<=163)return postEvent(this,id,was)
     if(id===17){
       audio.fx('switch',.42,1.48)
       audio.ping(523.25,.036,1.13,.12)
@@ -334,6 +337,7 @@ export class Journey {
     if(s>voices[id].duration){
       this.call=null
       if(id===5)hud.say('Both boats home  ·  Landing 3',t,5.77)
+      postReply(hud,id,this.frame[12],t)
       if(id!==4)hud.bearing(t,13)
     }
   }
@@ -380,7 +384,7 @@ export class Journey {
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
     this.draw()
     audio.update(f,this.t,view.room,.44+.41*Math.sin(this.t*.067),!!this.call,view.u.reelAge.value)
-    hud.draw(f,this.t,view.camera,input.touch,this.call?.id===5)
+    hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13]))
   }
   draw(){
     const {frame:f,t,view}=this
