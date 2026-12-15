@@ -232,7 +232,7 @@ function frame(f){
   }
   f.tube(add(pull,Y,-.455),add(pull,Y,-.365),.072,lens(7),9,.066,true)
   f.light(add(pull,X,.187),[.153,.111,.056],2.557)
-  f.signal(26,pull)
+  f.signal(26,pull,2**15)
 }
 export function bellTower(w,f){
   const q=new Frame(f,towerAt)

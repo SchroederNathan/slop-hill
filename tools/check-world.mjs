@@ -12,6 +12,7 @@ assert(model.ground.samples.every(Number.isFinite))
 assert.deepEqual(model.signals,bake.signals)
 assert.deepEqual(model.lights,bake.lights)
 assert.deepEqual(model.tuners,bake.tuners)
+assert.deepEqual(model.benches,bake.benches)
 for(const {s,p,yaw,roll,tilt} of model.pieces){
   assert(s.every(n=>n>0))
   assert([...p,...s,yaw,roll,tilt].every(Number.isFinite))

@@ -3,6 +3,7 @@ import {Frame} from './frame.js'
 import {chart,letter,sheet,litter,furniture,mug,board,wallLamp,lamp,frame,dirty,green,cream,dark,grey,red,rubber} from './objects.js'
 import {fixture} from './clinic.js'
 import {lens,desk} from './receivers.js'
+import {manualBoard} from './benches.js'
 import {shelf,supplyPile} from './stock.js'
 
 const gold=mat('iron',0xdda765,.47)
@@ -69,28 +70,18 @@ function cabinet(w,door){
     f.box([i*.899,.515,.574],[.859,.556,.068],green)
     f.box([i*.899,.689,.623],[.191,.046,.046],dark)
   }
-  const key=new Frame(f,[.713,.969,.136])
-  key.box([0,.104,0],[.593,.206,.476],metal)
-  key.box([-.007,.212,.066],[.309,.057,.336],gold)
-  key.tube([0,.242,.078],[0,.483,.181],.029,gold,9,.034,true)
-  key.tube([-.163,.493,.184],[.163,.493,.184],.046,red,10,.043,true)
-  key.box([.214,.229,.123],[.078,.055,.076],reply)
-  key.sign('beacon',[.016,.111,.244],.489,.116)
-  key.signal(15,[0,.462,.169])
-  key.wirelight([.163,.341,.352],15)
-  scope(f,[.046,.967,-.221],.066,.93)
-  microphone(f,[-.627,.97,.179])
+  manualBoard(new Frame(f,[.395,1.452,.129]))
+  microphone(f,[-.718,.97,.186])
   f.prop('vintage_radio_transceiver',[-1.298,.968,-.27],.143,.991)
   letter(f,11,[-1.529,.971,.322],-.141)
   f.prop('binoculars',[-1.929,.976,-.268],-.358,1.277)
   mug(f,[-1.961,.971,.244])
-  f.prop('vintage_spacecraft_instrument',[.734,.975,-.344],0,1.247)
   f.prop('vintage_radio_transceiver',[1.771,.969,-.117],-.165,1.173)
   sheet(f,'note3',[1.373,.972,.287],-.115)
   f.box([.047,2.098,-.433],[2.162,.387,.133],dark)
   f.sign('mast',[.047,2.094,-.36],1.635,.323)
   for(const x of [-.816,.856])f.tube([x,2.234,-.451],[x,4.206,-.451],.013,tar,6)
-  f.light([-.188,1.516,.228],[.043,.247,.171],1.618)
+  f.light([.393,1.859,.339],[.109,.076,.033],1.484)
   fixture(w,[door+.113,2.974,-5.698],0,true,[.397,.562,.428])
 }
 function roof(world,w){

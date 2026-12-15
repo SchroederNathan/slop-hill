@@ -3,7 +3,7 @@
 import {mat,M,Y,Z,PI,TAU,add,mix,rot,plus,finishes,random,glass} from './build.js'
 import {Frame} from './frame.js'
 import {turn,cap,rim,loft,trim} from './form.js'
-import {round,brass} from './postal.js'
+import {brass} from './postal.js'
 import {sections,paint,alu} from './flight.js'
 import {rubber,frame,green} from './objects.js'
 import {turf} from './reclamation.js'
@@ -91,7 +91,7 @@ function station(f){
   f.box([0,-.301,.278],[.167,.041,.009],bakelite)
   f.box([0,-.331,.292],[.181,.017,.046],alu)
   receiver(f)
-  f.signal(35,[-.231,0,.258],round)
+  f.signal(35,[-.231,0,.258])
 }
 
 function crown(f){

@@ -1,3 +1,4 @@
+import {polygraph} from './benches.js'
 import {instrument} from './instruments.js'
 import {M,mat,add,Y,PI,steel} from './build.js'
 import {Frame} from './frame.js'
@@ -12,7 +13,7 @@ export const lens=(id=7)=>({...M.grime,layer:54+id})
 export const band=[876,942,1028,1064]
 
 function set(f,id){
-  f.signal(id,[0,.292,.239],id===3?7:0,band[id])
+  f.signal(id,[0,.292,.239],0,band[id])
   f.wirelight([.08,.638,.349],id)
   // The bridge console has a raised walnut top.
   if(id===3)f=new Frame(f,[0,.0285,0])
@@ -84,7 +85,7 @@ function pilot(world){
   q.tube([0,.436,-.046],[0,.594,.173],.041,{...pale,layer:68},12,.029,true)
   q.tube([-.18,.581,.157],[.18,.581,.157],.058,{...mat('grime',0xe15426),layer:68},12,.058,true)
   q.box([.193,.212,.091],[.073,.028,.057],lens(4))
-  q.signal(4,[0,.447,.144],15)
+  q.signal(4,[0,.447,.144])
   q.wirelight([0,.627,.135],4)
   w.light([-.163,20.18,-65.62],[.173,.216,.18],5.43)
   world.rooms.push({name:'bridge',p:w.at([0,19.315,-68.587]),yaw:w.yaw,half:[8.036,1.734,4.97]})
@@ -102,7 +103,7 @@ export function receivers(w,lots){
   radio(d,[diner.door,1.233,-4.661],0,0)
   const h=hospital.w
   desk(h,[hospital.door,.153,-4.416])
-  radio(h,[hospital.door,.942,-4.352],0,1)
+  polygraph(new Frame(h,[hospital.door,1.25,-4.159]))
   railcar(w)
   pilot(w)
 }

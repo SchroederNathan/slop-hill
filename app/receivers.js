@@ -15,9 +15,9 @@ export function readout(f,id,time){
 
 export function receivers(view,world,geometry){
   const knob=geometry(dial().groups.values().next().value)
-  const meters=world.tuners.map(()=>new T.Vector4())
+  const meters=Array.from({length:4},()=>new T.Vector4())
   view.u.meters={value:meters}
-  const sets=world.tuners.map(({p,yaw})=>{
+  const sets=world.tuners.flatMap(({p,yaw},id)=>{
     const group=new T.Group()
     group.position.fromArray(p)
     group.rotation.y=yaw
@@ -26,13 +26,13 @@ export function receivers(view,world,geometry){
     wheel.layers.enable(2)
     group.add(wheel)
     view.scene.add(group)
-    return {group,wheel}
+    return {group,wheel,id}
   })
   let last=-Infinity
   view.updateReceivers=(f,time,eye)=>{
     const dt=time-last
     last=time
-    for(const [id,{wheel,group}] of sets.entries()){
+    for(const {id,wheel,group} of sets){
       group.visible=group.position.distanceToSquared(eye)<49
       const [frequency,signal,lit,power]=readout(f,id,time)
       const coil=meters[id]

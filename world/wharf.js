@@ -42,7 +42,7 @@ function oldPiles(w,x,z,r,n,axis=0){
   }
 }
 function landing(w){
-  w.signal(18,add(hook,Y,.127-drop),(1<<17)|(1<<4))
+  w.signal(18,add(hook,Y,.127-drop),1<<17)
   w.obstacle(add(hook,[0,-1.12,.568],1),[.165,2.424,.171],steel)
   const a=new Frame(w,[jetty,0,quay])
   const r=random(2247),length=quay-pierTip
