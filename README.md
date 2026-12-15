@@ -1,8 +1,10 @@
-# The Bell Below
+# SLOP HILL
 
-[Play The Bell Below](https://the-bell-below.pages.dev/) · [Watch the 30-second trailer](https://the-bell-below.pages.dev/trailer/) · [Play Low Water](https://low-water.pages.dev/)
+[Play SLOP HILL](https://slop-hill.pages.dev/) · [Watch the 30-second trailer](https://slop-hill.pages.dev/trailer/) · [Play Low Water](https://low-water.pages.dev/)
 
 A first-person ghost story in Morrow Quay. The water went down twenty years ago. The landlines still work.
+
+**Returning to a save?** [Continue at the original address](https://the-bell-below.pages.dev/). Both addresses serve SLOP HILL. Your browser keeps checkpoints, graphics settings and photographs separate for each site.
 
 ## The last shift
 
@@ -53,7 +55,7 @@ The browser saves checkpoints and settings in local storage. The separate photo 
 
 ## Graphics
 
-[Start in Performance mode](https://the-bell-below.pages.dev/?quality=performance) if the game struggles to load. This link applies the lighter preset before the first frame and keeps your checkpoint. Your usual graphics settings return on the next visit unless you save changes.
+[Start in Performance mode](https://slop-hill.pages.dev/?quality=performance) if the game struggles to load. This link applies the lighter preset before the first frame and keeps your checkpoint. Your usual graphics settings return on the next visit unless you save changes.
 
 Open **Settings** from the title screen or Pause. The number below the preset is the current render size. The menus and text stay at screen resolution.
 
@@ -167,13 +169,19 @@ The browser playthrough builds an instrumented copy in `.work/rehearsal` for ste
 
 ### Trailer
 
-[Watch the film](https://the-bell-below.pages.dev/trailer/) or [download the web edition](https://the-bell-below.pages.dev/trailer.mp4). The player waits for a click before requesting video. Its 1,920 × 864 MP4 has a separate English WebVTT track. The game title menu links to the player and loads no video.
+[Watch in HD](https://slop-hill.pages.dev/trailer/) · [Watch in 4K](https://slop-hill.pages.dev/trailer/?quality=4k) · [Get the 4K master](https://slop-hill.pages.dev/SLOP-HILL-4K.mp4)
 
-The cut runs for exactly 720 frames at 24 fps. Fifteen shots were staged in the browser with the game’s meshes, animated characters, materials, weather and lighting. Each frame combines 20 to 40 samples across the virtual lens and the time the shutter is open. The camera paths, colour grade, score and titles are specific to the film.
+The 30-second film follows a call through an empty town. The lights on the phone box and the sound of the bells follow the same clock. The score is wordless, with sixteen optional sound captions in English. Expect lightning, sudden changes in sound and a brief close encounter.
 
-There’s no narration. A telephone, two sets of knocks and the visitors’ movements lead into three abrupt silences. The phone rings in time with the light in the booth. Sixteen optional English captions describe the sounds. The film includes lightning flashes and a sudden close encounter.
+The player waits for a click before requesting the movie. HD streams at 1,920 × 864. Select 4K for the original 3,840 × 1,728 master. It loads in full before playback so a slow connection won't interrupt the film. Press the progress ring or Escape to cancel. Replay and Download 4K reuse the loaded file until you change edition or leave the page.
 
-To make the film again, start the development server on port 5174 and install Playwright Chromium. The render requires WebGL 2 with floating-point colour buffers and a few GB of temporary storage. For sound and finishing, use FFmpeg with libx264 and libx264rgb, ffprobe, and Python 3 with NumPy, SciPy, SoundFile and Pillow.
+#### Recording the film
+
+All fourteen shots use the game's locations, materials, weather, lighting and live character rigs. The camera, lighting cues, edit, grade and score are staged for the film. Each of 900 frames uses 48 separate samples across the camera aperture and a 180-degree shutter. The capture advances scene time independently of GPU speed and exports at a constant 30 fps. Gameplay performance depends on the device.
+
+The capture selects the desktop Native preset at full scale with adaptive resolution off. It checks the actual drawing buffer, full textures, volumetrics, reflections, occlusion, shadows, indirect lighting, fire rays and bloom. It records the settings and image hashes next to each lossless RGB take under `.work/slop-hill-30-3840/`.
+
+Run the development server on port 5174 and install Playwright Chromium. Recording requires desktop WebGL 2 with floating-point colour buffers and several GB of temporary storage. Finishing uses FFmpeg with libx264 and libx264rgb, ffprobe and Python 3.11 or later with NumPy, SciPy, SoundFile and Pillow.
 
 ```sh
 node tools/trailer-shoot.mjs
@@ -183,25 +191,29 @@ python3 tools/check-trailer.py
 node tools/check-trailer.mjs chromium
 ```
 
-Use `CONTINUE=1 node tools/trailer-shoot.mjs` to resume after an interruption. After a scene change, reshoot it by name, for example `node tools/trailer-shoot.mjs ward`. Only use resume for unchanged footage. The timings and lens settings are in `tools/trailer-cut.json`.
+Use `CONTINUE=1 node tools/trailer-shoot.mjs` to resume a capture with the same settings. Use `node tools/trailer-shoot.mjs ward` to repeat one take. The end frames, lens settings and silent intervals are in `tools/trailer-cut.json`. For a quick draft, set `W=1040` for recording, editing and checking, set `SAMPLES=8` when recording and omit `site` when editing.
 
-The edit writes `exports/The-Bell-Below.mp4` at 3,840 × 1,728 with stereo audio, optional embedded English captions and a matching SRT file. The `site` argument also refreshes the smaller video, captions and poster in `public/`. Verification decodes both files and checks timestamps, colour, sound levels, cuts, captions and the browser size limit. Rebuilding the game alone uses the checked-in web edition.
+The edit writes `exports/SLOP-HILL.mp4`, its optional embedded subtitles and a matching SRT file. The `site` argument also refreshes the web movie, WebVTT, poster and both file hashes. Verification decodes both editions and checks frame uniqueness, timestamps, the two creature appearances, lighting cues, sound levels, the three silences and caption timing.
 
-#### Checking trailer playback on Pages
+#### Releasing to Pages
 
-The production build writes a Pages Function for `/trailer.mp4` only. The Function serves byte ranges from the static movie, using the file length at build time. Changing the video requires a fresh build. Other routes go directly to static assets. The deployment command sends `_worker.js` and `_routes.json` separately from the static file manifest.
+A fresh checkout builds the HD edition. To include the current 4K master without recording again, put [the release MP4](https://slop-hill.pages.dev/SLOP-HILL-4K.mp4) at `exports/SLOP-HILL.mp4` before running `npm run build`. The build checks both files against `tools/trailer-hashes.json`, splits the original master into 12 MiB assets below the Pages limit and enables the quality selector. Only the two movie URLs go through the Pages Function. It assembles the requested byte range as it streams the file. All game assets stay static.
 
-After a direct asset upload, use `node tools/pages.mjs preview` to test a deployment on the film branch. Set `BASE` to that deployment's URL with a trailing slash and run the checks below. After `node tools/pages.mjs publish`, repeat them with `BASE=https://the-bell-below.pages.dev/`.
+Run `node tools/pages.mjs dry-run` to validate the build and prepare the manifest. After the Pages Direct Upload service accepts the assets, use `node tools/pages.mjs preview` and set `BASE` to the returned URL including the trailing slash. Run the checks below, then publish with `node tools/pages.mjs publish`. Use the same build with `--legacy` to keep the original site current. Repeat the checks on production. The two 4K checks need a build that includes the matching master.
 
 ```sh
+node tools/check-release.mjs
 node tools/check-video-ranges.mjs
 node tools/check-seeking.mjs
 node tools/check-trailer.mjs chromium
 node tools/check-trailer.mjs webkit
 node tools/check-trailer.mjs firefox
+node tools/check-playback.mjs
+NATIVE=1 node tools/check-trailer.mjs chromium
+NATIVE=1 node tools/check-playback.mjs
 ```
 
-The mobile playback check uses a 6 Mbps connection with 125 ms of latency and seeks forward, backward and into the closing shot. The player checks also compare an actual MP4 download with the web edition.
+The mobile HD test seeks over a 6 Mbps connection with 125 ms of latency. The range check compares bytes at each 4K part boundary and across the full download. The uninterrupted playback test checks for all 900 frames, dropped frames and buffering on the test machine.
 
 ### Two-game preview
 
