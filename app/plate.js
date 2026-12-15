@@ -24,8 +24,8 @@ export function aperture(i,n){
 export function through(camera,x,y,focus,jitterX=0,jitterY=0){
   camera.position.add(new T.Vector3(x,y,0).applyQuaternion(camera.quaternion))
   const matrix=camera.projectionMatrix
-  matrix.elements[8]=jitterX-x*matrix.elements[0]/focus
-  matrix.elements[9]=jitterY-y*matrix.elements[5]/focus
+  matrix.elements[8]=(camera.view?.enabled?matrix.elements[8]:0)+jitterX-x*matrix.elements[0]/focus
+  matrix.elements[9]=(camera.view?.enabled?matrix.elements[9]:0)+jitterY-y*matrix.elements[5]/focus
   camera.projectionMatrixInverse.copy(matrix).invert()
 }
 
@@ -43,8 +43,9 @@ export class Lens {
     this.meter=pass(this.u,{MEASURE:1})
     this.live=pass(this.u,{})
     this.print=pass(this.u,{NEGATIVE:1})
+    this.region=new T.Vector4(0,0,1,1)
     this.emulsion=new T.ShaderMaterial({vertexShader,fragmentShader:v.final.fragmentShader,defines:{PLATE:1},
-      uniforms:v.u,depthTest:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending})
+      uniforms:{...v.u,printWindow:{value:this.region}},depthTest:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending})
     this.centre=new T.Vector3()
     this.fNumber=2
     this.wide=false
@@ -75,13 +76,15 @@ export class Lens {
     v.r.readRenderTargetPixels(this.spot,0,0,1,1,bytes)
     return 2**(14*(256*bytes[0]+bytes[1])/65535-4)
   }
-  begin(v){
+  begin(v,print){
     this.focus=this.distance(v)
     this.radius=lensRadius(v.camera,this)
     this.u.stock.value=this.stock
     this.index=0
     this.count=!v.fp?0:this.wide?(v.mobile?24:48):(v.mobile?6:12)
     this.u.samples.value=this.count
+    this.region.set(0,0,1,1)
+    this.framed=this.count&&print?.prepare(v,this.region)
     this.width=v.width
     this.height=v.height
     this.centre.copy(v.camera.position)

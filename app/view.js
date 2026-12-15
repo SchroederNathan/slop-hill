@@ -251,9 +251,9 @@ export class View {
     this.cacheFar=false
     this.lastSun.set(1e5,0,1e5)
   }
-  resize(w,h,ratio='high'){
+  resize(w,h,ratio='high',density=devicePixelRatio){
     const caps={eco:820000,high:2470000,ultra:4900000,native:Infinity}
-    const screenScale=Math.min(devicePixelRatio,Math.sqrt((caps[ratio]||caps.high)/(w*h)))
+    const screenScale=Math.min(density,Math.sqrt((caps[ratio]||caps.high)/(w*h)))
     const x=Math.max(2,Math.round(w*screenScale)),y=Math.max(2,Math.round(h*screenScale))
     this.width=x;this.height=y
     this.r.setSize(x,y,false)
@@ -336,6 +336,8 @@ export class View {
   reflection(dir){
     const {r,u,reflected:c,camera}=this
     c.copy(camera)
+    // Water ripples can sample outside the current print tile.
+    if(c.view?.enabled)c.clearViewOffset()
     c.position.y=2*u.mirrorPlane.value-c.position.y
     c.up.set(0,-1,0).applyQuaternion(camera.quaternion)
     c.up.y*=-1
@@ -497,7 +499,7 @@ export class View {
     r.setRenderTarget(this.image)
     r.render(this.scene,camera)
     this.fog.integrate()
-    this.updateExposure?.(dt,this.temporal.stable===0&&o.temporal)
+    if(!this.plate?.framed)this.updateExposure?.(dt,this.temporal.stable===0&&o.temporal)
     const b=this.blur.uniforms
     b.src.value=this.image.texture
     b.threshold.value=.23

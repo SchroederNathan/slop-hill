@@ -8,6 +8,9 @@ uniform sampler2D air;
 uniform mat4 invVP;
 uniform vec3 eye;
 uniform vec2 pixel;
+#ifdef PLATE
+uniform vec4 printWindow;
+#endif
 uniform float exposure;
 uniform vec3 whiteBalance;
 uniform float sampleOffset;
@@ -24,7 +27,11 @@ vec3 positionAt(vec2 st){
 // horizon integral
 void main(){
     vec2 uv=tc;
-    vec2 vignetteUV=uv*2.-1.;
+    #ifdef PLATE
+        vec2 vignetteUV=(uv*printWindow.zw+printWindow.xy)*2.-1.;
+    #else
+        vec2 vignetteUV=uv*2.-1.;
+    #endif
     float r2=dot(vignetteUV,vignetteUV);
     float edge=r2*r2;
     vec3 p=positionAt(uv);
