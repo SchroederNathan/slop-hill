@@ -4,6 +4,7 @@
 const stores=['prints','negatives']
 function album(){
   return new Promise((resolve,reject)=>{
+    // Keep photographs stored before the title changed.
     const task=indexedDB.open('the-bell-below/photographs',1)
     task.onupgradeneeded=()=>{
       const db=task.result

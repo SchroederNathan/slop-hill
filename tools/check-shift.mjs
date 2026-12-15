@@ -15,7 +15,7 @@ import {approach} from '../world/bearings.js'
 
 const world=build(true)
 const harbour=world.harbour=new Harbour(readFileSync('public/trails.bin').buffer)
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const sim=simulation(instance.exports,populateStreets(world))
 const guide=new Usher(harbour),pilot=new Pilot(world)
 let ticks=0,f=sim.spawn()

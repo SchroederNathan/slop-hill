@@ -4,7 +4,7 @@ import {simulation} from '../app/simulation.js'
 import {has} from '../app/story.js'
 import {build} from '../world/index.js'
 import {routes} from './routes.mjs'
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const world=build(true)
 const sim=simulation(instance.exports,world)
 const fmt=v=>Array.from(v,x=>Number(x.toFixed(3)))

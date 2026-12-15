@@ -16,7 +16,7 @@ for(let i=0;i<count;i++){
 }
 assert.equal(dies.size,count)
 assert.deepEqual(issue(0),{ink:'#721d1e',symbol:8,bands:2,notch:0,locker:7})
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const harbour=new Harbour(readFileSync('public/trails.bin').buffer)
 const world=populateStreets(Object.assign(build(),{harbour}))
 const sim=simulation(instance.exports,world)

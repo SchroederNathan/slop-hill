@@ -7,7 +7,7 @@ import {build} from '../world/index.js'
 import {Harbour} from '../app/routes.js'
 import {approach} from '../world/bearings.js'
 
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const world=build()
 const map=new Harbour(readFileSync('public/trails.bin').buffer)
 const guide=new Usher(map)

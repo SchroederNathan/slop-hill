@@ -7,7 +7,7 @@ import {build} from '../world/index.js'
 import {survey} from './survey.mjs'
 
 const world=build(true)
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const sim=simulation(instance.exports,world),nav=new Harbour(survey(world))
 const feet=f=>[f[0],f[16],f[2]]
 const fmt=p=>p.map(v=>+v.toFixed(3)).join(',')

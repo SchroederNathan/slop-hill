@@ -30,7 +30,7 @@ assert.equal(reduced.antiAlias,true)
 for(const k of ['fog','volume','subtitles','counter','difficulty','flashes'])assert.equal(reduced[k],before[k])
 assert.deepEqual(preferences(false,false),before)
 console.log('Performance start preserves stored graphics, game, audio and accessibility choices')
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const ground=[0,-.5,0,100,1,100,0,0,0,.5,.45,.47]
 const sim=simulation(instance.exports,{blocks:[ground],signals:[[31,0,1.4,-1.3,1,0]]})
 

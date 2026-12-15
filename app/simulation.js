@@ -2,7 +2,7 @@ import {spindle,radius,bearing,suspension} from '../world/midway.js'
 import {register,readPulse} from './encounters.js'
 export const start=[4.18,0,85.9,-2.01,.015]
 export async function loadGame(world){
-  const response=await fetch('/runtime/the-bell-below.wasm')
+  const response=await fetch('/runtime/slop-hill.wasm')
   if(!response.ok)throw Error('Could not load the simulation')
   const {instance}=await WebAssembly.instantiate(await response.arrayBuffer())
   return simulation(instance.exports,world)

@@ -8,7 +8,7 @@ import {populateStreets} from '../world/haunts.js'
 import {build} from '../world/index.js'
 import {readFileSync} from 'node:fs'
 const world=populateStreets(Object.assign(build(true),{harbour:new Harbour(readFileSync('public/trails.bin').buffer)}))
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const sim=simulation(instance.exports,world),pilot=new Pilot(world)
 
 for(const run of [false,true]){

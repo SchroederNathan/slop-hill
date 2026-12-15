@@ -31,7 +31,7 @@ for(const dirent of readdirSync(dist,{recursive:true,withFileTypes:true})){
   size+=bytes.length
 }
 assetPages().verify(dist)
-for(const key of ['/index.html','/trailer/index.html','/trailer.mp4','/trailer.vtt','/trailer/poster.webp','/runtime/the-bell-below.wasm',...bundles.map(({file})=>'/salvage/'+file)]){
+for(const key of ['/index.html','/trailer/index.html','/trailer.mp4','/trailer.vtt','/trailer/poster.webp','/runtime/slop-hill.wasm',...bundles.map(({file})=>'/salvage/'+file)]){
   if(!manifest[key])throw Error('Incomplete game, missing '+key)
 }
 const files=[...byHash.values()]

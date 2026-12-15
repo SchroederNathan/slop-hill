@@ -6,7 +6,7 @@ import {act,Usher} from '../app/encounters.js'
 import {simulation} from '../app/simulation.js'
 import {Harbour,distance} from '../app/routes.js'
 
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const harbour=new Harbour(readFileSync('public/trails.bin').buffer)
 const world=populateStreets(Object.assign(build(),{harbour}))
 const guide=new Usher(harbour)

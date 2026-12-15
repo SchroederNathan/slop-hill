@@ -7,7 +7,7 @@ import {wallZ} from '../world/channel.js'
 import {deck,spur} from '../world/suspension.js'
 import {westPath} from '../world/wharf.js'
 
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const sim=simulation(instance.exports,build(true))
 const half=Math.PI*.5
 const level=x=>deck-.382*(1-((x+118.537)/12.618)**2)

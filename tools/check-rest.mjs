@@ -6,7 +6,7 @@ import {build} from '../world/index.js'
 import {simulation,start} from '../app/simulation.js'
 import {Harbour,distance} from '../app/routes.js'
 
-const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
+const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/slop-hill.wasm'))
 const harbour=new Harbour(readFileSync('public/trails.bin').buffer)
 const world=populateStreets(Object.assign(build(),{harbour}))
 const sim=simulation(instance.exports,world)

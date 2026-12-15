@@ -42,6 +42,6 @@ if (cmd) {
   else if (cmd === 'build') {
     run('cargo','build', ...arg, '--release', '--target', 'wasm32-unknown-unknown')
     mkdirSync('public/runtime', {recursive:true})
-    copyFileSync(target + '/wasm32-unknown-unknown/release/the_bell_below.wasm', 'public/runtime/the-bell-below.wasm')
+    copyFileSync(target + '/wasm32-unknown-unknown/release/slop_hill.wasm', 'public/runtime/slop-hill.wasm')
   } else throw Error('Unknown action ' + cmd)
 }

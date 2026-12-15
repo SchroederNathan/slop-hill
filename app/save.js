@@ -5,6 +5,7 @@ import {clamp} from '../world/build.js'
 
 const valid=p=>Array.isArray(p)&&p.length===5&&p.every(Number.isFinite)&&
   Math.abs(p[0])<=161&&p[2]>=-173&&p[2]<=161&&p[1]>=-4&&p[1]<62
+// Keep the original checkpoint and preference keys for returning players.
 const slot='the-bell-below/1',prefs='the-bell-below/settings'
 function read(key){
   try{return JSON.parse(localStorage.getItem(key))}catch{return null}
