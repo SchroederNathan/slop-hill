@@ -37,6 +37,7 @@ import {access} from './access.js'
 import {stopCord} from './stop.js'
 import {passengers} from './passengers.js'
 import {omnibus} from './omnibus.js'
+import {drifts} from './drifts.js'
 import {gutters} from './gutters.js'
 import {traffic} from './traffic.js'
 import {wrecks} from './motor.js'
@@ -97,6 +98,7 @@ export function build(bake=false){
   damage(w)
   camp(w)
   gutters(w)
+  drifts(w)
   lettering(w)
   return w.finish()
 }
