@@ -65,6 +65,7 @@ def get(name):
     elif name in rooms:
         grab(files['hdri']['2k']['hdr'],'inside.hdr')
     elif name in surfaces.values():
+        grab(files['Displacement']['1k']['png'],'Displacement.png')
         for key in ('Diffuse','nor_gl','arm'):
             layer = files.get(key,{}).get('1k',{}).get('jpg')
             if layer: grab(layer,key+'.jpg')
