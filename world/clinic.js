@@ -52,8 +52,8 @@ function trolley(w,p,yaw){
   f.obstacle([0,.49,0],[.93,.979,.694],white)
   f.prop('medical_box',[-.127,.985,.003],-.107,1)
   f.prop('plastic_crate_01',[.129,.307,0],.338,.893)
-  bottle(f,[.331,.985,.054],0,.872)
-  bottle(f,[.247,.985,-.139],1,.537)
+  bottle(f,[.331,.985,.054],0,.872,6)
+  bottle(f,[.247,.985,-.139],1,.537,6)
 }
 
 function ward(w,depth){

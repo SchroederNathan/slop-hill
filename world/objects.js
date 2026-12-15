@@ -1,3 +1,4 @@
+export {bottle,mug} from './tableware.js'
 import {Frame} from './frame.js'
 import {M,mat,X,Y,Z,add,rot,PI,TAU,random,steel,tar} from './build.js'
 import catalogue from './catalogue.js'
@@ -40,28 +41,6 @@ export function litter(w,centre,size,r,n=12){
       sheet(w,r()<.45?'press'+i%3:'note'+i%4,p,r(0,TAU),r(.498,1.377))
     }
   })
-}
-const dyes=[0x6d261b,0x1d3336,0x303e27,0x635031,0x7c4d2f,0x3f5a45]
-const lids=[red,steel,frame,green,cream]
-export function bottle(w,p,k=1,s=1){
-  const colour=mat('grime',dyes[k%6],.45),h=.171*s
-  const at=y=>add(p,Y,y*s)
-  w.tube(p,at(.17),.039*s,colour,9,.038*s)
-  w.tube(at(.17),at(.203),.038*s,colour,9,.014*s)
-  w.tube(at(.203),at(.261),.014*s,colour,8,.014*s)
-  w.tube(at(.257),at(.271),.017*s,lids[k%5],8,.017*s,true)
-  w.tube(at(.043),at(.121),.0397*s,k%3?label:red,9)
-}
-export function mug(w,p,m=cream){
-  w.tube(p,add(p,Y,.098),.044,m,11,.049)
-  w.tube(add(p,Y,.094),add(p,Y,.097),.045,rubber,11,.045,true)
-  w.tube(add(p,Y,.094),add(p,Y,.099),.049,m,11)
-  let last=add(p,[.039,.082,0],1)
-  for(let j=0;j<=6;j++){
-    const q=[p[0]+.042+.035*Math.sin(j*PI/6),p[1]+.053+.031*Math.cos(j*PI/6),p[2]]
-    w.tube(last,q,.007,m,5)
-    last=q
-  }
 }
 export function chart(w,p,width,h,name='poster',yaw=0){
   const a=new Frame(w,p,yaw)

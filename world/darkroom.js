@@ -210,7 +210,7 @@ function reserve(b){
     a.tube([x,.143,.327],[x,.164,.327],.067,red,15,.066,true)
   }
   for(let k=0;k<4;k++)spool(a,[-.394+.084*k,0,.259+r(-.068,.114)])
-  for(let i=0;i<5;i++)bottle(b,[.036+i*.314,top,-.221],i,1.063+r(-.17,.328))
+  for(let i=0;i<5;i++)bottle(b,[.036+i*.314,top,-.221],i,1.063+r(-.17,.328),7)
   for(const [x,k,y] of [[-2.94,0,2.211],[1.148,1,1.856]]){
     const shelf=new Frame(b,[x,y,-.286])
     shelf.box([0,0,0],[1.887,.041,.431],wood)

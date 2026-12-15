@@ -772,6 +772,43 @@ void main(){
         slopes*=.028;
         metallic=.037;
     }
+    if(finish==F_GLAZE||finish==F_FLINT||finish==F_DREGS){
+        // The inside of a cup and its outside see the same stains.
+        vec3 weights=ng*ng;
+        vec3 film=texture(grainMap,p.xy*2.863).rgb*weights.z+
+                  texture(grainMap,p.xz*2.863).rgb*weights.y+
+                  texture(grainMap,p.zy*2.863).rgb*weights.x;
+        vec3 grain=texture(grainMap,p.xy*12.73).rgb*weights.z+
+                   texture(grainMap,p.xz*12.73).rgb*weights.y+
+                   texture(grainMap,p.zy*12.73).rgb*weights.x;
+        float dried=smoothstep(.613,.817,film.r*.316+film.b*.429+.347*grain.g+.32*(grain.r-.6));
+        base=pow(tint,vec3(2.2));
+        rough=.136+.068*grain.b+.276*dried;
+        metallic=.023;
+        slopes*=.037+.187*dried;
+        if(finish==F_GLAZE||finish==F_DREGS&&tint.r>.65){
+            if(finish==F_DREGS){
+                vec2 q=st+vec2(.112,-.043);
+                float r=length(q)+.043*(grain.g-.5)+.095*(film.b-.5);
+                float stain=(1.-smoothstep(.032,.104,abs(r-.619)))*smoothstep(.13,.61,film.r+.277*grain.g);
+                float filmRing=(1.-smoothstep(.39,.65,r))*.432;
+                dried=max(dried,(stain+filmRing)*(.481+.577*grain.g)*smoothstep(.136,.611,film.b));
+            }
+            vec3 coffee=mix(vec3(.087,.031,.01),vec3(.198,.109,.064),grain.r);
+            base=mix(base,coffee,dried*.86)*(.746+.208*film.g+.114*grain.r);
+        }else if(finish==F_FLINT){
+            float path=1.-saturate(dot(ng,v));
+            base=base*(.316+.153*grain.g)*exp(-path*path*2.4);
+            rough=.122+.222*dried;
+            metallic=.144;
+            base=mix(base,vec3(.049,.042,.027)*film.g,dried*.457);
+        }else{
+            float residue=smoothstep(.292,.764,.62*film.g+.318*grain.g);
+            base*=.052+residue*residue*1.08;
+            rough=.131+.416*residue;
+            slopes*=.14+residue;
+        }
+    }
     if(finish==F_BAKELITE){
         float stain=texture(grainMap,st*4.36).b;
         base=pow(tint,vec3(2.2))*(.213+.48*d.g+.32*stain);
@@ -830,6 +867,19 @@ void main(){
         vec3 ash=mix(vec3(.009,.006,.004),vec3(.104,.071,.046),flakes);
         c=min(vec3(.072,.036,.021),c*.48)+ash*(.472+cut*.417);
         c+=mix(vec3(.94,.033,.002),vec3(3.13,.531,.011),smoothstep(.45,1.02,pulse))*pulse;
+    }
+    if(finish==F_FLINT||finish==F_GLAZE){
+        // Attenuate the reflected sky with the local sky visibility. The
+        // glass also picks up transmitted light from the far wall.
+        float edge=pow5(1.-saturate(dot(ng,v)));
+        vec3 ray=reflect(-v,n);
+        vec4 ambient=probeLight(p,ng,n);
+        vec3 sheen=ambient.a*min(vec3(.67),skyLight(ray))*(.027+.281*edge);
+        c+=sheen*(1.-rough);
+        if(finish==F_FLINT){
+            vec3 through=probeLight(p,-ng,-n).rgb;
+            c+=through*tint*(.047+.19*edge);
+        }
     }
     if(finish==F_INSERT&&paint.r>.5&&paint.r<2.5){
         c=meterLight(base,n,v)+min(c,vec3(.37))*.144;

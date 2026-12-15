@@ -1,4 +1,5 @@
 import {M,PI,TAU,mat,steel,tar,random,add,scale,sub,X,Y,Z} from './build.js'
+import {saucer} from './tableware.js'
 import {Frame} from './frame.js'
 import {furniture,dirty,cream,frame,dark,grey,green,porcelain,mug,label,red,bottle,letter,litter,sheet,chart,lamp,board} from './objects.js'
 const vinyl=mat('grime',0xbe2d1c,1.83)
@@ -31,14 +32,13 @@ function booth(w,x,z,k,r){
     f.tube([0,0,t],[0,.064,t],.242,tar,11,.151,true)
   }
   f.detail(32,()=>{
-    for(let i=0;i<3;i++) bottle(f,[.043*i-.127,.8,-.66+i*.045],i*2,r(.73,.972))
+    for(let i=0;i<3;i++) bottle(f,[.071*i-.153,.798,-.714+i*.06],i*2,r(.73,.972))
     f.box([.134,.901,-.643],[.212,.213,.151],nickel)
     f.box([.134,.888,-.553],[.151,.054,.02],dark)
     f.box([.134,.867,-.507],[.122,.068,.071],label)
     mug(f,[.181,.798,.365],k%2?porcelain:green)
     if(k%2===0){
-      f.tube([-.147,.798,.017],[-.147,.832,.017],.109,cream,12,.158,true)
-      f.tube([-.147,.83,.017],[-.147,.84,.017],.114,chipboard,12,.112,true)
+      saucer(f,[-.147,.798,.017],.982,true)
     }else sheet(f,'press0',[-.128,.795,.234],.25,1.49)
   })
   lamp(f,[0,2.286,0],.274,1.907,k===0?[.578,.237,.079]:null)
@@ -94,7 +94,9 @@ export function diner({w,door,depth}){
     mug(w,[x,1.233,-4.421],porcelain)
     bottle(w,[x+.171,1.233,-4.679],r()<.58?1:4,.892)
   }
-  for(let j=0;j<7;j++)w.tube([-.694,1.234+j*.028,-4.802],[-.694,1.252+j*.028,-4.802],.111,porcelain,14,.147,true)
+  w.detail(18,()=>{
+    for(let j=0;j<7;j++)saucer(w,[-.694+.0047*Math.sin(8*j),1.233+j*.013,-4.802+.005*Math.cos(j*9)])
+  },true)
   w.sign('signal',[-3.373,.696,-4.078],1.211,.396,0,'paint')
   w.sign('safe',[1.916,2.996,-7.513],1.262,.398,PI/2,'paint')
   for(let j=0;j<4;j++)booth(w,6.207,-1.679-j*2.525,j,r)
