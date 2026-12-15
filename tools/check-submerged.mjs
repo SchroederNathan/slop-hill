@@ -42,9 +42,10 @@ try{
         const mist=v.scene.getObjectByName('Suspended silt')?.visible||false
         const boats=v.scene.getObjectByName('Paper boats')
         const fleet=boats?.visible?boats.geometry.instanceCount:0
+        const herring=v.scene.children.filter(o=>o.visible&&o.name.startsWith('Herring ')).reduce((sum,o)=>sum+o.count,0)
         const glow=v.scene.getObjectByName('Tea lights')?.visible
         return {tide:u.tide.value,mirror:u.mirrorPlane.value,wet:u.immersed.value,
-          colour:sum.map(x=>4*x/data.length),err:gl.getError(),flame,mist,glow,fleet}
+          colour:sum.map(x=>4*x/data.length),err:gl.getError(),flame,mist,glow,fleet,herring}
       }
       v.options.weather='sunbreak'
       v.highWater=true
@@ -77,6 +78,7 @@ try{
       assert.equal(test.mist,wet)
       assert.equal(test.fleet,raised?400:0)
       assert.equal(test.glow,raised)
+      assert.equal(test.herring>0,wet)
       if(raised)assert(!test.flame)
       assert(test.colour.every(x=>x>.000007&&x<4))
     }

@@ -8,10 +8,6 @@ uniform sampler2DArray rockNormals;
 uniform sampler2D atlas;
 uniform sampler2D letters;
 uniform vec4 shipMark;
-uniform sampler2D probes;
-uniform vec3 gridDims;
-uniform vec3 gridStart;
-uniform vec3 gridStep;
 uniform mat4 mirrorVP;
 uniform float drive;
 uniform float mirrorPlane;
@@ -77,32 +73,18 @@ vec3 streetLight(vec3 ray,float r){
 }
 
 // sealed rooms
-vec4 probeBand(vec2 uv,float t){
-    return mix(textureLod(probes,uv,0.),textureLod(probes,uv+vec2(0.,1./gridDims.y),0.),t);
-}
 // Decode each path class before combining them in linear light. The last
 // channel remains the visibility of the open sky, used by cabin glass.
 vec4 irradiance(vec3 p,vec3 ng) {
     vec4 skyPaths;
     vec3 solar,fixtures;
-    if(lightUV.x>0.){
-        vec2 size=vec2(textureSize(atlas,0));
-        vec2 a=lightUV*vec2(1.,size.x/size.y);
-        skyPaths=textureLod(atlas,a,0.);
-        solar=textureLod(atlas,a+vec2(0.,1./3.),0.).rgb;
-        fixtures=textureLod(atlas,a+vec2(0.,2./3.),0.).rgb;
-    }else{
-        vec3 cell=clamp((p+ng*.42-gridStart)/gridStep,vec3(0.),gridDims-1.);
-        vec2 a=(cell.xz+.5)/gridDims.xz;
-        float y=floor(cell.y);
-        vec2 q=vec2(a.x/3.,(a.y+y)/gridDims.y);
-        skyPaths=probeBand(q,fract(cell.y));
-        solar=probeBand(q+vec2(1./3.,0.),fract(cell.y)).rgb;
-        fixtures=probeBand(q+vec2(2./3.,0.),fract(cell.y)).rgb;
-        skyPaths.a*=sqrt(max(.2,1.+ng.y*.7));
-        skyPaths.a=mix(skyPaths.a,.55,smoothstep(15.,21.,p.y));
-    }
-    return vec4(skyPaths.rgb*skyPaths.rgb*skyGain+solar*solar*directGain+fixtures*fixtures,skyPaths.a);
+    if(lightUV.x<=0.)return probeLight(p,ng);
+    vec2 size=vec2(textureSize(atlas,0));
+    vec2 a=lightUV*vec2(1.,size.x/size.y);
+    skyPaths=textureLod(atlas,a,0.);
+    solar=textureLod(atlas,a+vec2(0.,1./3.),0.).rgb;
+    fixtures=textureLod(atlas,a+vec2(0.,2./3.),0.).rgb;
+    return decodeLight(skyPaths,solar,fixtures);
 }
 vec3 perturb(vec3 ng,vec3 p,vec2 uv,vec2 xy){
     vec3 a=dFdx(p),b=dFdy(p);

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {schools} from './shoals.js'
 import {patch} from '../world/spectrum.js'
 import {random} from '../world/build.js'
 import vertexShader from './shaders/crossing.vert?raw'
@@ -80,18 +81,20 @@ export function below(v){
   u.airVP={value:new T.Matrix4()}
   for(const name of ['airColour','airDepth','caustics'])u[name]={value:v.dummy}
   u.swellSize={value:patch}
-  let suspendedDust,shine,above
+  let suspendedDust,shine,above,shoals
   return (p,t)=>{
     if(u.immersed.value){
       if(!above){
         above=windowToAir(v)
         shine=caustics(v)
         suspendedDust=suspended(v)
+        shoals=schools(v)
       }
       suspendedDust.visible=false
       shine(t)
       above(p,t)
     }
+    shoals?.(v.plate?.centre||p,t,!!u.immersed.value)
     if(suspendedDust)suspendedDust.visible=!!u.immersed.value
   }
 }
