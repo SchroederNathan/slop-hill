@@ -13,6 +13,7 @@ pub mod host;
 mod photograph;
 mod radio;
 mod recorder;
+mod shift;
 mod survivor;
 #[cfg(test)]
 mod tests;
@@ -125,6 +126,7 @@ struct Walker {
     event: i32,
     sequence: u32,
     radio: radio::Radio,
+    panel: shift::Panel,
     recorder: recorder::Recorder,
     ride: wheel::Ride,
     line: conveyor::Line,
@@ -232,13 +234,14 @@ impl Game for BellBelow {
             .unwrap_or_default();
         let e = w.query::<&Walker>().iter().next().unwrap().0;
         let mut s = *w.require::<Walker>(e);
-        let mut motion = if s.radio.active == 0 && s.recorder.mode == 0 {
+        let mut motion = if s.radio.active == 0 && s.recorder.mode == 0 && s.panel.id == 0 {
             cmd
         } else {
             Controls::default()
         };
         if args.survival {
-            let riding = s.ride.tick > 0;
+            let riding =
+                s.ride.tick > 0 || s.radio.active > 0 || s.recorder.mode > 0 || s.panel.id > 0;
             if riding {
                 motion.buttons |= survivor::QUIET;
             }
@@ -267,7 +270,9 @@ impl Game for BellBelow {
             s.focus = focus(w, eyes(at, &s), forward, &args.signals, sources, s.progress);
             let sequence = s.sequence;
             let eye = eyes(at, &s);
-            radio::operate(&mut s, cmd, args, eye);
+            if !args.survival || s.vital.health > 0. {
+                radio::operate(&mut s, cmd, args, eye);
+            }
             if sequence != s.sequence && s.event == 21 && args.wheel.radius > 0. {
                 s.ride = wheel::Ride::board(at);
             }
@@ -277,8 +282,7 @@ impl Game for BellBelow {
             encounter::step(w, &mut s, e, args, input, sources);
             position = w.require::<Transform>(e).0.translation;
         }
-        s.line
-            .advance(w.dt(), args.circuit, s.progress & (1 << 27) != 0);
+        s.panel.conveyor(&mut s.line, w.dt(), args.circuit);
         let eye = eyes(position, &s);
         if s.lamp {
             s.glow = bounce::sample(w, flashlight(), eye, rotation, sources);
@@ -389,11 +393,8 @@ fn focus(
     let mut best = -1;
     let mut score = -1.;
     for item in signals {
-        // The wind-up boat is a physical object. It leaves the booth once,
-        // and a messenger line can only be used with a ferry alongside.
-        if (item.number == 17 && progress & (1 << 17) != 0)
-            || (item.number == 18 && progress & (1 << 4) == 0)
-        {
+        // The wind-up boat leaves the booth when Kit takes it.
+        if item.number == 17 && progress & (1 << 17) != 0 {
             continue;
         }
         let delta = item.point - eye;

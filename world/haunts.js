@@ -1,6 +1,6 @@
 // A circuit is authored in street coordinates. At registration we resolve
 // the actual walking level, so the railway, decks and road can overlap.
-const pickedUp=2**35,clinic=2,film=2**14,tag=2**28,exchange=8
+const pickedUp=2**35,clinic=2,film=2**14,tag=2**27,exchange=2**15
 const clerk='Clerk',creel='Creel',toller='Toller'
 const pavements=[
   // South square. Nobody is between Kit and the call box on the first visit.

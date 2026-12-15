@@ -21,12 +21,16 @@ export function simulation(game,world,actors=world.haunts,shelters=world.shelter
   for(const p of world.tripods||[])game.tripod(p.id,...p.here,...p.subject,Math.round(p.power*100))
   function frame(){
     const ptr=game.present()
-    const snapshot=new Float32Array(game.memory.buffer,ptr,142)
+    const snapshot=new Float32Array(game.memory.buffer,ptr,158)
     const state=new Float64Array(140)
     state.set(snapshot.subarray(0,128))
     state[12]+=snapshot[128]*65536+snapshot[133]*2**32
     state.set(snapshot.subarray(129,133),128)
     state.set(snapshot.subarray(134,142),132)
+    const s=snapshot.subarray(142)
+    state.panel={id:s[0],choice:s[1],age:s[2],moves:s[3],error:s[4],accepted:s[5],
+      attached:s[6],plugs:Array.from(s.subarray(7,10)),position:s[10],
+      roll:!!s[11],latch:!!s[12],still:!!s[13],size:s[14],intent:s[15]}
     if(actors)state.pulse=readPulse(game,actors.length)
     return state
   }

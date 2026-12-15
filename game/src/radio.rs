@@ -57,6 +57,15 @@ fn receive(s: &mut Walker, number: i32, ready: bool) {
 
 pub fn operate(s: &mut Walker, cmd: Controls, district: &District, eye: Vec3) {
     s.horn_delay = s.horn_delay.saturating_sub(1);
+    if s.panel.id != 0 {
+        if let Some(id) = s.panel.advance(cmd) {
+            if (46..=48).contains(&id) {
+                s.progress |= 1 << shift::BELFRY;
+            }
+            receive(s, id, true);
+        }
+        return;
+    }
     if s.recorder.mode != 0 {
         if s.recorder
             .advance(cmd, s.progress & (1 << recorder::UNIT) != 0)
@@ -100,28 +109,22 @@ pub fn operate(s: &mut Walker, cmd: Controls, district: &District, eye: Vec3) {
         s.sequence = s.sequence.wrapping_add(1);
         return;
     }
-    // Local machinery can be switched off and back on. Each pull is
-    // independent of the receiver and fog signal state.
-    if ready && matches!(item.number, 14 | 15 | 27) {
-        s.progress ^= 1 << item.number;
-        s.event = i32::from(item.number);
-        s.sequence = s.sequence.wrapping_add(1);
+    if ready
+        && shift::instrument(s.focus)
+        && (s.progress & (1 << s.focus) == 0 || s.focus == shift::BELFRY)
+    {
+        s.panel = shift::Panel::begin(s.focus, s, district.circuit);
+        s.velocity = Vec3::ZERO;
         return;
     }
-    // Two distinct pulls with time for the fog signal to decay in between.
-    // The first pull and a completed rescue both survive a reload.
+    // The abandoned ship's horn works, though the port is empty.
     if item.number == 4 && ready {
         if s.horn_delay > 0 {
             return;
         }
         s.horn_delay = 146;
-        if s.progress & (1 << 16) == 0 {
-            s.progress |= 1 << 16;
-            s.event = 68;
-            s.sequence = s.sequence.wrapping_add(1);
-        } else {
-            receive(s, 4, true);
-        }
+        s.event = 68;
+        s.sequence = s.sequence.wrapping_add(1);
         return;
     }
     if ready && item.frequency != 0 && s.progress & (1 << item.number) == 0 {

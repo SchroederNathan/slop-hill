@@ -14,7 +14,7 @@ struct Session {
     pulse: [f32; (encounter::MAX + 1) * WIDTH],
     sim: Sim,
     player: Entity,
-    frame: [f32; 142],
+    frame: [f32; 158],
 }
 thread_local! { static GAME: RefCell<Host> = RefCell::new(Host::default()); }
 
@@ -315,7 +315,7 @@ pub extern "C" fn spawn(x: f32, y: f32, z: f32, yaw: f32, pitch: f32, progress: 
             pulse: [0.; (encounter::MAX + 1) * WIDTH],
             sim,
             player,
-            frame: [0.; 142],
+            frame: [0.; 158],
         });
     });
 }
@@ -428,6 +428,7 @@ pub extern "C" fn present() -> *const f32 {
         // The browser can persist 53 exact integer bits. Carry them as
         // 16 + 16 + 21 so the f32 snapshot never discards the first flag.
         frame[135..142].copy_from_slice(&s.recorder.snapshot());
+        frame[142..158].copy_from_slice(&s.panel.snapshot());
         frame[134] = photograph::sight(&s, eye, &host.layout.tripods) as f32;
         frame[133] = (s.progress >> 32) as f32;
         frame[128] = f32::from((s.progress >> 16) as u16);

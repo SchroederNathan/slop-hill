@@ -10,13 +10,13 @@ pub struct Line {
     pub rate: f32,
 }
 impl Line {
-    pub fn advance(&mut self, dt: f32, length: f32, engaged: bool) {
-        if length <= 0. || (!engaged && self.speed == 0. && self.pitch == 0. && self.rate == 0.) {
+    pub fn advance(&mut self, dt: f32, length: f32, target: f32) {
+        if length <= 0. || (target == 0. && self.speed == 0. && self.pitch == 0. && self.rate == 0.)
+        {
             return;
         }
-        let target = if engaged { 1.53 } else { 0. };
-        let change = (target - self.speed).clamp(-1.432 * dt, 0.731 * dt);
-        self.distance = (self.distance + (self.speed + 0.5 * change) * dt) % length;
+        let change = (target - self.speed).clamp(-3.83 * dt, 3.83 * dt);
+        self.distance = (self.distance + (self.speed + 0.5 * change) * dt).rem_euclid(length);
         self.speed += change;
         // Torque about the trolley from accelerating the attachment point,
         // opposed by gravity and friction at the sling.

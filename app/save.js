@@ -42,7 +42,7 @@ export class Checkpoint {
       if(Number.isInteger(c.picked)&&c.picked>=0&&c.picked<=52)this.picked=c.picked
       const a=c.line
       if(Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<100&&
-        a[1]>=0&&a[1]<=1.54&&Math.abs(a[2])<1&&Math.abs(a[3])<3)this.line=a
+        Math.abs(a[1])<2.54&&Math.abs(a[2])<1.5&&Math.abs(a[3])<4)this.line=a
     }
   }
   reset(){

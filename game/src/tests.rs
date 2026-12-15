@@ -156,45 +156,22 @@ fn leaving_a_receiver_discards_partial_tuning() {
         (0, 0, -1)
     );
 }
+mod instruments;
+
 #[test]
-fn local_switches_resume_without_affecting_the_rescue() {
-    let mut hall = room();
-    hall.progress = 0x1000f;
-    hall.signals.push(Signal {
-        number: 14,
-        point: Vec3::new(0., 1.5, -1.3),
+fn the_empty_ship_still_has_a_horn() {
+    let mut layout = room();
+    layout.signals.push(Signal {
+        number: 4,
+        point: Vec3::new(0., 1.5, -1.4),
         requires: 0,
         frequency: 0,
     });
-    let mut sim = launch(hall);
-    let start = play(&mut sim, 1, 0., 4).state;
-    assert_eq!((start.event, start.progress), (14, 0x1400f));
-    let mut loaded = Sim::load::<BellBelow>(&sim.save()).unwrap();
-    assert_eq!(play(&mut loaded, 90, 0., 0).state.progress, start.progress);
-    let stop = play(&mut loaded, 1, 0., 4).state;
-    assert_eq!((stop.sequence, stop.progress), (2, 0x1000f));
-}
-#[test]
-fn horn_needs_two_distinct_pulls_after_the_pilot_call() {
-    let mut district = room();
-    district.signals.push(Signal {
-        number: 4,
-        point: Vec3::new(0., 1.5, -1.4),
-        requires: 15,
-        frequency: 0,
-    });
-    assert_eq!(
-        play(&mut launch(district.clone()), 1, 0., 4).state.event,
-        132
-    );
-    district.progress = 15;
-    let mut sim = launch(district);
-    let one = play(&mut sim, 1, 0., 4);
-    assert_eq!((one.state.event, one.state.progress & 31), (68, 15));
-    assert_eq!(play(&mut sim, 144, 0., 4).state.sequence, 1);
-    play(&mut sim, 5, 0., 0);
-    let two = play(&mut sim, 1, 0., 4);
-    assert_eq!((two.state.event, two.state.progress & 31), (4, 31));
+    let mut sim = launch(layout);
+    assert_eq!(play(&mut sim, 1, 0., 4).state.event, 68);
+    assert_eq!(play(&mut sim, 140, 0., 4).state.sequence, 1);
+    let second = play(&mut sim, 12, 0., 4).state;
+    assert_eq!((second.sequence, second.event, second.progress), (2, 68, 0));
 }
 
 fn carousel() -> Sim {
@@ -293,7 +270,7 @@ fn terrain_is_the_same_surface_for_feet_and_reflected_light() {
 }
 
 #[test]
-fn keepsake_can_be_found_early_and_returned_only_once_the_ferry_is_in_port() {
+fn the_boat_moves_from_the_diner_to_the_wharf() {
     let mut booth = room();
     booth.signals.push(Signal {
         number: 17,
@@ -310,48 +287,17 @@ fn keepsake_can_be_found_early_and_returned_only_once_the_ferry_is_in_port() {
     landing.signals.push(Signal {
         number: 18,
         point: Vec3::new(0., 1.4, -1.3),
-        requires: (1 << 17) | (1 << 4),
+        requires: 1 << 17,
         frequency: 0,
     });
-    landing.progress = picked.progress;
-    assert_eq!(play(&mut launch(landing.clone()), 1, 0., 4).state.focus, -1);
-    landing.progress = 31;
     assert_eq!(
         play(&mut launch(landing.clone()), 1, 0., 4).state.event,
         146
     );
-    landing.progress |= picked.progress;
+    landing.progress = picked.progress;
     let end = play(&mut launch(landing), 1, 0., 4).state;
     assert_eq!(end.event, 18);
-    assert_eq!(end.progress, 31 | (1 << 17) | (1 << 18));
-}
-
-#[test]
-fn lost_property_line_swings_wraps_saves_and_brakes() {
-    let mut depot = room();
-    depot.circuit = 45.06;
-    depot.signals.push(Signal {
-        number: 27,
-        point: Vec3::new(0., 1.45, -1.48),
-        requires: 0,
-        frequency: 0,
-    });
-    let mut game = launch(depot);
-    let on = play(&mut game, 1, 0., 4).state;
-    assert_eq!(on.progress, 1 << 27);
-    let before = play(&mut game, 55, 0., 0).state.line;
-    assert!(before.speed > 0.53 && before.pitch < -0.034);
-    let mut copy = Sim::load::<BellBelow>(&game.save()).unwrap();
-    let full = play(&mut game, 1860, 0., 0).state.line;
-    assert_eq!(full, play(&mut copy, 1860, 0., 0).state.line);
-    assert!(full.distance > 0.1 && full.distance < 5.2 && full.speed == 1.53);
-    let off = play(&mut game, 1, 0., 4).state;
-    assert_eq!(off.progress, 0);
-    let braking = play(&mut game, 35, 0., 0).state.line;
-    assert!(braking.pitch > 0.04 && braking.speed > 0.);
-    let stopped = play(&mut game, 1200, 0., 0).state.line;
-    assert_eq!((stopped.speed, stopped.pitch, stopped.rate), (0., 0., 0.));
-    assert_eq!(stopped, play(&mut game, 120, 0., 0).state.line);
+    assert_eq!(end.progress, 1 << 17 | 1 << 18);
 }
 
 #[test]
