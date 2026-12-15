@@ -75,6 +75,10 @@ fn patch_cords_can_be_removed_and_reinserted() {
     assert_eq!(view(&mut g).state.event, EXCHANGE + 128);
     let mut g = opening(EXCHANGE, mask, mask);
     assert_eq!(choose(&mut g, 3).panel.plugs, [4, 0, 0]);
+    let occupied = choose(&mut g, 0).panel;
+    assert_eq!(occupied.plugs, [4, 0, 0]);
+    assert_eq!(occupied.attached, 1);
+    assert!(occupied.error > 0);
     assert_eq!(choose(&mut g, -3).panel.plugs, [4, 1, 0]);
     assert!(choose(&mut g, 5).panel.error > 0);
     let undone = play(&mut g, 1, 0., OTHER).state.panel;

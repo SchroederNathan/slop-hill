@@ -132,6 +132,12 @@ impl Panel {
                     self.undo();
                     return;
                 }
+                // A jack has only one sleeve. Keep the next cord parked
+                // until the player picks an unoccupied socket.
+                if self.plugs.contains(&plug) {
+                    self.reject();
+                    return;
+                }
                 self.plugs[self.attached as usize] = plug;
                 self.attached += 1;
                 self.moves += 1;
