@@ -1,5 +1,6 @@
 import {showPrints,filmEvent,finalPrint} from './wexler.js'
 import {Listening} from './listening.js'
+import {NorthRail} from './north-rail.js'
 import {Offshore} from './offshore.js'
 import {atReceiver} from './receiver-view.js'
 import {CameraKit} from './photographs.js'
@@ -38,6 +39,7 @@ export class Journey {
     this.input=new Controls(playing,code=>this.command(code),settings,view.mobile)
     this.optics=new Optics(this.input,view)
     this.photos=new CameraKit(this)
+    this.rail=new NorthRail(this)
     this.t=0
     this.accum=0
     this.endTime=Infinity
@@ -99,6 +101,7 @@ export class Journey {
     $('#new').onclick=()=>this.open('confirm')
     $('#reset').onclick=()=>this.start(true)
     $('#recover').onclick=()=>{
+      this.rail.finish()
       this.frame=this.sim.spawn(start,this.frame[12],this.frame.subarray(128,132))
       this.input.tune(false)
       this.listening.reset()
@@ -143,6 +146,8 @@ export class Journey {
       if(code==='Escape'&&this.mode!=='title'||code==='KeyM'&&this.mode==='journal')this.back()
       return
     }
+    if(code==='leave-watch'){this.rail.finish();return}
+    if(this.rail.active&&code==='compass')this.rail.finish()
     if(this.photos.command(code))return
     if(code==='album'){this.open('album');return}
     if(['glasses','raise','lower','wider','closer'].includes(code)){
@@ -201,6 +206,7 @@ export class Journey {
   toTitle(){
     this.history=[]
     this.showTitle=true
+    this.rail.finish()
     this.offshore.stop()
     this.view.passageAt=null
     this.receiverShot=null
@@ -253,6 +259,7 @@ export class Journey {
     this.modeTo('play')
   }
   start(fresh){
+    this.rail.finish()
     this.offshore.stop()
     this.view.passageAt=null
     this.audio.start(this.settings.volume/100)
@@ -391,8 +398,7 @@ export class Journey {
       return
     }
     if(id===44){
-      this.view.passageAt=t
-      hud.say('Two voices  ·  Look beyond the north rail',t,4.6)
+      this.rail.begin()
       return
     }
     if(id===45&&!has(was,44)){
@@ -427,7 +433,12 @@ export class Journey {
     const {view,input,sim,hud,audio}=this
     this.accum+=dt
     const before=this.frame
-    while(this.accum>=step){input.drive(sim);this.accum-=step}
+    this.rail.input()
+    while(this.accum>=step){
+      if(this.rail.active)this.rail.hold(sim)
+      else input.drive(sim)
+      this.accum-=step
+    }
     const f=this.frame=sim.frame()
     this.listening.update(this,before)
     if(f[121]!==before[121]){
@@ -469,14 +480,14 @@ export class Journey {
     }
     const s=this.t-(this.flash??-10)
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
-    this.optics.update(dt,this.openField,f[3],this.settings.sway)
+    this.optics.update(dt,this.openField,this.rail.active?view.camera.rotation.y:f[3],this.settings.sway)
     if(this.photos.active)this.photos.compose()
     this.draw()
     if(this.photos.active)this.photos.draw()
     this.offshore.update(view,!!f[133]||view.highWater)
     audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,
       view.heard,view.u.immersed.value?2:view.highWater?1:0)
-    hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
+    hud.draw(f,this.t,view.camera,input.touch,this.rail.active||posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
   }
   draw(){
     const {frame:f,t,view}=this
@@ -509,7 +520,8 @@ export class Journey {
       pitch+=(breath*.334+pace*.0038*Math.cos(stride*2)-f[8]*.021)*steady
     }
     c.rotation.set(pitch,yaw,roll,'YXZ')
-    if(!this.frozen&&!this.showTitle)atReceiver(this)
+    if(!this.frozen&&this.rail.active)this.rail.draw()
+    else if(!this.frozen&&!this.showTitle)atReceiver(this)
     view.render(f,t)
     if(!this.frozen)this.listening.draw(f,c)
   }

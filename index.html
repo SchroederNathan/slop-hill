@@ -52,6 +52,7 @@
     </div>
 
     <main id="hud" hidden>
+      <div id="north-fade"></div>
       <div id="aim"></div>
       <div id="hint"><kbd>E</kbd><span></span></div>
       <div id="task"><div class="fine"><svg><use href="#bearing"/></svg><span id="task-small"></span></div><h2 id="task-big"></h2></div>
@@ -105,6 +106,10 @@
           <button class="icon" data-action="jump" aria-label="Jump"><svg><use href="#jump"/></svg></button>
           <button class="icon" data-action="use" aria-label="Interact"><svg><use href="#hand"/></svg></button>
         </div>
+      </div>
+      <div id="north-view" hidden>
+        <span><kbd>P</kbd> Camera</span>
+        <button data-action="leave-watch"><kbd>E</kbd> Return to tape</button>
       </div>
       <section id="tape" hidden aria-label="North Bank playback unit">
         <div id="tape-log">

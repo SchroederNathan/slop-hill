@@ -57,3 +57,16 @@
   #tape-keys kbd{display:none}
   #tape nav button{font-size:15px}
 }
+
+#north-fade{position:absolute;inset:0;pointer-events:none;background:var(--ink);opacity:0}
+#north-view{position:absolute;bottom:max(5.5vh,env(safe-area-inset-bottom));right:max(4.3vw,env(safe-area-inset-right));display:flex;gap:1.7em;
+  align-items:center;font:500 clamp(11px,.96vw,15px) Quay,sans-serif;letter-spacing:.016em;color:var(--paper)}
+#north-view kbd{margin-right:.48em}
+#north-view button{pointer-events:auto;text-shadow:inherit}
+#hud.watching :is(#aim,#pin,#task,#help,#hint,#pad,.actions),
+#hud.shooting #north-view,#hud.looking #north-view,.touch #north-view :is(span,kbd){display:none}
+.touch #north-view button{min-height:44px;border:1px solid #eee5d362;background:#0b12138c;padding:0 1.2em;font:500 15px Quay}
+#hud.watching:not(.shooting):not(.looking) #controls :is([data-action=glasses],[data-action=camera]){
+  bottom:max(5.5vh,env(safe-area-inset-bottom));left:max(5.5vw,env(safe-area-inset-left))}
+#hud.watching:not(.shooting):not(.looking) #controls [data-action=camera]{
+  left:calc(max(5.5vw,env(safe-area-inset-left)) + 61px)}

@@ -12,6 +12,7 @@ const powers=[1,1.35,1.67,2,2.5,3,3.5,4,5,6,7,8]
 const picture=n=>String(n).padStart(3,'0')
 const glass=power=>power+'×'
 function neighbourhood({x,y,z}){
+  if(z< -131&&x< -115)return 'Echo Rock'
   if(z< -79)return x>95?'Mercy Pier':x>38&&z< -117?'Glassy Point':Math.abs(x)<8?'Landing 3':'The Narrows'
   if(y>12&&z<1&&x<4&&x> -55)return 'Hesper'
   if(Math.abs(z)<7&&y>6)return 'Gull Line'
@@ -56,7 +57,7 @@ export class CameraKit {
     optics.projection(this.j.openField)
     view.temporal.stable=0
     this.lens??=new Lens(view)
-    if(!has(this.j.frame[12],tray)&&this.lens.stock===highStock)this.lens.stock=0
+    if((!has(this.j.frame[12],tray)||this.j.rail.active)&&this.lens.stock===highStock)this.lens.stock=0
     view.finder=this.lens
     this.active=true
     this.finder.hidden=false
@@ -129,7 +130,7 @@ export class CameraKit {
   }
   draw(){
     const {view,t,frame,audio}=this.j
-    const heading=Math.round(bearing(frame[3]))%360
+    const heading=Math.round(bearing(view.camera.rotation.y))%360
     if(this.heading!==heading){
       this.heading=heading
       $('#finder-bearing').textContent=picture(heading)+'°'
