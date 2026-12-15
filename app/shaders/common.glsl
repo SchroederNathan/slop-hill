@@ -142,3 +142,17 @@ float beamEnergy(vec3 off){
     float cone=exp(-2.*dot(d,d)/(w*w));
     return cone*32.*exp(-.0079*s)/(w*w);
 }
+// An impact and every point above it use the same projected roof coordinate.
+uniform sampler2D rainDepth;
+uniform vec4 rainSheet;
+uniform vec2 rainRange;
+uniform vec2 rainDrift;
+vec2 rainUV(vec2 intercept){
+    return .5+(intercept-rainSheet.xy)*vec2(rainSheet.z,-rainSheet.z);
+}
+float topOfRain(vec2 uv){
+    return rainRange.x-rainRange.y*textureLod(rainDepth,uv,0.).r;
+}
+float rainHeight(vec3 p){
+    return topOfRain(rainUV(p.xz+p.y*rainDrift));
+}

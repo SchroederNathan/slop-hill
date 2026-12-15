@@ -1,4 +1,5 @@
 import {request} from './stop.js'
+import {eaves} from './roofs.js'
 import {release} from '../world/stop.js'
 import {goodsLine} from './luggage.js'
 import {flypast} from './flypast.js'
@@ -142,6 +143,7 @@ export class View {
       pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,
     })
     const u=this.u
+    this.eaves=eaves(this)
     coastline(this,assets.range)
     this.launchHull=makeGeometry(launch().groups.values().next().value)
     projector(this,world.cinema,this.launchHull,makeGeometry)
@@ -162,6 +164,7 @@ export class View {
     for(const g of world.groups.values()){
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
       if(g.pass==='solid')this.rays.add(mesh.geometry)
+      if(g.pass==='glass')mesh.layers.enable(3)
       if(g.pass==='leaf')this.leafMeshes.push(mesh)
       this.buildings.push({mesh,bounds:mesh.geometry.boundingBox,range:g.range,counts:g.counts})
       this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
@@ -347,7 +350,9 @@ export class View {
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range
-    if(!this.cacheFar||p.distanceTo(this.lastSun)>10)this.prepare(camera,'sun')
+    const gatherRain=o.rain>0&&this.eaves.needs(p)
+    if(gatherRain||!this.cacheFar||p.distanceTo(this.lastSun)>10)this.prepare(camera,'sun')
+    if(gatherRain)this.eaves.update(p)
     if(!this.cacheFar){
       this.sunMap(this.farSun,u.sunFarVP.value,vec(0,5,-4),253)
       this.cacheFar=true
