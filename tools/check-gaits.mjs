@@ -3,7 +3,8 @@ import {character} from './character.mjs'
 import {Clerk} from '../app/cast/clerk.js'
 import {Creel} from '../app/cast/creel.js'
 
-const actors={Clerk,Creel}
+import {Toller} from '../app/cast/toller.js'
+const actors={Clerk,Creel,Toller}
 for(const [name,Type] of Object.entries(actors)){
   const {pose}=await character(name)
   let contacts=0,miss=0,where=0,bad=0,slide=0

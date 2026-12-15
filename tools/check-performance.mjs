@@ -6,7 +6,8 @@ import {Clerk} from '../app/cast/clerk.js'
 
 import {Creel} from '../app/cast/creel.js'
 
-const actors={Clerk,Creel}
+import {Toller} from '../app/cast/toller.js'
+const actors={Clerk,Creel,Toller}
 const [name='Clerk']=process.argv.slice(2)
 const {mesh,pose,lods,gltf}=await character(name)
 const actor=new actors[name](pose)
