@@ -470,7 +470,7 @@ export class View {
       this.renderDepth(c,this.spot)
     }
     this.updateGlass(time,rain)
-    this.updateRings(rain,p)
+    this.updateRings(rain,p,frame[16])
     this.rain.visible=false
     if(this.highWater)this.paperBoats??=vigil(this)
     this.paperBoats?.(p,time,!!this.highWater)

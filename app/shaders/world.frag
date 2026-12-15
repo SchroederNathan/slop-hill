@@ -563,6 +563,27 @@ void main(){
         vec2 ripple=texture(grainMap,p.xz*.27+vec2(-time*.009,time*.004)).rg-.5;
         slopes=mix(slopes,ripple*.057,water);
     }
+    #if !defined(SALVAGE) && !defined(WINDOW)
+    if(treadArea.z>0.&&ng.y>.851&&distanceToEye<8.&&mirrorPass<.5){
+        vec2 loc=(p.xz-treadArea.xy)*treadArea.z;
+        float extent=max(abs(loc.x),abs(loc.y));
+        if(extent<.496){
+            vec4 printData=textureLod(ringMap,vec2(.5+loc.x,.75+.5*loc.y),0.);
+            float h=treadArea.w+4.*(printData.g/max(.0001,printData.r)-.5);
+            float floorMatch=1.-smoothstep(.027,.079,abs(p.y-h));
+            float coat=(1.-smoothstep(.397,.495,extent))*floorMatch*(1.-.63*water);
+            float moisture=saturate(coat*(.843*printData.r+1.09*printData.a));
+            // Oily rubber darkens the street. The drowned leave grains
+            // of pale sea salt that scatter a torch beam back to the eye.
+            float mineral=saturate(coat*printData.b*(.79+.53*wear.g));
+            base*=1.-.82*moisture;
+            base+=vec3(.263,.278,.247)*mineral;
+            rough=mix(rough,.135,moisture);
+            rough=mix(rough,.48,mineral);
+            slopes*=1.-.73*moisture;
+        }
+    }
+    #endif
     if(hardSurface)base*=dark*mix(.68,1.16,wear.r)*mix(.83,1.09,dry);
     if(finish==F_TIN||finish==F_BRASS){
         // Stamped tin and its winding key were kept above the waterline.

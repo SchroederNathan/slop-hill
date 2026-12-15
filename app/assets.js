@@ -116,10 +116,10 @@ export async function materials(world,mobile,progress){
   day.push(...pages)
   const insertIndex=day.push('inserts')-1
   let done=0
-  function advance(){progress(++done/(day.length+layers.length+7))}
-  const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,noise]=await Promise.all([
+  function advance(){progress(++done/(day.length+layers.length+8))}
+  const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,soles,range,noise]=await Promise.all([
     stack(mobile?512:1024,'',advance,day),stack(mobile?256:512,'-n',advance),
-    ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp'].map(async(path,i)=>{
+    ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp','cast/soles.png'].map(async(path,i)=>{
       const t=await picture('/'+path,i<2||i>=4)
       if(i===4)t.anisotropy=4
       advance()
@@ -129,5 +129,5 @@ export async function materials(world,mobile,progress){
     fetch('/surface/spindrift.bin').then(r=>r.arrayBuffer()),
   ])
   const groundChart=new T.Vector4(...apron)
-  return {...envelopes(world.rooms,noise),insertIndex,siltIndex,roomIndex,billIndex,groundChart,diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,firstReflection}
+  return {...envelopes(world.rooms,noise),insertIndex,siltIndex,roomIndex,billIndex,groundChart,diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,soles,range,firstReflection}
 }

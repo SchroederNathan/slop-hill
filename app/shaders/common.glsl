@@ -204,11 +204,12 @@ float rainHeight(vec3 p){
     return topOfRain(rainUV(p.xz+p.y*rainDrift));
 }
 uniform vec3 ringArea;
+uniform vec4 treadArea;
 uniform sampler2D ringMap;
 vec2 ringsAt(vec3 p){
     vec2 p2=(p.xz-ringArea.xy)*ringArea.z;
     float fade=1.-smoothstep(.371,.498,max(abs(p2.x),abs(p2.y)));
     if(fade<=0.)return vec2(0.);
-    vec4 s=textureLod(ringMap,p2+.5,0.);
+    vec4 s=textureLod(ringMap,vec2(p2.x+.5,.25+.5*p2.y),0.);
     return (s.xy-s.zw)*fade;
 }

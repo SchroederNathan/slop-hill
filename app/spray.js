@@ -56,6 +56,7 @@ export class Spray {
   clear(){
     this.cloud.clear()
     this.view.steps.clear()
+    this.view.tracks.clear()
     this.mesh.visible=false
   }
   stepSalt(t,p,weight){
@@ -108,13 +109,21 @@ export class Spray {
       if((f[0]-x)**2+(f[2]-z)**2>11*11)continue
       if(a.kind==='Kit'){
         const count=Math.floor(f[6])
-        if(count!==Math.floor(before[6])&&f[10]&&f[5]>.195)
-          this.stepSalt(t,a.motion.support[count%2],clamp(.42+f[5]*.138))
+        if(!f[10]||f[9]>.95&&f[5]<.1)continue
+        const k=f[5]>1.85?(count!==Math.floor(before[6])?count%2:-1):a.motion.stance.landed
+        if(k!==-1){
+          const foot=a.motion.support[k]
+          this.view.tracks.plant(t,a,k,foot)
+          this.stepSalt(t,foot,clamp(.42+f[5]*.138))
+        }
       }else{
         const {feet,landed}=a.motion.stance
         if(landed===-1||a.state.down>.32)continue
         const weight=a.kind==='Toller'?1.21:a.kind==='Clerk'?.886:.49
-        for(const foot of feet)if(foot.group===landed)this.stepSalt(t,foot.here,weight)
+        for(const [k,foot] of feet.entries())if(foot.group===landed){
+          this.view.tracks.plant(t,a,k,foot.here)
+          this.stepSalt(t,foot.here,weight)
+        }
       }
     }
     this.mesh.visible=this.cloud.active(t,.75)

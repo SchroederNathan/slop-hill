@@ -18,7 +18,7 @@ try{
         const map=v.u.ringMap.value.renderTarget
         const size=128,a=new Uint8Array(size*size*4)
         const pixel=1/(v.u.ringArea.value.z*map.width)
-        v.r.readRenderTargetPixels(map,(map.width-size)/2-step,(map.height-size)/2,size,size,a)
+        v.r.readRenderTargetPixels(map,(map.width-size)/2-step,(map.height/2-size)/2,size,size,a)
         return {a,pixel}
       }
       const {a,pixel}=shot(-.313,34.167,5.74)
