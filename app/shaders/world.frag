@@ -50,7 +50,7 @@ vec4 captureAt(vec3 ray,float lod){
     return textureLod(diffuseMaps,vec3(uv,firstReflection+floor(i/16.)),lod);
 }
 vec3 streetLight(vec3 ray,float r){
-    if(localProbe.w<-.5||firstReflection<0.)return min(skyLight(ray),vec3(.57));
+    if(localProbe.w<-.5||firstReflection<0.)return min(skyLight(ray),vec3(.48))*.216;
     vec3 delta=localProbe.xyz;
     // Intersect a sphere at the sampled depth, then refine the hit using
     // a new depth from the corrected direction. Bound the correction by
@@ -443,6 +443,21 @@ void main(){
         metallic=mix(.131,.21,chip);
         rough=mix(.216+.155*wear.g,.79,max(mud,chip));
         slopes*=.157+chip*.827+mud*.264;
+    }
+    if(finish==F_AIRFRAME){
+        vec2 saltUV=vec2(p.z-.71*p.x,p.y+.54*p.x+.36*p.z);
+        vec3 grain=texture(grainMap,saltUV*1.017).rgb;
+        vec3 chip=texture(diffuseMaps,vec3(saltUV*1.239,5.)).rgb;
+        float runoff=texture(grainMap,vec2(p.z+p.x*.567,p.y*.134)*1.68).r;
+        float sunward=.08*ng.y;
+        float bare=smoothstep(.578,.638,.407*grain.g+.306*dry+.24*chip.r+.1*runoff);
+        float seal=smoothstep(.56,.71,.381*wear.b+.34*grain.b+.323*dry);
+        vec3 enamel=pow(tint,vec3(2.2))*(.451+.36*d.r+.31*runoff+sunward);
+        base=mix(enamel,mix(vec3(.234,.204,.166),vec3(.074,.034,.016),grain.r),bare);
+        base*=1.-.569*seal;
+        metallic=.157+bare*.54;
+        rough=.333+.319*grain.b+.136*bare;
+        slopes*=.257+.53*bare;
     }
     if(finish==F_SAFETY){
         slopes*=.016;

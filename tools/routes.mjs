@@ -1,4 +1,5 @@
 import {shorePoint,mezz} from '../world/depot.js'
+import {airPoint,floor,door as ramp} from '../world/flight.js'
 import {atCorner,landing,towerAt} from '../world/peal.js'
 import {parishPoint} from '../world/parish.js'
 import {mainTrail,loop,fork,groundPoint} from '../world/parkland.js'
@@ -39,7 +40,10 @@ const climb=[[0,0,-6.918],[0,.178,-2.657],...Array.from({length:15},(_,i)=>atCor
   .map(p=>parishPoint(plus(towerAt,p)))
 const gallery=[[0,0,15.642],[0,0,8.918],[-13.69,0,8.81],[-13.704,0,7.684],[-13.716,mezz,-2.314],
   [-13.688,mezz,-8.36],[7.136,mezz,-8.374],[10.512,mezz,-8.357],[11.747,mezz,-7.136]].map(shorePoint)
+const boardingFlight=[[-5.846,0,ramp],[-4.623,0,ramp],[-.538,floor,ramp],[.052,floor,ramp],[.027,floor,1.101]].map(airPoint)
 export const routes={
+  airmail:boardingFlight,
+  disembark:boardingFlight.slice().reverse(),
   herring:[[-130,0,36.189],[-130,0,42.283],[-130,0,46.049],[-133.316,.117,46.048],28],
   market:[[-130,0,66.414],[-130,0,57.294],[-130,0,42.213],[-130,0,37.359]],
   conveyor:[...[[0,0,15.6],[0,0,8.738],[4.077,0,7.927]].map(shorePoint),27],

@@ -1,4 +1,5 @@
 import {depot,centre} from './depot.js'
+import {airframe} from './flight.js'
 import {luggage} from './luggage.js'
 import {sorting} from './sorting.js'
 import {market} from './market.js'
@@ -60,6 +61,7 @@ export function build(bake=false){
   luggage(w,centre)
   sorting(w)
   market(w)
+  airframe(w)
   receivers(w,lots)
   diner(lots.diner)
   clinic(lots.hospital)
