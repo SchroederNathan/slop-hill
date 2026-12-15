@@ -1,6 +1,10 @@
 #include <common>
 #include <skinning_pars_vertex>
 attribute vec4 _surface;
+#ifdef OPERATOR
+varying vec3 casePoint;
+varying vec3 caseEye;
+#endif
 varying vec3 ws;
 varying vec3 norm;
 varying vec3 rest;
@@ -30,6 +34,15 @@ void main(){
     tissue=_surface;
     painted=color.rgb;
     vec4 w=modelMatrix*vec4(transformed,1.);
+#ifdef OPERATOR
+    // The three hands rotate independently, but the cover glass, paint and
+    // water stay on the cuff. Use its rigid local axes in millimetres.
+    mat4 cuff=modelMatrix*bindMatrixInverse*getBoneMatrix(float(CUFF))*bindMatrix;
+    vec3 pivot=(cuff*vec4(.301,.9005,.02,1.)).xyz;
+    mat3 dial=mat3(-cuff[1].xyz,-cuff[2].xyz,cuff[0].xyz);
+    casePoint=(w.xyz-pivot)*dial*1000.;
+    caseEye=(cameraPosition-pivot)*dial*1000.;
+    #endif
     ws=w.xyz;
     gl_Position=projectionMatrix*viewMatrix*w;
     #ifdef MOTION

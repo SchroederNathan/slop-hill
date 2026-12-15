@@ -24,6 +24,57 @@ float motionCode(){
     return unpackHalf2x16(0x8400u+ij.y*119u+ij.x).x;
 }
 #endif
+#ifdef OPERATOR
+varying vec3 casePoint;
+varying vec3 caseEye;
+vec3 dialInk(vec2 at){return texture(swatches,vec3(at,6.)).rgb;}
+// Red is the dial lettering, green holds fine scratches, blue is the
+// height of water on the crystal. Project the view ray to the glass
+// separately from the enamel so scratches pass in front of the hands.
+vec3 crystal(vec3 c,int mat,float air,vec3 n,vec3 v){
+    vec3 p=casePoint;
+    float r=length(p.xy);
+    if(p.z< -8.||p.z>8.||r>31.||mat<7||mat==8||mat==9||mat==15)return c;
+    float rim=(1.-smoothstep(22.4,30.7,r))*smoothstep(-7.,.3,p.z);
+    float under=1.-smoothstep(16.9,17.78,r);
+    vec3 look=normalize(caseEye-p);
+    vec2 face=vec2(.5)+p.xy*vec2(1.,-1.)/48.;
+    vec2 cover=face+(6.23-p.z)*look.xy*vec2(1.,-1.)/(48.*max(.32,look.z));
+    vec3 mark=dialInk(face);
+    vec3 coat=dialInk(cover);
+    vec2 dx=vec2(1./1024.,0.);
+    vec2 slope=vec2(dialInk(cover+dx).b-dialInk(cover-dx).b,
+        dialInk(cover-dx.yx).b-dialInk(cover+dx.yx).b);
+    float edge=1.-under;
+    float dew=saturate(rain*2.66)*rim;
+    vec3 spec=normalize(vec3(p.xy*.014-slope*dew*1.83,1.));
+    vec3 ray=reflect(-look,spec);
+    float window=ray.y-.41*ray.x;
+    float glint=exp(-8.4*abs(window-.364))+.34*exp(-58.*abs(window-.212));
+    float grain=texture(grainMap,p.xy*.114).r;
+    float wear=clamp(.69+.61*grain,0.,1.14);
+    if(mat==10){
+        // White enamel minute track over a fine concentric cut.
+        c+=vec3(.0032,.0051,.0042)*mix(1.,.54,smoothstep(12.5,17.2,r))*wear;
+        c+=vec3(.086,.073,.047)*mark.r*wear;
+    }else if(mat==14){
+        c*=.483+.46*grain;
+    }else if(mat==7){
+        vec3 gold=vec3(1.,.737,.428);
+        vec3 k=reflect(-v,n);
+        float key=exp(-12.*abs(k.y+.31*k.x-.38))+.234*exp(-3.52*abs(k.x-.73));
+        c+=gold*(.010+.083*key+.061*mark.r*edge)*wear*rim;
+        c+=vec3(.83,.91,1.)*.098*rim*pow(max(0.,dot(k,normalize(vec3(-.73,.77,.19)))),17.);
+    }
+    float scratch=mix(coat.g,mark.g,edge)*rim;
+    float shield=under*air*smoothstep(2.8,3.61,p.z);
+    c*=1.-.55*dew*coat.b;
+    c+=vec3(.719,.885,.92)*shield*(.0013+.037*glint+.096*pow5(1.-saturate(ray.z)));
+    c+=vec3(.953,.846,.67)*scratch*(.036+.082*glint);
+    c+=vec3(.673,.808,.879)*dew*coat.b*(.029+.262*glint);
+    return c;
+}
+#endif
 vec4 irradiance(vec3 p,vec3 ng,vec3 n){
     return probeLight(p,ng,n);
 }
@@ -183,6 +234,7 @@ void main(){
     vec3 softbox=mix(vec3(.068),base*.429,metal)*sheen*(1.-rough*.52);
     c+=nightAir*occ*(diffuse+softbox+.27*grazing*sqrt(base)*scatter);
     if(mat==14)c+=vec3(.212,.338,.217);
+    c=crystal(c,mat,nightAir,n,v);
     #endif
     if(mat==1)c+=vec3(.081,.011,.008)*(.31*tension.x+.46*tension.z)*occ;
     c=mix(c,c*vec3(1.64,.651,.496),tension.z*.484);

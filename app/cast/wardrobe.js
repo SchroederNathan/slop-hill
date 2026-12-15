@@ -55,10 +55,11 @@ async function skin(loader,name){
 export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','Toller','Kit']){
   const size=mobile?512:1024
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  const pigments=names.includes('Kit')?[...layers,'dial']:layers
   let n=0
-  const tick=()=>progress(++n/(2*layers.length+names.length))
+  const tick=()=>progress(++n/(layers.length+pigments.length+names.length))
   const [swatches,nap,...packed]=await Promise.all([
-    stack(size,'',tick,layers,'cast'),stack(size,'-n',tick,layers,'cast'),
+    stack(size,'',tick,pigments,'cast'),stack(size,'-n',tick,layers,'cast'),
     ...names.map(name=>skin(loader,name).then(asset=>{tick();return asset})),
   ])
   const models=new Map(packed)
@@ -73,9 +74,11 @@ export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','To
     const uniforms={...view.u,swatches:{value:swatches},nap:{value:nap},
       tension:{value:tension},variation:{value:tint}}
     const own=name==='Kit'
+    const cuff=own?mesh.skeleton.bones.findIndex(b=>b.name==='Cuff_L'):0
+    if(cuff<0)throw Error('Missing watch attachment')
     const previous=view.fp?palette(view,mesh,uniforms):null
     mesh.material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,vertexColors:true,side:T.DoubleSide,
-      defines:{OPERATOR:own,MOTION:!!previous}})
+      defines:{OPERATOR:own,MOTION:!!previous,CUFF:cuff}})
     mesh.name=name
     mesh.geometry=levels[0]
     mesh.layers.enable(7)
