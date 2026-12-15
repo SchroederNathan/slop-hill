@@ -24,7 +24,7 @@ const HEIGHT: f32 = 1.76;
 const SKIN: f32 = 0.008;
 const CENTRE: f32 = HEIGHT / 2. + SKIN;
 const GRAVITY: f32 = 15.;
-const HOME: Vec3 = Vec3::new(-1.82, 0., 31.8);
+const HOME: Vec3 = Vec3::new(4.18, 0., 85.9);
 
 #[derive(Clone, Copy, Debug, PartialEq, Data)]
 pub struct Block {
