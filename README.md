@@ -162,6 +162,22 @@ Use `CONTINUE=1 node tools/trailer-shoot.mjs` to resume after an interruption. A
 
 The edit writes `exports/The-Bell-Below.mp4` at 3,840 × 1,728 with stereo audio, optional embedded English captions and a matching SRT file. The `site` argument also refreshes the smaller video, captions and poster in `public/`. Verification decodes both files and checks timestamps, colour, sound levels, cuts, captions and the browser size limit. Rebuilding the game alone uses the checked-in web edition.
 
+#### Checking trailer playback on Pages
+
+The production build writes a Pages Function for `/trailer.mp4` only. The Function serves byte ranges from the static movie, using the file length at build time. Changing the video requires a fresh build. Other routes go directly to static assets. The deployment command sends `_worker.js` and `_routes.json` separately from the static file manifest.
+
+After a direct asset upload, use `node tools/pages.mjs preview` to test a deployment on the film branch. Set `BASE` to that deployment's URL with a trailing slash and run the checks below. After `node tools/pages.mjs publish`, repeat them with `BASE=https://the-bell-below.pages.dev/`.
+
+```sh
+node tools/check-video-ranges.mjs
+node tools/check-seeking.mjs
+node tools/check-trailer.mjs chromium
+node tools/check-trailer.mjs webkit
+node tools/check-trailer.mjs firefox
+```
+
+The mobile playback check uses a 6 Mbps connection with 125 ms of latency and seeks forward, backward and into the closing shot. The player checks also compare an actual MP4 download with the web edition.
+
 ### Two-game preview
 
 For a two-game preview, run both development servers in neighbouring checkouts named `exact-photo-realism` and `exact-photo-realism-horror`. Run `node tools/footage.mjs` then `python3 tools/preview.py` from the horror checkout. The capture uses WebCodecs and offline Web Audio at the same simulation timestamps. The edit requires FFmpeg with libx264, NumPy and Pillow. The video and rig archive go to `exports/` and stay out of the web download.
