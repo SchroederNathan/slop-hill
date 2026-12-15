@@ -42,6 +42,7 @@ import common from './shaders/common.glsl?raw'
 import worldF,{worldV} from './surface.js'
 import screenV from './shaders/screen.vert?raw'
 import fogF from './shaders/fog.frag?raw'
+import horizon from './shaders/horizon.glsl?raw'
 import finalF from './shaders/finish.frag?raw'
 import tone from './shaders/tone.glsl?raw'
 import bloomF from './shaders/bloom.frag?raw'
@@ -149,6 +150,8 @@ export class View {
       flashVP:matrix(),flashDir:vec(),flashOrigin:vec(),flashColour:vec(),flashMap:this.spot.depthTexture,
       flashCone:vec(initial[37],initial[38],initial[36]),flashOn:0,lightning:0,
       bPosition:vectors(9),bNormal:vectors(9),bPower:vectors(9),
+      angularRay:new T.Vector4(),aoSlices:3,
+      clipDepth:new T.Vector2(1/this.camera.near-1/this.camera.far,1/this.camera.far),
       waterImage:this.dummy,sceneImage:this.image.texture,sceneDepth:this.image.depthTexture,
       air:this.haze.texture,bloomTex:this.bloom2.texture,
       pixel:new T.Vector2(1,1),sampleOffset:0,mist:1,steps:20,ao:1,film:1,reliefQuality:1,exposure:4,strength:.2,rain:0,
@@ -194,7 +197,7 @@ export class View {
       vertexShader:screenV,fragmentShader:frag,uniforms:vars,depthTest:false,depthWrite:false,
     })
     this.fog=post(common+fogF)
-    this.final=post(common+tone+finalF)
+    this.final=post(common+tone+finalF.replace('// horizon integral',horizon))
     exposureMeter(this)
     this.blur=post(bloomF,uniforms({src:null,axis:new T.Vector2(),threshold:.21}))
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
@@ -239,6 +242,7 @@ export class View {
     const low=ratio==='eco',high=ratio==='native'||ratio==='ultra'
     this.options.steps=low?10:high?28:20
     this.u.reliefQuality.value=low?.56:high?1.5:1
+    this.u.aoSlices.value=low?2:high?4:3
     this.haze.setSize(Math.ceil(x/(low?3:2)),Math.ceil(y/(low?3:2)))
     const div=low?3:high?1.55:2
     this.mirror.setSize(Math.ceil(x/div),Math.ceil(y/div))
@@ -354,6 +358,8 @@ export class View {
     u.printAge.value=developed?Math.min(8,time-(this.developAt??-Infinity)):-1
     u.eye.value.copy(p)
     u.invVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
+    const m=camera.projectionMatrix.elements
+    u.angularRay.value.set(2/m[0],2/m[5],(m[8]-1)/m[0],(m[9]-1)/m[5])
     u.gi.value=o.bounce?1:0
     u.waterOn.value=o.water?1:0
     u.traceFire.value=o.rays?1:0

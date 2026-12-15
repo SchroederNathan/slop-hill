@@ -20,21 +20,7 @@ vec3 positionAt(vec2 st){
     vec4 h=invVP*vec4(st*2.-1.,d*2.-1.,1.);
     return h.xyz/h.w;
 }
-float occlusion(vec3 p,vec2 uv,vec3 n,float d){
-    float theta=fract(hash(gl_FragCoord.xy)+sampleOffset)*6.283;
-    vec2 offset=vec2(cos(theta),sin(theta));
-    vec2 radius=pixel*min(122.,.392/(pixel.y*d));
-    float total=0.;
-    for(int i=0;i<12;i++){
-        float k=(float(i)+1.)*.08333;
-        vec3 delta=positionAt(uv+radius*offset*k*k)-p;
-        float q=dot(delta,delta);
-        float facing=saturate((dot(n,delta)-.0075)*inversesqrt(q+.00001)-.046);
-        total+=facing*max(0.,1.-q*2.2);
-        offset=mat2(-.7374,.6755,-.6755,-.7374)*offset;
-    }
-    return max(.28,1.-total*.192*ao);
-}
+// horizon integral
 void main(){
     vec2 uv=tc;
     vec2 vignetteUV=uv*2.-1.;
@@ -62,7 +48,7 @@ void main(){
         colour.r=texture(sceneImage,uv+j).r;
         colour.b=texture(sceneImage,uv-j).b;
     }
-    if(d<42.&&ao>.01)colour*=mix(occlusion(p,uv,n,d),1.,smoothstep(27.,42.,d));
+    if(d<42.&&ao>.01)colour*=mix(obscurance(),1.,smoothstep(27.,42.,d));
     if(immersed>.5){
         vec3 ray=refract(-sunDir,vec3(0.,1.,0.),.75019);
         float depth=max(0.,highWater-p.y);
