@@ -1,5 +1,6 @@
 import {showPrints,filmEvent,finalPrint} from './wexler.js'
 import {Listening} from './listening.js'
+import {Offshore} from './offshore.js'
 import {atReceiver} from './receiver-view.js'
 import {CameraKit} from './photographs.js'
 import {Optics} from './optics.js'
@@ -30,6 +31,7 @@ export class Journey {
     this.settings=settings
     this.frame=frame
     this.audio=new QuayAudio(world)
+    this.offshore=new Offshore(this.audio)
     this.save=new Checkpoint()
     this.hud=new Hud(world)
     this.listening=new Listening()
@@ -199,6 +201,8 @@ export class Journey {
   toTitle(){
     this.history=[]
     this.showTitle=true
+    this.offshore.stop()
+    this.view.passageAt=null
     this.receiverShot=null
     this.input.tune(false)
     this.listening.reset()
@@ -249,6 +253,8 @@ export class Journey {
     this.modeTo('play')
   }
   start(fresh){
+    this.offshore.stop()
+    this.view.passageAt=null
     this.audio.start(this.settings.volume/100)
     this.audio.stopVoice()
     this.hud.reset()
@@ -467,6 +473,7 @@ export class Journey {
     if(this.photos.active)this.photos.compose()
     this.draw()
     if(this.photos.active)this.photos.draw()
+    this.offshore.update(view,!!f[133]||view.highWater)
     audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,
       view.heard,view.u.immersed.value?2:view.highWater?1:0)
     hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))

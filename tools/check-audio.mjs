@@ -74,6 +74,36 @@ try{
     const dry=await test(0),wet=await test(2)
     if(!(dry[0]>.95&&wet[0]<.05&&Math.abs(dry[1]-wet[1])<.02))bad.push('submerged mix')
     for(const n of [1,2,0])src.update(f,8,{amount:0,name:''},0,false,0,Infinity,[],n)
+    const {Offshore,releases,exhale}=await import('/app/offshore.js')
+    const {sounding}=await import('/world/sounding.js')
+    const watch=new Offshore(src)
+    const cam={position:{x:-134,y:4.2,z:-164},rotation:{y:0}}
+    for(const young of [true,false]){
+      const sample=exhale(young)
+      const level=Math.sqrt(sample.reduce((a,v)=>a+v*v,0)/sample.length)
+      if(!(level>.11&&level<.29&&Math.abs(sample.at(-1))<.001&&sample[0]===0))bad.push('air level')
+    }
+    const tick=(age,mute=false)=>{
+      watch.update({pod:age===null?null:[sounding(age),sounding(age,true)],camera:cam},mute)
+    }
+    for(const freq of [10,30,65,144]){
+      for(let i=0;i<16*freq;i++){
+        const age=i/freq
+        tick(age)
+        tick(age)
+        // Audio callbacks cannot run until the synchronous loop returns.
+        if(watch.running.size!==releases.filter(([t])=>t<=age).length){
+          bad.push('offshore timing at '+age+' / '+freq)
+          break
+        }
+      }
+      tick(null)
+      tick(7.62,true)
+      if(watch.running.size)bad.push('muted crossing')
+    }
+    cam.position.x=55
+    for(let i=0;i<160;i++)tick(i*.1)
+    if(watch.running.size)bad.push('distant crossing')
     src.pause(true)
     src.pause(false)
     await src.ctx.close()
