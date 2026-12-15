@@ -81,9 +81,10 @@ export function projector(view,room){
       })
     }
     surface.visible=!!(powered&&roll&&d<23**2)
-    if(!surface.visible){glow.value=0;return}
+    if(!surface.visible){glow.value=0;view.turnReels?.(0);return}
     const elapsed=Math.max(0,t-(view.reelStart??t))
     const paused=view.reelMemory!=null&&view.reelMemory<14.146
+    view.turnReels?.(inspecting||paused?0:elapsed)
     const index=inspecting?f.panel.choice:paused?12:view.gate??(12+Math.floor(elapsed*6))%21
     image.value=roll(index)
     view.reelIndex=index

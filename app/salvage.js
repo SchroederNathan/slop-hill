@@ -1,3 +1,4 @@
+import {spools} from './spools.js'
 import {flamePlanes} from './incidence.js'
 import bundles from '../world/bundles.js'
 import * as T from 'three'
@@ -86,6 +87,7 @@ export function populate(view,world,pack){
       view.cutout.push({mesh,depth})
       return mesh
     })
+    if(id==='filmstrip_projector_8mm')view.turnReels=spools(meshes)
     const plant=['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02','fir_tree_01','grass_medium_02','grass_bermuda_01','wild_rooibos_bush','flower_gazania','island_tree_01','island_tree_02','pine_tree_01'].includes(id)
     enclose(meshes,items,Math.max(...model.size),plant)
     if(!plant){
