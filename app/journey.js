@@ -93,6 +93,7 @@ export class Journey {
     o.water=s.reflection
     o.rays=s.fireShadows
     o.flashes=s.flashes
+    o.sway=s.sway
     this.audio.set(s.volume/100)
     for(const key in s){
       const el=$('#'+key)

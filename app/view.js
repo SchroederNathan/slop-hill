@@ -169,7 +169,7 @@ export class View {
     this.eaves=eaves(this)
     coastline(this,assets.range)
     this.launchHull=makeGeometry(launch().groups.values().next().value)
-    projector(this,world.cinema,this.launchHull,makeGeometry)
+    projector(this,world.cinema)
     u.received={value:0}
     this.temporal=new Temporal(this)
     const solids=this.solids=material(u)
