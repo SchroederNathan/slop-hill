@@ -1,0 +1,158 @@
+"""Cut the RGB plates, timed score and soft captions into two H.264 editions."""
+import json
+import os
+from pathlib import Path
+from shutil import copyfile
+import subprocess as sp
+import sys
+import numpy as np
+from PIL import Image, ImageChops, ImageFilter
+
+width = int(os.getenv('W','3840'))
+height = width*9//20
+fps = 24
+plates = Path('.work/trailer-'+str(width))
+mix = Path('.work/trailer')
+out = Path('exports') if width == 3840 else plates
+out.mkdir(exist_ok=True)
+movie = out/'The-Bell-Below.mp4'
+cuts = json.loads(Path('tools/trailer-cut.json').read_text())
+assert cuts[-1]['end'] == 30*fps
+ffmpeg = ['ffmpeg','-nostdin','-y','-loglevel','error']
+grade = "curves=r='0/0.005 0.045/0.033 0.117/0.085 0.267/0.222 0.525/0.528 0.777/0.83 1/0.998':g='0/0.009 0.045/0.046 0.117/0.114 0.267/0.261 0.525/0.552 0.777/0.819 1/0.992':b='0/0.014 0.045/0.048 0.117/0.12 0.267/0.273 0.525/0.533 0.777/0.78 1/0.96'"
+space = ['-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv']
+info = ['-metadata','title=The Bell Below','-metadata','comment=In-engine trailer • Morrow Quay',
+        '-metadata:s:a:0','language=eng','-movflags','+faststart']
+size = f'{width}x{height}'
+frame_length = 3*width*height
+
+
+def smooth(a,b,t):
+    u = np.clip((t-a)/(b-a),0,1)
+    return u*u*(3-2*u)
+
+
+class Title:
+    """Reveal the distressed title through low, drifting sea mist."""
+    def __init__(self):
+        self.word = Image.open('public/type/the-bell-below.webp').convert('RGBA')
+        rng = np.random.default_rng(417)
+        mist = np.zeros((height//2,width//2),dtype='float32')
+        for step in (4,8,16,32,64):
+            field = rng.normal(size=(step,step)).astype('float32')
+            mist += np.array(Image.fromarray(field).resize((width//2,height//2), Image.Resampling.BICUBIC))/step**.51
+        self.mist = mist
+        y,x = np.mgrid[-1:1:complex(height//2),-1:1:complex(width//2)]
+        vignette = 1-.26*x**2-.217*y**2
+        self.shade = Image.fromarray(np.uint8(255*vignette)).resize((width,height)).convert('RGB')
+        self.tint = [round(np.clip((v-5)*k,0,255)) for k in (.296,.379,.397) for v in range(256)]
+
+    def plate(self, frame, n, count):
+        # Keep the moving sea and its in-engine reflections underneath the type.
+        t = (n+.5)/fps
+        u = t*fps/count
+        image = ImageChops.multiply(frame.point(self.tint),self.shade)
+        w = round(width*(.357+.019*u+.003*(1-np.exp(-t*5))))
+        h = round(w*self.word.height/self.word.width)
+        mark = self.word.resize((w,h),Image.Resampling.LANCZOS)
+        x,y = (width-w)//2, int(height*.506-h*.5)
+        stencil = mark.getchannel('A')
+        mask = np.roll(self.mist,round(.009*t*width),axis=1)
+        opacity = smooth(-.089,.36,t+.139*mask)*(.917+.066*np.clip(mask,-1,1))
+        visibility = Image.fromarray(np.uint8(opacity*255)).resize(image.size, Image.Resampling.BICUBIC)
+        stencil = ImageChops.multiply(stencil,visibility.crop((x,y,x+w,y+h)))
+        # Light scatters from the bright edge of the type back into the fog.
+        layer = Image.new('L',image.size)
+        layer.paste(stencil,(x,y))
+        haze = layer.resize((width//4,height//4)).filter(ImageFilter.GaussianBlur(width*.0028))
+        image.paste((183,179,148),mask=haze.point(lambda v:v*(.06+.15*np.exp(-6*t))).resize(image.size))
+        image.paste(mark.convert('RGB'),(x,y),stencil)
+        return image.point(lambda v: v*float(smooth(count-1,count-14,n)))
+
+
+def source(name):
+    return ffmpeg+['-threads','3','-i',str(plates/(name+'.mkv')),'-an','-pix_fmt','rgb24']
+
+
+def title_card(pipe, count):
+    title = Title()
+    with sp.Popen(source('coast')+['-f','rawvideo','pipe:1'],stdout=sp.PIPE) as sea:
+        for n in range(count):
+            raw = sea.stdout.read(frame_length)
+            assert len(raw)==frame_length
+            frame = Image.frombytes('RGB',(width,height),raw)
+            image = title.plate(frame,n,count)
+            if n==20:
+                image.save(plates/'title.png')
+            pipe.write(image.tobytes())
+        assert not sea.stdout.read(1) and sea.wait()==0
+
+
+def check(path, w, h):
+    probe = json.loads(sp.check_output(['ffprobe','-loglevel','error','-show_streams','-show_format',
+                                       '-of','json',str(path)]))
+    v,a = probe['streams'][:2]
+    assert v['codec_name']=='h264' and v['pix_fmt']=='yuv420p' and v['color_space']=='bt709'
+    assert (v['width'],v['height'],v['avg_frame_rate'])==(w,h,'24/1')
+    assert int(v['nb_frames'])==30*fps and float(v['duration'])==30
+    assert a['codec_name']=='aac' and a['channels']==2 and a['sample_rate']=='48000'
+    assert abs(float(a['duration'])-30)<.002 and float(probe['format']['duration'])==30
+    print(path, w, h, v['nb_frames'], 'frames,',round(path.stat().st_size/1e6,2),'MB',flush=True)
+
+
+def edit():
+    # Decode only one plate at a time. Passing raw RGB frames discards the
+    # millisecond container timestamps, keeping all cuts at exact frame offsets.
+    temp = movie.with_suffix('.partial.mp4')
+    convert = 'scale=in_range=full:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd'
+    args = ffmpeg+['-f','rawvideo','-framerate','24','-pix_fmt','rgb24','-video_size',size,'-i','pipe:0',
+                   '-i',str(mix/'master.wav'),'-i',str(mix/'trailer.srt'),
+                   '-map','0:v:0','-map','1:a:0','-map','2:s:0','-filter_threads','4',
+                   '-vf',grade+',fade=in:s=0:n=6,'+convert+',format=yuv420p',
+                   '-c:v','libx264','-preset','slow' if width==3840 else 'fast','-crf','15',
+                   '-threads','7','-g','48','-profile:v','high',*space,
+                   '-c:a','aac','-ar','48000','-b:a','320k','-c:s','mov_text',
+                   '-metadata:s:s:0','language=eng','-disposition:s:0','0',*info,str(temp)]
+    with sp.Popen(args,stdin=sp.PIPE,bufsize=0) as enc:
+        at = 0
+        for segment in cuts:
+            name,end = segment['scene'],segment['end']
+            print(f'{at:3d}  {name:10s} {(end-at)/fps:.3f} s',flush=True)
+            if name=='black':
+                for _ in range(end-at):
+                    enc.stdin.write(bytes(frame_length))
+            elif name=='coast':
+                title_card(enc.stdin,end-at)
+            else:
+                sp.run(source(name)+['-f','rawvideo','pipe:1'],stdout=enc.stdin,check=True)
+            at = end
+        enc.stdin.close()
+        assert enc.wait()==0
+    check(temp,width,height)
+    temp.replace(movie)
+    copyfile(mix/'trailer.srt',movie.with_suffix('.srt'))
+
+
+def web():
+    # A fast-start encode with two-second seek points and external WebVTT.
+    web = out/'trailer.mp4'
+    w,h = min(width,1920),min(height,864)
+    for bitrate in [5400,4720,4120]:
+        args = ffmpeg+['-threads','4','-i',str(movie),'-map','0:v:0','-map','0:a:0',
+                       '-vf',f'scale={w}:{h}:flags=lanczos+accurate_rnd','-pix_fmt','yuv420p',
+                       '-c:v','libx264','-threads','7','-g','48','-profile:v','high',
+                       '-preset','slow','-crf','16','-maxrate',f'{bitrate}k','-bufsize',f'{bitrate*2}k',
+                       *space,'-c:a','aac','-ar','48000','-b:a','224k',*info,str(web)]
+        sp.run(args, check=True)
+        check(web,w,h)
+        if web.stat().st_size < 24*1024*1024:
+            break
+    assert web.stat().st_size < 24*1024*1024
+    copyfile(mix/'trailer.vtt',out/'trailer.vtt')
+
+
+if __name__=='__main__':
+    if 'web' not in sys.argv:
+        edit()
+    if 'master' not in sys.argv:
+        web()
