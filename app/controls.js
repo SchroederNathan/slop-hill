@@ -37,7 +37,14 @@ export class Controls {
       e.preventDefault()
       if(e.repeat)return
       if(e.code in actions)action(actions[e.code])
-      else this.keys.add(e.code)
+      else{
+        this.keys.add(e.code)
+        // Short taps still advance exactly one notch between fixed ticks.
+        if(this.tuning){
+          if(e.code==='KeyA'||e.code==='ArrowLeft')this.nudge(-1)
+          if(e.code==='KeyD'||e.code==='ArrowRight')this.nudge(1)
+        }
+      }
     })
     addEventListener('keyup',e=>this.keys.delete(e.code))
     addEventListener('blur',()=>{if(playing())dispatch('pause')})
@@ -110,9 +117,7 @@ export class Controls {
         e.preventDefault()
         btn.setPointerCapture(e.pointerId)
         this.held=Number(btn.dataset.tune)
-        this.dial+=this.held
-        this.lastDir=this.held
-        this.repeat=1
+        this.nudge(this.held)
       })
       btn.addEventListener('lostpointercapture',()=>{this.held=0})
     }
@@ -132,6 +137,11 @@ export class Controls {
       }
     },{passive:false})
     this.mobile(mobile)
+  }
+  nudge(dir){
+    this.dial+=dir
+    this.lastDir=dir
+    this.repeat=1
   }
   drag(dx,dy,touch){
     if(this.tuning){this.dial+=dx/(touch?4.7:6.9);return}

@@ -1,4 +1,5 @@
 import {showPrints,filmEvent,finalPrint} from './wexler.js'
+import {atReceiver} from './receiver-view.js'
 import {CameraKit} from './photographs.js'
 import {Optics} from './optics.js'
 import {ring} from './stop.js'
@@ -193,6 +194,7 @@ export class Journey {
   toTitle(){
     this.history=[]
     this.showTitle=true
+    this.receiverShot=null
     this.input.tune(false)
     this.view.temporal.stable=0
     $('#loading').hidden=true
@@ -253,6 +255,7 @@ export class Journey {
     this.view.developAt=this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.stopAt=this.view.flightAt=-Infinity
     this.view.postTimes.fill(-Infinity)
     this.view.roost.reset()
+    this.receiverShot=null
     this.input.tune(false)
     this.call=null
     this.endTime=Infinity
@@ -478,6 +481,7 @@ export class Journey {
       pitch+=(breath*.334+pace*.0038*Math.cos(stride*2)-f[8]*.021)*steady
     }
     c.rotation.set(pitch,yaw,roll,'YXZ')
+    if(!this.frozen&&!this.showTitle)atReceiver(this)
     view.render(f,t)
   }
   update(now){

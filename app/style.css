@@ -93,21 +93,23 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
 #captions{position:absolute;bottom:max(8vh,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);text-align:center;width:min(79vw,680px);font:500 clamp(17px,2.78vh,29px)/1.36 Quay}
 #captions span{display:table;margin:0 auto 3px;color:var(--gold);font:400 var(--fine)/1.4 Log;text-transform:uppercase;letter-spacing:.11em;background:#0a100fc9;padding:.43em 1.09em}
 #captions p{display:table;margin:auto;background:#0a100fd6;padding:.322em .793em;white-space:pre-wrap;text-wrap:balance}
-#radio{position:absolute;pointer-events:auto;bottom:max(9vh,env(safe-area-inset-bottom));left:50%;width:min(87vw,572px);transform:translateX(-50%);padding:15px 29px 12px;border:1px solid #cbc29b56;box-shadow:0 12px 47px #03070770;background:linear-gradient(157deg,#151e1df7,#0c1313f5);border-radius:3px;touch-action:none}
+#radio{position:absolute;left:var(--left);bottom:9vh;width:min(35vw,470px);isolation:isolate;touch-action:none}
+#radio:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse 61% 90% at 0 87%,#06100ffa 10%,#071211d6 49%,transparent 99%)}
+#radio button,#wave,#dial,#freq{pointer-events:auto;touch-action:none}
 .radiohead,.display,.squelch{display:flex;align-items:center;gap:13px}
 .radiohead,.squelch{justify-content:space-between}
 #station{color:var(--gold)}
-#leave-radio{font:300 25px/1 system-ui,sans-serif;padding:3px 7px;margin:-4px -8px -4px 0}
-.display{margin:10px 0 15px;color:#f0e1b8}
+#leave-radio{font:300 25px/1 system-ui,sans-serif;padding:8px 12px;margin:-9px -11px -9px 0}
+.display{margin:16px 0;color:var(--paper)}
 .display .fine{letter-spacing:.055em;margin-top:.89em}
-#freq{font:400 clamp(33px,5vh,48px)/1.1 Log,monospace;letter-spacing:-.06em;min-width:3.08em;text-align:left}
-#wave{margin-left:auto;width:42%;height:52px}
+#freq{font:400 clamp(33px,4.4vw,70px)/1.07 Log,monospace;letter-spacing:-.06em;min-width:3.08em;text-align:left}
+#wave{margin-left:auto;width:35%;min-width:0;height:clamp(38px,5vw,61px)}
 #rule{position:relative;cursor:ew-resize;mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 #dial{width:100%;height:51px;display:block}
 #rule:after{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;background:var(--gold)}
 #capture{margin:5px 0 3px}
 #capture i{transition:transform .09s}
-#tune-help{text-align:center;letter-spacing:.075em;font-size:11px;color:var(--dim)}
+#tune-help{text-align:center;letter-spacing:.075em;font-size:clamp(10px,.78vw,13px);color:var(--dim)}
 .squelch button{font:400 25px/1.1 Log;width:47px;height:47px;text-align:center;touch-action:none}
 .squelch button:first-child{margin-left:-12px}
 .squelch button:last-child{margin-right:-12px}
@@ -201,7 +203,6 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
   #pad{width:106px;left:7vw}
   .touch #captions{bottom:calc(24dvh + 10px);width:84%}
   #captions{bottom:16vh}
-  #radio{bottom:max(17vh,env(safe-area-inset-bottom));padding:14px 16px 5px;width:90vw}
   .display{gap:7px}
   #wave{width:36%}
   #read{width:85vw}
@@ -223,7 +224,7 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
   #help{gap:12px}
   #help span,#help kbd{font-size:10px}
   #hint{font-size:17px;top:60%}
-  #radio{bottom:7vh;padding:12px 24px 2px;width:min(70vw,497px)}
+  #radio{bottom:max(6vh,env(safe-area-inset-bottom));width:37vw}
   #dial{height:42px}
   #wave{height:40px}
   .display{margin:6px 0}
@@ -241,6 +242,22 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
+@media(max-aspect-ratio:122/100){
+  #radio{bottom:max(3.4dvh,env(safe-area-inset-bottom));left:50%;margin-left:max(-42vw,-218px);width:min(84vw,436px)}
+  #radio:before{background:linear-gradient(transparent 57%,#091110cd 73%,#070e0ff5)}
+  .display{margin:7px 0;gap:7px}
+  #freq{font-size:clamp(29px,4.5dvh,51px)}
+  #wave{height:clamp(26px,4.6dvh,45px)}
+  #dial{height:clamp(33px,5dvh,51px)}
+}
+@media(max-height:680px),(max-width:950px) and (min-aspect-ratio:123/100){
+  .squelch,.radiohead,.display{gap:5px}
+  #tune-help{font-size:9px;letter-spacing:.03em}
+  #station{letter-spacing:.075em;font-size:9px}
+}
+@media(max-height:525px) and (max-aspect-ratio:122/100){
+  #rule{display:none}
+}
 /* Marine field glasses */
 #ocular{position:absolute;inset:0;pointer-events:none;text-align:center}
 #hud.looking :is(#aim,#hint,#task,#bearing-label,#help,#pin,#toast,.actions),
