@@ -3,6 +3,7 @@
 // fill the four smaller tiles at left, passing wind fills the right half.
 // Scissoring preserves the last frame of machinery that's come to a stop.
 import * as T from 'three'
+import {pressure,localShadows} from './cast/umbra.js'
 
 const vec=()=>new T.Vector3()
 export function movingShadows(view,world,shadow){
@@ -10,6 +11,8 @@ export function movingShadows(view,world,shadow){
   const map=view.motionAtlas=shadow(4*span,2*span)
   map.scissorTest=true
   r.initRenderTarget(map)
+  pressure(view)
+  const local=localShadows(view,world.lights,span)
   const matrices=Array.from({length:4},()=>new T.Matrix4())
   const bounds=matrices.map(()=>new T.Vector4(0,0,0,0))
   Object.assign(u,{
@@ -50,7 +53,8 @@ export function movingShadows(view,world,shadow){
     scene.overrideMaterial=null
   }
   view.updateShadows=(p,time)=>{
-    draw(0,u.boatPosition.value,11.4,26,170,p,time)
+    // Reserve tile zero for mobile lamp and fire shadows.
+    local(view.cast?.closest)
     if(p.distanceToSquared(view.deckCentre)<19*19){
       draw(1,view.deckCentre,1.02,2.51,19,p,view.deckStamp)
     }else draw(1,bell,5.1,11,78,p,time-view.bellAt<26||view.nearFlock?time:-1)

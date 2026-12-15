@@ -385,7 +385,6 @@ export class View {
     this.updateFlock(frame,time,p)
     this.updateCetaceans(frame,time,p)
     this.cast?.refresh(p)
-    this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff
     const developed=Math.floor(frame[12]/2**tray)%2
@@ -419,6 +418,7 @@ export class View {
       u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
+    this.updateShadows(p,time)
     this.traceIncident?.(camera,time,nearFires[0])
     const zoom=magnification(camera)
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range*zoom&&

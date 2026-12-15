@@ -15,6 +15,7 @@ export class Company {
     this.members=new Map()
     this.revision=0
     this.near=false
+    this.closest=[]
     view.torchCamera.layers.enable(7)
   }
   add(id,kind,scale=1,seed=0){
@@ -62,12 +63,19 @@ export class Company {
   }
   refresh(eye){
     this.near=false
+    this.closest.length=0
     for(const a of this.members.values()){
       const d=a.root.position.distanceToSquared(eye)
       a.root.visible=a.active&&d<102*102
-      if(a.root.visible&&d<21*21)this.near=true
+      if(a.root.visible&&d<21*21){
+        this.near=true
+        a.distance=Math.sqrt(d)
+        this.closest.push(a)
+      }
       if(a.root.visible)a.mesh.geometry=a.levels[d<4.1**2?1:d<11**2?2:3]
     }
+    this.closest.sort((a,b)=>a.distance-b.distance)
+    this.view.contacts(this.closest)
   }
   prepare(camera,pass){
     if(pass==='sun'||!this.members.size)return

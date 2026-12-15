@@ -29,6 +29,30 @@ uniform vec4 groundChart;
 uniform float siltIndex;
 uniform float roomIndex;
 uniform float billIndex;
+uniform vec4 castBed[3];
+uniform vec4 pads[18];
+uniform vec3 mass;
+float soleOcclusion(vec3 p){
+    float o=0.;
+    for(int i=0;i<3;i++){
+        if(mass[i]<=0.)break;
+        vec3 d=p-castBed[i].xyz;
+        if(dot(d,d)>2.56)continue;
+        d.y*=1.73;
+        float disk=1.-smoothstep(.01,1.64,dot(d,d)*castBed[i].w);
+        o=max(o,mass[i]*disk);
+        for(int k=0;k<6;k++){
+            vec4 pad=pads[i*6+k];
+            if(pad.w<=0.)continue;
+            vec3 v=p-pad.xyz;
+            v.y*=1.67;
+            float range=dot(v,v);
+            float occlusion=.71*(1.-smoothstep(.0014,.026,range))+.29*(1.-smoothstep(.003,.107,range));
+            o=max(o,occlusion*pad.w);
+        }
+    }
+    return o;
+}
 
 // Reuse the colour array. Four pixels of mirrored border inside each tile
 // allow bilinear filtering through the fold of the lower hemisphere.
@@ -647,6 +671,7 @@ void main(){
     n=normalize(n+vec3(splashes.x,0.,splashes.y)*(.011+.194*water));
     vec3 f0=mix(vec3(.038),base,metallic);
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p,relief);
+    if(ng.y>.59&&distanceToEye<14.&&mass.x>0.)contact=max(contact,soleOcclusion(p));
     c*=1.-.652*contact;
     if(finish==F_CINDER&&highWater==0.){
         vec2 q=st*vec2(.637,.915)+tint.b;

@@ -73,7 +73,7 @@ vec3 lampsInFog(vec3 p,vec3 dir,float distance){
         if(d2>=lamp.w*lamp.w)continue;
         vec3 light=emissiveColour(treeAt(FIRST_LAMP+id*2+1),lamp.xyz);
         vec3 l=d*inversesqrt(max(.001,d2));
-        float visible=lampShadow(diffuseMaps,id,-d,lamp.w,l);
+        float visible=min(lampShadow(diffuseMaps,id,-d,lamp.w,l),figureShadow(id,p,l));
         float scattering=.124+.159*phaseHG(dot(dir,l),.473);
         // Integrate over a finite emitter, broadened at a distance to
         // cover the footprint of the cell.
@@ -99,7 +99,7 @@ vec3 localSources(vec3 p,vec3 dir){
         float d2=dot(d,d);
         if(d2<fireRange*fireRange){
             float c=dot(d,dir)*inversesqrt(.02+d2);
-            sum+=fireColour[i]*(.093+.139*phaseHG(c,.53))*attenuation(.38+d2,fireRange);
+            sum+=fireColour[i]*mix(.227,1.,figureShadow(-2-i,p,vec3(0.)))*(.093+.139*phaseHG(c,.53))*attenuation(.38+d2,fireRange);
         }
     }
     if(beaconOn>.5)sum+=beaconTint*.281*beamEnergy(p-lightPoint);

@@ -101,23 +101,38 @@ vec3 projectTo(mat4 vp,vec3 p){
 float border(vec3 p){
     return max3(abs(p-.5))*2.;
 }
+uniform mat4 localVP[4];
+uniform vec4 localID;
+float figureShadow(int id,vec3 p,vec3 n){
+    bvec4 matchID=equal(vec4(float(id)),localID);
+    if(!any(matchID))return 1.;
+    int i=matchID.x?0:matchID.y?1:matchID.z?2:3;
+    vec3 t=projectTo(localVP[i],p+n*.021);
+    if(t.z<=0.||t.z>=1.)return 1.;
+    float edge=max(abs(t.x-.5),abs(t.y-.5));
+    if(edge>=.491)return 1.;
+    t.xy=(t.xy+vec2(i%2,i/2))*vec2(.125,.25);
+    t.z-=.00049;
+    return mix(texture(motionMap,t),1.,smoothstep(.386,.491,edge));
+}
 float movingShadow(vec3 p){
+    float value=1.;
     vec3 radial=p-wheelHub;
     if(dot(radial,radial)<109.*109.){
         vec3 wh=projectTo(wheelVP,p+sunDir*.033);
-        if(border(wh)<.999)return texture(wheelShade,wh);
+        if(border(wh)<.999)value=texture(wheelShade,wh);
     }
-    for(int i=0;i<4;i++){
+    for(int i=1;i<4;i++){
         vec3 off=p-motionZone[i].xyz;
         if(dot(off,off)<motionZone[i].w){
             vec3 q=projectTo(motionVP[i],p+sunDir*.025);
             if(border(q)<.996){
                 q.xy=(q.xy+vec2(i%2,i/2))*vec2(.25,.5);
-                return texture(motionMap,q);
+                value=min(value,texture(motionMap,q));
             }
         }
     }
-    return 1.;
+    return value;
 }
 float castLeaves(vec3 tc){
     // Right half of the motion atlas uses the exact near cascade matrix.

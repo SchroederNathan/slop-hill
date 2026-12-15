@@ -147,7 +147,7 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 
         float d2=dot(d,d);
         if(d2<fireRange*fireRange){
             vec3 l=d*inversesqrt(max(d2,.006));
-            float visibility=fireVisibility(i,p,ng,d,d2);
+            float visibility=fireVisibility(i,p,ng,d,d2)*mix(.134,1.,figureShadow(-2-i,p,ng));
             result+=fireColour[i]*source.w*brdf(base,f0,n,v,l,rough)*attenuation(.21+d2,fireRange)*visibility;
         }
     }
@@ -169,6 +169,7 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 
             #else
               float visibility=lampShadow(diffuseMaps,id,-d,r,ng);
             #endif
+            visibility=min(visibility,figureShadow(id,p,ng));
             result+=light*(brdf(base,f0,n,v,l,max(.28,rough))+.073*base)*attenuation(.158+d2,r)*mix(.084,1.,visibility);
             #if !defined(SALVAGE) && !defined(FIGURE)
             // The bath reflects the whole red dome, including its wire guard.

@@ -58,6 +58,7 @@ export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','To
     mesh.name=name
     mesh.geometry=levels[0]
     mesh.layers.enable(7)
+    mesh.layers.enable(8)
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,name==='Creel'?.61:1.27,.21),2.16)
     const pose=new Pose(mesh)
     return {mesh,root,levels,pose,tension,tint}
