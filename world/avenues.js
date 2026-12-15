@@ -63,7 +63,8 @@ function buildings(w){
       walkway.prop('trashbag',[-width*.26,.143,-.354],1.463,1.184)
       walkway.prop('trashbag',[-width*.289,.144,-.356],-.361,.803)
     }
-    if(k%3===1)walkway.prop('korean_public_payphone_01',[width*.337,1.024,-d*.5+.311],0,.993)
+    // The public line at Exchange Square is housed in its own kiosk.
+    if(k%3===1&&x!==23.47)walkway.prop('korean_public_payphone_01',[width*.337,1.024,-d*.5+.311],0,.993)
     if(k%4===2)walkway.prop('painted_wooden_bench',[-width*.309,.149,-.342],.027,1.328)
   }
 }
