@@ -156,8 +156,8 @@ export class Survival {
     }
     if(p.danger>.09&&!this.tips.has('guard')){
       hud.helpTime=0
-      tip('guard',input.touch?'Hold the shield to guard. Tap the fist to strike.':
-        'Guard with right click or K. Strike with left click or J.')
+      tip('guard',input.touch?'Tap the fist when it lights up. Hold the shield to guard.':
+        'Amber marks mean you’re in reach. Strike with a click or J. Guard with right click or K.')
     }else if(p.danger>.16&&!this.tips.has('creel')&&p.visitors.some(a=>a.kind==='Creel'&&a.seen)){
       tip('creel',input.touch?'Keep the six-legged one in your light.':'Keep the six-legged one in your light.   F')
     }else if(p.health<54&&!this.tips.has('rest')){

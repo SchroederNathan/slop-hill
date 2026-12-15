@@ -23,6 +23,8 @@ The last shelter return has a line scratched out. Follow the calls through the q
 
 The things that come up from the water remember the shape of people. Watch their weight shift and listen to their feet. Leave them room or get past them when they stumble. Run and they can hear you. A lit window makes a good place to catch your breath.
 
+Amber marks around the centre dot indicate that Kit can step into a strike. On a touchscreen the fist also lights up. Keep the creature ahead of you and release to strike. Kit can reach a low crawler from a level view. Holding back, jumping or standing at an edge keeps her from stepping forward.
+
 The red line shows health and the pale line shows breath. A shelter lets you recover. You can evade the creatures and finish the investigation without fighting. In **Settings → Encounters**, Story keeps Kit alive, Normal is the default, and Severe makes each encounter more dangerous. You can turn off lightning and head movement independently.
 
 ## Controls
@@ -49,7 +51,17 @@ On a touch screen, move with your left thumb, push the stick to its rim to run a
 
 The browser saves checkpoints and settings in local storage. The separate photo album uses IndexedDB. Starting again keeps your photographs. Clearing site data removes them. Both games use separate saves.
 
-For slower graphics hardware, select **Performance** in Settings. Reflections and ray-traced fire shadows can be turned off individually. Higher resolutions resolve finer surface details but can cost frames during close encounters.
+## Graphics
+
+Open **Settings** from the title screen or Pause. The number below the preset is the current render size. The menus and text stay at screen resolution.
+
+- **Balanced** is the desktop default. It keeps nearby creatures detailed and reuses reflections briefly between frames.
+- **Performance** is the touch default. It drops real-time reflections, ambient occlusion and ray-traced fire shadows. The volumetric fog, flashlight and rigged creatures remain.
+- **High**, **Ultra** and **Native** trade speed for finer detail. Native uses the display pixel density up to the device limit. It can be expensive on a high-density screen.
+
+**Render scale** sets the maximum as a percentage of the preset resolution. **Adaptive resolution** can aim for 30, 45 or 60 fps by reducing the drawing buffer during sustained slowdowns. It raises the resolution again after a steady run. The setting has no effect on simulation time. Select **Off** for a fixed resolution. **Show frame rate** displays the measured rate and current render size while exploring.
+
+Use **Advanced graphics** to tune shadows, surface and creature detail, volumetric fog, reflections, ambient occlusion, ray-traced fire shadows, bounced light, temporal anti-aliasing and bloom. Lower reflections or shadows first for a slower GPU. Selecting a preset restores its graphics values and preserves fog density, weather, sound and encounter settings.
 
 ## Photo mode
 
@@ -127,6 +139,8 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     LISTEN=1 node tools/play.mjs
     node tools/check-survival.mjs
     node tools/check-attack-input.mjs
+    node tools/check-graphics.mjs
+    node tools/check-display.mjs
     node tools/check-field-guide.mjs
     node tools/check-skin-motion.mjs
     node tools/check-shell.mjs
