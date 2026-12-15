@@ -45,7 +45,7 @@ function bonnet(style,s,z){
 }
 
 function panels(f,m,side,style,tier){
-  const n=[18,11,6][tier]
+  const n=[28,13,6][tier]
   const sections=[-2.252,-2.217,-2.117,-1.931,-.988,-.819,-.516,-.101,.106,.513,.938,1.896,2.07,2.171,2.212]
   for(const axis of axles){
     for(let i=0;i<=n;i++)sections.push(axis-.356*Math.cos(i*PI/n))
@@ -82,7 +82,7 @@ function panels(f,m,side,style,tier){
     f.face(row[3],row[4],end,[edge[0],row[3][1],edge[2]],m)
   }
   if(tier<2){
-    trim(f,mould,.0177,rubber,tier?4:7)
+    trim(f,mould,.0177,rubber,tier?4:7,false,null,true)
     trim(f,sill,.024,liner,5)
     if(!tier)trim(f,mould.map(p=>add(p,Y,.011)),.0067,chrome,5)
   }
@@ -120,13 +120,19 @@ function panels(f,m,side,style,tier){
 
 function horizontal(f,m,style,tier,wagon){
   const out=(s,z)=>bonnet(style,s,z)
-  const across=[21,13,7][tier]
-  const run=[19,9,5][tier]
+  const across=[34,16,7][tier]
+  const run=[32,11,5][tier]
   const rows=seq(run,t=>seq(across,s=>{
     const z=.83+(2.212-.83)*t
     return out(s*2-1,z)
   }))
   loft(f,rows,m,{span:1.43})
+  // Fold the skirt behind the wing to seal the seam between the
+  // independent wheel arch and bonnet subdivisions at each tier.
+  for(const edge of [0,across]){
+    const tuck=edge===0?1:-1
+    loft(f,rows.map(row=>[row[edge],add(row[edge],[tuck*.006,-.022,0],1)]),m)
+  }
   loft(f,rows.at(-1).map(p=>[p,add(add(p,Z,.017),Y,-.022),[p[0],.681,2.226]]),m)
   const rear=seq(tier===2?3:8,t=>seq(across,s=>out(2*s-1,-2.252+t*(wagon?.271:.686))))
   loft(f,rear,m,{span:1.36})
@@ -183,9 +189,15 @@ function cab(f,m,wagon,broken,tier){
       if(!tier)trim(f,path.map(p=>add(p,Y,.023)),.006,chrome,5)
     }
     const pillar=seq(4,t=>screen(1,a,t))
-    trim(f,pillar,.042,m,tier?5:9)
+    pillar[0]=mix(pillar[0],pillar[1],-.214)
+    pillar[4]=mix(pillar[4],pillar[3],-.104)
+    trim(f,pillar,.042,m,tier?6:12,false,null,true)
+    if(tier<2){
+      const foot=add(screen(1,a,0),Y,-.022)
+      f.tube(foot,add(foot,Y,.042),.062,m,tier?7:12,.045,true)
+    }
     const drip=seq(9,t=>roof(a,t))
-    trim(f,drip,.038,m,tier?5:9)
+    trim(f,drip,.038,m,tier?5:12,false,null,true)
     if(tier!==2){
       trim(f,drip.map(p=>add(p,X,a*.032)),.011,chrome,6)
       trim(f,pillar.map(p=>add(p,X,-a*.038)),.013,rubber,5)
@@ -223,7 +235,7 @@ function cab(f,m,wagon,broken,tier){
     if(tier<2)trim(f,belt.map(p=>add(p,X,.025*a)),.012,chrome,5)
     if(wagon){
       const rails=seq(8,t=>add(roof(.841*a,.094+.797*t),Y,.112))
-      trim(f,rails,.023,chrome,tier?4:8)
+      trim(f,rails,.023,chrome,tier?4:8,false,null,true)
       for(const t of [.094,.494,.891]){
         const p=roof(.841*a,t)
         f.tube(p,add(p,Y,.113),.043,liner,7,.022,true)
@@ -238,12 +250,17 @@ function cab(f,m,wagon,broken,tier){
       const boss=add(foot,X,a*.193)
       const p=add(boss,Y,.073)
       trim(f,[foot,add(foot,X,a*.127),boss,p],.021,chrome,7)
-      const face=(z,w,h)=>rim(w,h,.041,3).map(([x,y])=>add(p,[x,y,z+x*a*.203],1))
+      const face=(z,w,h)=>rim(w,h,.371*h,tier?3:6).map(([x,y])=>add(p,[x,y,z+x*a*.203],1))
       const back=face(-.039,.194,.112)
-      const front=face(.051,.126,.079)
-      loft(f,[back,face(-.023,.213,.124),face(.006,.207,.12),front],m,{closed:true})
-      cap(f,add(p,Z,.051),front,m,Z)
-      cap(f,add(p,Z,-.039),back,chrome,Z)
+      const front=face(.056,.059,.031)
+      const surfaces=[back,face(-.035,.209,.121),face(-.023,.213,.124),face(.006,.207,.119),
+        face(.025,.188,.105),face(.044,.143,.079),face(.053,.101,.055),front]
+      loft(f,surfaces,m,{closed:true,fold:[1]})
+      cap(f,add(p,Z,.056),front,m,Z)
+      const silver=face(-.041,.177,.097)
+      loft(f,[back,face(-.046,.191,.107),face(-.046,.18,.101),silver],rubber,{closed:true})
+      cap(f,add(p,Z,-.043),silver,metal(0xa1b1b5),Z)
+      if(!tier)trim(f,face(-.039,.198,.116),.0028,chrome,4,true,Z)
     }
   }
   if(tier<2){
@@ -281,6 +298,7 @@ function seat(f,p,w,h,d,fabric,rake=.17){
   const bands=[row(-.5,.83),row(-.423,1),row(.32,1),row(.454,.973),row(.5,.824)]
   loft(f,bands,fabric,{closed:true})
   cap(f,add(p,[0,h,-h*rake],.5),bands.at(-1),fabric,scale(Y,-1))
+  cap(f,add(p,[0,h,-h*rake],-.5),bands[0],fabric,Y)
 }
 
 function passengerCell(f,tier,wagon){

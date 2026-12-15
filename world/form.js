@@ -52,7 +52,7 @@ export function loft(f,rows,material,{closed=false,fold=[],span=1,wrap=false,uv}
 
 // Extruded gasket, edging or rolled metal. Project the previous radial axis
 // onto each new section to avoid the twist where the path turns vertical.
-export function trim(f,points,radius,m,sides=5,closed=false,guide=null){
+export function trim(f,points,radius,m,sides=5,closed=false,guide=null,seal=false){
   const n=points.length
   const at=i=>points[closed?(i+n)%n:i]
   let t=guide
@@ -68,6 +68,10 @@ export function trim(f,points,radius,m,sides=5,closed=false,guide=null){
     })
   })
   loft(f,rows,m,{closed:true,wrap:closed,span:m.span})
+  if(seal&&!closed){
+    cap(f,points[0],rows[0],m,unit(sub(points[0],points[1])))
+    cap(f,points[n-1],rows[n-1],m,unit(sub(points[n-1],points[n-2])))
+  }
 }
 
 // Rounded rectangle, wound counterclockwise when viewed from +Z. Useful for
