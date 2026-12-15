@@ -53,7 +53,7 @@ function lab(j){
       this.freeze(true)
       j.t=time
       view.reelStart=0
-      view.rescueAt=0
+      view.crossingAt=0
       j.frame=sim.spawn([x,y,z,yaw,pitch],progress)
       j.draw()
     },

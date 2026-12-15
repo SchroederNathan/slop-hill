@@ -1,6 +1,6 @@
 import {studio,tray,prints,picture,proof} from '../world/exposures.js'
 import {houses} from '../world/postal.js'
-import {has,heard,postCount,printCount,notes,noteCount,receivers,active,nameOf} from './story.js'
+import {has,heard,postCount,printCount,notes,noteCount,active,nameOf,night,available,intercepts,incoming,archive,titles,briefing,recorded} from './story.js'
 import {surveySheet,degrees} from './cartography.js'
 import {feet,Pilot,length} from './pilot.js'
 import {approach} from '../world/bearings.js'
@@ -10,17 +10,18 @@ const $=s=>document.querySelector(s)
 const red='#9e351d',ink='#354c47',paper='#efe3bc',blue='#1d6568'
 const size=356
 const sheets=new WeakMap()
-const stops=[19,21,studio,43,26,14,15,23,30,36,25,27,28,29,20,22,13,12,8,6,24,10]
-const landmark={43:'Echo Rock survey',25:'Lost property office',14:'Orpheum cinema',15:'Coast Radio',19:'Glassy Point light',23:'Winter Garden',24:'St. Clair chapel',30:'Air Post seaplane',36:'Route 9 bus'}
+const stops=[studio,21,43,19,23,30,36,37,25,28,29,20,22,13,12,8,6,24,10,4,17,18]
+const landmark={43:'Echo Rock survey',25:'Lost property office',14:'Orpheum cinema',15:'Coast Exchange',19:'Glassy Point light',23:'Winter Garden',24:'St. Clair chapel',30:'Air Post seaplane',36:'Route 9 bus'}
 function mark([id,x,,z],bits){
   const done=has(bits,id)
-  const fill=done?blue:ink
+  const target=night.indexOf(id)
+  const fill=done?blue:target>=0?red:ink
   const icon=picture(id)||id===studio||id===tray?`<circle r="6.1" fill="${done?blue:red}" stroke="${paper}" stroke-width=".83"/>
       <circle r="3.22" stroke="${paper}" stroke-width="1.1" fill="none"/>
       <circle r=".92" fill="${paper}"/>`:id>=31&&id<=34?`<rect x="-6" y="-4.2" width="12" height="8.4" rx=".77" fill="${done?blue:red}" stroke="${paper}" stroke-width=".82"/>
-      <path d="M-5 -3L0 .65 5 -3" fill="none" stroke="${paper}" stroke-width=".97"/>`:id<5?`<circle r="6.7" stroke="${paper}" stroke-width=".86" fill="${fill}"/>
+      <path d="M-5 -3L0 .65 5 -3" fill="none" stroke="${paper}" stroke-width=".97"/>`:target>=0||intercepts.includes(id)?`<circle r="6.7" stroke="${paper}" stroke-width=".86" fill="${fill}"/>
       ${done?`<path d="M-2.73 0l1.98 2.1L3.2-2.56" stroke="${paper}" stroke-width="1.52" fill="none"/>`:
-        `<text y="3.05" class="number" fill="${paper}">${id+1}</text>`}`:
+        `<text y="3.05" class="number" fill="${paper}">${target>=0?target+1:'~'}</text>`}`:
     `<path d="M0 -4.35L4.35 0 0 4.35 -4.35 0Z" fill="${fill}" stroke="${paper}" stroke-width=".81"/>
       <circle r="1.37" fill="${paper}"/>`
   return `<g transform="translate(${x} ${z})" data-place="${id}">
@@ -31,24 +32,23 @@ function mark([id,x,,z],bits){
 function markup(world,frame,focus){
   const [x,,z,yaw]=frame,bits=frame[12]
   if(!sheets.has(world))sheets.set(world,surveySheet(world))
-  const selected=has(bits,3)?4:3
   function visible([id]){
-    if(id<=2||id===selected)return true
+    if(id===focus||intercepts.includes(id))return true
     // The last two survey plates sit beside other points of interest.
     // Whichever pin is selected takes priority in the unfolded chart.
     const eyes=has(bits,studio)
     const photoPin=(plate,other)=>eyes&&(focus===plate||!has(bits,plate)&&focus!==other)
     if(id===19&&photoPin(41,19)||id===35&&photoPin(39,35))return false
     if(id===41)return photoPin(41,19)
-    if(id===39)return photoPin(39,35)||eyes&&postCount(bits)<3
+    if(id===39)return photoPin(39,35)
     if(picture(id))return eyes
     if(id===tray)return focus===tray||has(bits,studio)&&printCount(bits)===3
-    if(id===17||id===18)return has(bits,4)&&(id===18||!has(bits,17))
+    if(id===17)return !has(bits,17)
     // The two spots in the aircraft are less than a marker width apart.
     const bag=(has(bits,30)&&!has(bits,31))||focus===31
     if(id===30||id===31)return bag?id===31:id===30
     if(id>=32&&id<=34)return has(bits,31)
-    if(id===35)return postCount(bits)===3
+    if(night.includes(id))return true
     if(id===44)return focus===44||has(bits,45)||has(bits,44)
     if(id===45)return focus===45||has(bits,43)&&!has(bits,45)
     return stops.includes(id)
@@ -59,7 +59,7 @@ function markup(world,frame,focus){
       <path id="plotted" stroke="#fff4cf" stroke-width="4.5" vector-effect="non-scaling-stroke"/>
       <path class="trail" stroke="${red}" stroke-width="2.46" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
     </g>
-    <g id="stops">${world.signals.filter(visible).sort((a,b)=>b[0]-a[0]).map(a=>mark(a,bits)).join('')}</g>
+    <g id="stops">${world.signals.filter(visible).sort((a,b)=>(a[0]===focus)-(b[0]===focus)||night.includes(a[0])-night.includes(b[0])||b[0]-a[0]).map(a=>mark(a,bits)).join('')}</g>
     <g id="arrival" pointer-events="none"><g class="marker">
       <circle stroke="${paper}" stroke-width="2.16" r="9.08" fill="none"/>
       <circle stroke="${red}" stroke-width="1.32" r="9.08" fill="none"/>
@@ -184,7 +184,7 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
   const plotted=$('#plotted'),line=$('.trail'),end=$('#arrival'),choose=$('#choose')
   const buttons=new Map(),courses=new Map()
   let selected=focus
-  const ready=id=>id!==3||heard(bits)===3
+  const ready=id=>available(bits,id)
   function plot(id){
     selected=id
     if(id<0){
@@ -204,7 +204,7 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
       end.setAttribute('transform',`translate(${x} ${z})`)
       end.style.display=''
       choose.querySelector('span').textContent=(landmark[id]||nameOf(id))+'  ·  '+Math.ceil(length(route))+' m'
-      choose.querySelector('b').textContent=!ready(id)?'No signal':id===focus?'Resume →':'Track →'
+      choose.querySelector('b').textContent=!ready(id)?'Locked':id===focus?'Resume →':'Track →'
       choose.disabled=!ready(id)
     }
     for(const [k,items] of buttons)for(const button of items)button.classList.toggle('active',k===id)
@@ -216,7 +216,8 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
     const btn=document.createElement('button')
     btn.type='button'
     btn.disabled=!ready(id)
-    btn.dataset.goal=id
+    if(open&&titles[id])btn.dataset.record=id
+    else btn.dataset.goal=id
     btn.innerHTML=`<span>${title}</span><b>${tag}</b>`
     btn.onpointerenter=e=>{if(e.pointerType==='mouse'&&!open)plot(id)}
     btn.onfocus=()=>{if(!open){plot(id);reveal(approach[id])}}
@@ -228,17 +229,33 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
     list.append(btn)
   }
   targets.replaceChildren()
-  for(const [id,title] of receivers.entries()){
-    if(id===4&&!has(bits,3))continue
-    const status=has(bits,id)?id===4?'Sent':'Received':!ready(id)?'No signal':focus===id?'Tracking':'Track'
-    row(targets,id,`${id+1} &nbsp; ${title}`,status)
+  function section(text){
+    const heading=document.createElement('div')
+    heading.className='fine division'
+    heading.textContent=text
+    targets.append(heading)
   }
-  if(has(bits,4)){
-    if(!has(bits,17))row(targets,17,'Ben’s tin boat',focus===17?'Tracking':'Track')
-    row(targets,18,'Landing 3',has(bits,18)?'Returned':focus===18?'Tracking':'Track')
+  const notice=document.createElement('p')
+  notice.className='briefing'
+  notice.textContent=briefing(bits)
+  targets.append(notice)
+  for(const [i,id] of night.entries()){
+    const done=has(bits,id)
+    const state=done?recorded[id]||['Answered','','','','Linked','Amend'][i]:
+      !ready(id)?'Locked':focus===id?'Tracking':'Track'
+    row(targets,id,`${i+1} &nbsp; ${landmark[id]||nameOf(id)}`,state)
   }
+  section(`County intercepts    /    ${heard(bits)} of 3`)
+  for(const id of intercepts)row(targets,id,nameOf(id),has(bits,id)?'Heard':focus===id?'Tracking':'Track')
+  const log=archive(bits)
+  if(log.length){
+    section('Recordings')
+    for(const id of log)row(targets,id,titles[id],'Read  /  Play',true)
+  }
+
   places.replaceChildren()
   for(const id of stops){
+    if(id===17&&has(bits,17))continue
     row(places,id,landmark[id]||nameOf(id),focus===id?'Tracking':has(bits,id)?'Return':'Track')
     if(id===43&&(has(bits,id)||has(bits,44)||has(bits,45))){
       const next=has(bits,45)||has(bits,44)?44:45
@@ -253,7 +270,7 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
     for(const {id,name} of houses){
       row(post,id,name,has(bits,id)?'Delivered':focus===id?'Tracking':'Track')
     }
-    if(postCount(bits)===3)row(post,35,'Exchange Square',has(bits,35)?'Answered':focus===35?'Tracking':'Track')
+    if(postCount(bits)===3)row(post,35,'Exchange Square',has(bits,49)?'Answered':focus===35?'Tracking':'Track')
   }
   const negatives=$('#negatives')
   const filmed=has(bits,studio)
@@ -286,7 +303,10 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
     }
   }
   for(const b of tabs)b.onclick=()=>index(b.dataset.tab)
-  index(tab??(filmed&&(picture(focus)||focus===tray)?'negatives':focus>=31&&focus<=35?'post':focus<0||stops.includes(focus)||focus===44||focus===45?'places':focus<5||focus===17||focus===18?'targets':'papers'))
+  const category=focus===35&&incoming(bits)?'post':focus<0||night.includes(focus)||intercepts.includes(focus)?'targets':
+    filmed&&(picture(focus)||focus===tray)?'negatives':focus>=31&&focus<=34?'post':
+    stops.includes(focus)||focus===44||focus===45?'places':'papers'
+  index(tab??category)
   plot(focus)
   $('#bindings').textContent=touch?'Drag to pan. Pinch to zoom. Tap a point to plot a route. Use the antenna while walking to check your bearing.':
     'Drag or use arrows to pan  ·  Scroll or +/− to zoom  ·  Home to find yourself  ·  R for a bearing  ·  M to close'

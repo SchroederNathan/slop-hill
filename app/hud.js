@@ -2,7 +2,7 @@ import {picture,studio,tray} from '../world/exposures.js'
 import {clamp} from '../world/build.js'
 import {Tuner} from './tuner.js'
 import {Pilot} from './pilot.js'
-import {active,postCount,printCount,objective,interaction,heard,rescued,has,nameOf,notes,noteCount} from './story.js'
+import {active,postCount,printCount,objective,interaction,heard,resolved,intercepts,evidence,collected,has,nameOf,notes,noteCount} from './story.js'
 import voices from '../world/voices.js'
 
 const $=s=>document.querySelector(s)
@@ -96,14 +96,17 @@ export class Hud {
         text(this.goal,tracking===studio?'Find the film envelope':tracking===tray?
           has(bits,tray)?'Read the last print':'Return to the darkroom':
           Math.abs(f[132])===tracking?(touch?'Tap the camera':'Raise the camera  ·  P'):'Photograph '+view.title.toLowerCase())
-      }else if(tracking>=31&&tracking<=35){
+      }else if(tracking>=31&&tracking<=34){
         text(this.header,'Air Post   '+postCount(bits)+' / 3')
-        text(this.goal,tracking===31?'Find Mae’s mailbag':tracking===35?'Check the telephone':
+        text(this.goal,tracking===31?'Find Mae’s mailbag':
           has(bits,tracking)?'Return to '+nameOf(tracking):'Deliver to '+nameOf(tracking))
       }else{
-        text(this.header,rescued(bits)?'Notes   '+noteCount(bits)+' / '+Object.keys(notes).length:
-          heard(bits)<3?'Receivers   '+heard(bits)+' / 3':has(bits,3)?'Anthea   /   Pilot channel':'Frequencies linked')
-        text(this.goal,objective(bits))
+        const header=evidence.includes(tracking)?'Last return   /   '+collected(bits)+' of 3':
+          intercepts.includes(tracking)?'Intercepts   /   '+heard(bits)+' of 3':
+          tracking===35?'Exchange Square':tracking===15?'Coast Exchange':tracking===26?'St. Clair':
+          resolved(bits)&&tracking<0?'Papers   /   '+noteCount(bits)+' of '+Object.keys(notes).length:'Morrow Quay'
+        text(this.header,header)
+        text(this.goal,objective(bits,tracking))
       }
     }
     const goal=!tuning&&!riding&&time<this.guideTime&&this.pilot.bearing(f,this.picked)

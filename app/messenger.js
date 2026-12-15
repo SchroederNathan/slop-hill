@@ -31,7 +31,7 @@ export function messenger(view,world,geometry){
   view.returnAt=-Infinity
   view.updateLine=(bits,time,eye)=>{
     const pickedUp=has(bits,17),returned=has(bits,18)
-    const docked=view.boat.moored&&has(bits,4)
+    const docked=view.boat.moored&&pickedUp
     if(onTable!==!pickedUp){
       onTable=!pickedUp
       if(onTable)toy.layers.enable(1)

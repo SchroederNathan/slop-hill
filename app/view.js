@@ -365,9 +365,9 @@ export class View {
     const phase=time*Math.PI/4
     u.beaconOn.value=frame[12]&32768?1:0
     u.beaconAxis.value.set(Math.sin(phase),-.079,Math.cos(phase)).normalize()
-    if(!(frame[12]&16))this.rescueAt=null
-    else if(this.rescueAt==null)this.rescueAt=time
-    this.boat=passage(this.rescueAt==null?-1:time-this.rescueAt)
+    if(!(frame[12]&(1<<17)))this.crossingAt=null
+    else if(this.crossingAt==null)this.crossingAt=time
+    this.boat=passage(this.crossingAt==null?-1:time-this.crossingAt)
     u.boatPosition.value.set(this.boat.x,tide,this.boat.z)
     const age=2.434-frame[125]
     u.pull.value=frame[125]>0?Math.min(1,age*8)*Math.min(1,frame[125]*2.76):0

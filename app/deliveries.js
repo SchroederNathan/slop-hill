@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {envelope,flap,postSlot,houses,satchel} from '../world/postal.js'
 import {airPoint,course} from '../world/flight.js'
-import {has} from './story.js'
+import {has,incoming} from './story.js'
 import {clamp,PI} from '../world/build.js'
 
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -21,7 +21,7 @@ export function delivery(age){
 // seconds. Both the lamp and the gongs follow the same distributor.
 export function ringing(bits,t){
   const phase=t%4.12
-  return !has(bits,35)&&(phase<.409||phase>.634&&phase<1.07)
+  return (!has(bits,35)||incoming(bits))&&(phase<.409||phase>.634&&phase<1.07)
 }
 
 export function deliveries(view,enamel,geometry){

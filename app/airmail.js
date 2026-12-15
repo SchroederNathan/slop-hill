@@ -3,7 +3,7 @@ import {has,nextDelivery,postCount} from './story.js'
 
 export function posting(call,focus){
   if(!call)return false
-  return call.id===5||call.id>=6&&call.id<=8&&focus===call.id+26||call.id===9&&focus===35
+  return call.id===5&&focus===18||call.id>=6&&call.id<=8&&focus===call.id+26||call.id===15&&focus===35
 }
 
 export function postEvent(j,id,was){
@@ -23,17 +23,16 @@ export function postEvent(j,id,was){
   if(id>=128){
     hud.picked=next
     audio.fx('switch',.527,.692)
-    if(id===163&&!has(was,31))hud.say('A card reads “Harbour Air Post  ·  Flight 715”',t,4.72)
-    else if(id===163)hud.say('Only static. Finish Mae’s round first.',t,4.132)
-    else hud.say('An Air Post slot. Check the yellow plane on East Boulevard.',t,5.421)
+    hud.say('An Air Post slot. Look inside the plane on East Boulevard.',t,5.421)
     hud.bearing(t,19)
     return
   }
-  if(posting(j.call,id))return
-  if(id===35){
+  if(posting(j.call,id===49?35:id))return
+  if(id===49){
+    hud.picked=-1
     audio.fx('metal2',.211,.83,-.16)
     audio.fx('switch',.739,.711,.037,.216)
-    j.transmission(9,.717)
+    j.transmission(15,.717)
     view.flightAt=j.call.at
     if(j.settings.sway)j.input.follow=followPlane(frame,j.call.at-j.t)
     hud.taskTime=0
@@ -57,11 +56,11 @@ export function postEvent(j,id,was){
 }
 
 export function postReply(hud,id,bits,t){
-  if(id===9){
+  if(id===15){
     hud.say('Flight 715  ·  Round complete',t,5.265)
   }else if(id>=6&&id<=8){
     const count=postCount(bits)
-    if(count===3&&!has(bits,35))hud.say('A telephone is ringing in Exchange Square.',t,5.713)
+    if(count===3&&!has(bits,49))hud.say('A telephone is ringing in Exchange Square.',t,5.713)
     else hud.say(count+' of 3 letters delivered',t,3.111)
   }
 }

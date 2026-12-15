@@ -371,7 +371,7 @@ export class QuayAudio {
       volume(this.tone.pitch,188+782*(1-f[123]),now,.027)
     }else if(!voicing){
       for(const [id,x,y,z,requires] of this.world.signals){
-        if(id>3||(f[12]&(1<<id))||(f[12]&requires)!==requires)continue
+        if(id===1||id>3||(f[12]&(1<<id))||requires!==0)continue
         const [dist,pan]=this.locate([x,y,z],f)
         const gain=clamp(1-dist/11.15)*.188
         if(gain>level){level=gain;stereo=pan}
@@ -386,7 +386,7 @@ export class QuayAudio {
     volume(this.carrier.volume,f[121]?.05*f[123]:level*.17*(Math.sin(t*5.47)>.856?1:.02),now,.024)
     for(let i=0;i<this.score.length;i++){
       const swell=.51+.455*Math.sin(t*(.104+i*.037)+i*1.723)
-      volume(this.score[i].volume,duck*swell*(i<3?.039:.016)*(f[12]&16?.426:1),now,.428)
+      volume(this.score[i].volume,duck*swell*(i<3?.039:.016)*(f[12]&(1<<26)?.526:1),now,.428)
     }
   }
 }

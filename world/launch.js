@@ -110,7 +110,7 @@ function cabin(w){
   w.face([0,4.201,-6.128],[0,3.618,-5.992],[.171,3.476,-6.992],[.138,4.031,-7.119],strake)
 }
 
-// A moving mesh, used both on the old ferry reel and out beyond the wall.
+// The empty launch beyond the wall returns when the tin replica is taken.
 export function launch(){
   const w=new District()
   sides(w)

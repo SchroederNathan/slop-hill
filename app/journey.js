@@ -15,7 +15,7 @@ import {Controls} from './controls.js'
 import {Checkpoint,savePreferences} from './save.js'
 import {Hud} from './hud.js'
 import {QuayAudio} from './audio.js'
-import {notes,has,rescued,noteCount} from './story.js'
+import {notes,has,noteCount,intercepts,recorded,heard,current,calls,titles,endings,briefing,epilogues} from './story.js'
 import {logbook} from './chart.js'
 import voices from '../world/voices.js'
 import {Survival} from './survival.js'
@@ -254,7 +254,18 @@ export class Journey {
     }
   }
   read(id){
-    const [title,place,body,signature]=notes[id]
+    const track=calls[id],voice=voices[track]
+    const paper=voice?[titles[id],voice.speaker,voice.captions.map(v=>v[2]).join('\n\n'),'County exchange   /   Copy '+String(track+1).padStart(2,'0')]:notes[id]
+    if(!paper)return
+    const [title,place,body,signature]=paper
+    $('#read article').scrollTop=0
+    const play=$('#replay')
+    play.hidden=!voice
+    $('#read').classList.toggle('transcript',!!voice)
+    play.onclick=voice?()=>{
+      this.resume()
+      this.transmission(track,.27)
+    }:null
     $('#read .place').textContent=place
     $('#read h2').textContent=title
     $('#read .writing').textContent=body
@@ -290,7 +301,7 @@ export class Journey {
     this.survival.reset(true)
     this.survival.animate(0)
     if(!fresh&&this.world.signals.some(s=>s[0]===this.save.picked))this.hud.picked=this.save.picked
-    this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
+    this.view.crossingAt=has(this.frame[12],17)?this.t-arrival:null
     this.printDue=Infinity
     this.view.developAt=this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.stopAt=this.view.flightAt=-Infinity
     this.view.postTimes.fill(-Infinity)
@@ -317,7 +328,7 @@ export class Journey {
   event(id,was){
     const {audio,hud,t}=this
     if(id===hud.picked)hud.picked=-1
-    if(id>=31&&id<=35||id>=160&&id<=163)return postEvent(this,id,was)
+    if(id>=31&&id<=34||id>=160&&id<=162||id===49)return postEvent(this,id,was)
     if(filmEvent(this,id,was))return
     if(id===37){
       if(t-this.view.stopAt>.857){
@@ -331,7 +342,8 @@ export class Journey {
       audio.fx('switch',.42,1.48)
       audio.ping(523.25,.036,1.13,.12)
       audio.ping(659.26,.044,1.21,.33)
-      hud.say(rescued(was)?'Anthea is at Landing 3.':'Ben’s tin boat  ·  Stowed',t,4.4)
+      hud.picked=18
+      hud.say('A tin launch   ·   Take it to Landing Three',t,4.4)
       hud.bearing(t,14)
       return
     }
@@ -346,21 +358,17 @@ export class Journey {
       hud.taskTime=0
       return
     }
-    if(id===128+18){
-      hud.say('His tin boat is still in the window booth at the Last Stop.',t,5.9)
-      hud.picked=-1
+    if(id>=128){
+      const blocked=id-128
+      audio.fx('switch',.511,.694)
+      const [target,message]=blocked===18?[17,'There’s a little tin launch in the diner window.']:
+        blocked===29?[28,'A blue float is still down. Look for a note on the auction floor.']:
+        blocked===15?[current(was),'Three jacks are open. Find the bed, the car and the locker.']:
+        blocked===26?[15,'The book hasn’t come up from the exchange yet.']:
+        [35,'A telephone is ringing in Exchange Square.']
+      hud.say(message,t,5.94)
+      hud.picked=target
       hud.bearing(t,17)
-      return
-    }
-    if(id===27){
-      audio.fx('switch',.843,.864)
-      audio.fx('clang0',.266,.557,0,.234)
-      hud.helpTime=hud.guideTime=hud.taskTime=0
-      return
-    }
-    if(id===128+29){
-      hud.picked=-1
-      hud.say('Anthea’s still beyond the reef. Leave the blue float down.',t,4.3)
       return
     }
     if(id===29){
@@ -376,30 +384,20 @@ export class Journey {
       hud.say('Seven boats out. Seven boats home.',t,5.477)
       return
     }
-    if(id===26){
-      if(t-this.view.bellAt>3.33){
-        this.view.bellAt=t
-        this.view.roost.flee(t,'bell')
-        audio.bell()
-      }
+    if(endings.includes(id)){
+      hud.picked=-1
+      this.view.bellAt=t
+      this.view.roost.flee(t,'bell')
+      audio.bell()
+      this.transmission(calls[id],3.411)
+      this.ending=id
+      this.endTime=this.call.at+voices[this.call.id].duration+2.41
       return
     }
-    if(id===68||id===4){
+    if(id===68){
       this.view.roost.flee(t,'horn')
       audio.fx('signal',.866,1,.08)
-      if(id===68){
-        hud.say('One more long blast',t,4.48)
-      }else if(!rescued(was)){
-        audio.fx('reply',.805,1,-.58,3.445)
-        this.transmission(4,5.876)
-        this.endTime=this.call.at+voices[4].duration+1.07
-      }
-      return
-    }
-    if(id>=128){
-      audio.fx('switch')
-      hud.say(id===128+3?'Find the three shore receivers first.':'Tune the pilot channel on the bridge first.',t,4.3)
-      hud.bearing(t)
+      for(let i=0;i<3;i++)audio.fx('reply',.253-i*.062,.85+i*.167,[-.63,.33,.72][i],3.32+i*.456)
       return
     }
     if(id===21){
@@ -409,14 +407,21 @@ export class Journey {
       hud.helpTime=hud.guideTime=hud.taskTime=0
       return
     }
-    if(id===14||id===15){
-      audio.fx('switch',.971,.657)
+    if(calls[id]!=null){
+      const track=calls[id]
+      if(this.call?.id===track)return
+      if(intercepts.includes(id))audio.ping(839,.041)
+      if(id===27)audio.fx('clang0',.266,.557,0,.234)
       if(id===15){
-        const lit=has(this.frame[12],15)
-        hud.say(lit?'Glassy Point light restored':'Glassy Point light off',t,3.25)
-        if(lit)for(let i=0;i<2;i++)audio.ping(412,.061,.39,.126+i*.44,.996)
+        audio.fx('switch',.971,.657)
+        for(let i=0;i<2;i++)audio.ping(412,.061,.39,.126+i*.44,.996)
       }
-      hud.helpTime=hud.guideTime=hud.taskTime=0
+      if(id===35){
+        audio.fx('metal2',.213,.81,-.26)
+        audio.fx('switch',.72,.716,.034,.239)
+      }
+      this.transmission(track,id===35?.594:id===15?.894:.276)
+      if(recorded[id])hud.say(recorded[id]+'   ·   Entered in the book',t,3.8)
       return
     }
     if(id===44){
@@ -431,11 +436,9 @@ export class Journey {
       hud.picked=45
       hud.bearing(t,21)
     }
-    if(id>=5&&notes[id]){this.read(id);return}
-    if(id>=0&&id<=3){
-      audio.ping(839,.041)
-      if(!has(was,id))this.hud.picked=-1
-      this.transmission(id,.233)
+    if(notes[id]){
+      audio.rustle()
+      this.read(id)
     }
   }
   broadcast(){
@@ -446,9 +449,14 @@ export class Journey {
     hud.speech(id,s,this.settings.subtitles||!audio.available)
     if(s>voices[id].duration){
       this.call=null
-      if(id===5)hud.say('Both boats home  ·  Landing 3',t,5.77)
-      postReply(hud,id,this.frame[12],t)
-      if(id!==4)hud.bearing(t,13)
+      const bits=this.frame[12]
+      if(id===5)hud.say('The tin launch   /   Delivered',t,5.77)
+      if(id===4)hud.say('The sector light is turning again.',t,4.8)
+      if(id===9)hud.say(this.input.touch?'Check the exchange book on your map.':'M   ·   Check the exchange book',t,5.73)
+      if(intercepts.includes(id))hud.say(heard(bits)===3?'All three intercepts   ·   A new entry is open at St. Clair.':
+        heard(bits)+' of 3 county intercepts',t,5.28)
+      postReply(hud,id,bits,t)
+      if(!Number.isFinite(this.endTime))hud.bearing(t,17)
     }
   }
   tick(dt){
@@ -490,10 +498,13 @@ export class Journey {
     this.broadcast()
     if(this.t>=this.endTime&&playing()){
       this.endTime=Infinity
-      $('#homeward').textContent=has(f[12],17)?'Take Ben’s wind-up boat to the messenger line on Landing 3.':
-        'A tin boat still sits in the diner window. Take it to Ben at Landing 3.'
+      const bits=f[12]
+      $('#ending h2').textContent=titles[this.ending]
+      $('#ending .place').textContent='Last return   /   '+['I','II','III'][this.ending-46]
+      $('#ending .record').textContent=epilogues[this.ending]
+      $('#homeward').textContent=briefing(bits)
       hud.bearing(this.t,17)
-      $('#tally').textContent=`4 transmissions  ·  ${noteCount(f[12])} of ${Object.keys(notes).length} notes`
+      $('#tally').textContent=`${endings.filter(i=>has(bits,i)).length} of 3 returns  ·  ${noteCount(bits)} of ${Object.keys(notes).length} papers`
       this.open('ending')
     }
     if(playing()&&this.t>=this.printDue)finalPrint(this)
@@ -512,7 +523,7 @@ export class Journey {
     this.offshore.update(view,!!f[133]||view.highWater)
     audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,
       view.heard,view.u.immersed.value?2:view.highWater?1:0)
-    if(!f.panel.id)hud.draw(f,this.t,view.camera,input.touch,this.rail.active||posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
+    if(!f.panel.id)hud.draw(f,this.t,view.camera,input.touch,this.rail.active||this.call&&calls[f[13]]===this.call.id||posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
   }
   draw(){
     const {frame:f,t,view}=this

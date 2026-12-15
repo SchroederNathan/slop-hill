@@ -119,3 +119,26 @@
   #declaration .consequence{font-size:12px;line-height:1.25;min-height:2.57em}
   #unclaimed{margin-top:.36em;font-size:9px}
 }
+
+/* The line book keeps the evidence, addresses and a legible carbon
+   transcript for every voice. Keep the route visible while browsing. */
+#field-heading h2{font:400 clamp(30px,4.3vh,56px)/1.01 Evidence,Georgia,serif;
+  text-transform:none;letter-spacing:-.03em}
+#field-heading .place{margin:0 0 .6em}
+.entries .briefing{margin:.767em 0 1.02em;font:400 clamp(16px,1.24vw,21px)/1.31 Evidence,Georgia,serif;
+  color:#d9d3bf;max-width:43ch;text-wrap:pretty}
+.entries .division{margin-top:2.3em;margin-bottom:.671em;color:var(--gold)}
+#targets [data-record]{font:400 clamp(17px,2.12vh,24px)/1.21 Evidence,Georgia,serif}
+#read article{max-height:73dvh;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin}
+#read.transcript article{transform:rotate(.53deg);padding:6% 7%;background-color:#e3d9c3}
+#read.transcript .writing{font:400 clamp(15px,1.88vh,21px)/1.25 Evidence,Georgia,serif;letter-spacing:.007em}
+#read.transcript .signature{font:400 .64em/1.4 Log,monospace;text-transform:uppercase}
+#paper-actions{display:flex;justify-content:space-between;align-items:center}
+#paper-actions #replay{color:var(--gold)}
+#paper-actions #replay:before{content:'▷';margin-right:.68em}
+@media (max-width:600px){
+  #field-heading .place{font-size:9px}
+  #field-heading h2{font-size:31px}
+  #read.transcript .signature{font-size:10px}
+  #paper-actions #replay{font-size:10px}
+}
