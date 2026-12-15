@@ -30,6 +30,20 @@ async function section(body,output,first,last){
   }
 }
 
+// Some Pages locations can still be warming up after a deployment.
+// A failed subrequest must not close an otherwise valid media response.
+async function source(env,url){
+  for(let pass=0;pass<2;pass++){
+    let asset
+    try{asset=await env.ASSETS.fetch(url)}
+    catch(e){if(pass)throw e;continue}
+    if(asset.status===200&&asset.body)return asset.body
+    await asset.body?.cancel()
+    if(asset.status<500)break
+  }
+  throw new Error('Missing movie asset')
+}
+
 async function send(request,env,output,parts,first,last){
   let base=0
   try{
@@ -39,10 +53,9 @@ async function send(request,env,output,parts,first,last){
       if(base<=first)continue
       if(start>last)break
       // Do not forward the client's range or validators to a single part.
-      const asset=await env.ASSETS.fetch(new URL(path,request.url).href)
-      if(asset.status!==200||!asset.body)throw new Error('Missing movie asset')
-      if(first<=start&&last>=base-1)await asset.body.pipeTo(output,{preventClose:true})
-      else await section(asset.body,output,Math.max(0,first-start),Math.min(length-1,last-start))
+      const body=await source(env,new URL(path,request.url).href)
+      if(first<=start&&last>=base-1)await body.pipeTo(output,{preventClose:true})
+      else await section(body,output,Math.max(0,first-start),Math.min(length-1,last-start))
     }
     await output.close()
   }catch(error){
@@ -55,7 +68,7 @@ export default {
   async fetch(request,env,ctx){
     const path=new URL(request.url).pathname
     if(!Object.hasOwn(movies,path)||!['GET','HEAD'].includes(request.method))return env.ASSETS.fetch(request)
-    const {size,hash,parts}=movies[path]
+    const {size,hash,parts,whole}=movies[path]
     const etag='"'+hash+'"'
     const headers=new Headers({
       'Content-Type':'video/mp4','Accept-Ranges':'bytes','ETag':etag,
@@ -76,7 +89,8 @@ export default {
     headers.set('Content-Length',n)
     if(part)headers.set('Content-Range','bytes '+first+'-'+last+'/'+size)
     const {readable,writable}=new FixedLengthStream(n)
-    ctx.waitUntil(send(request,env,writable,parts,first,last))
+    const assets=whole&&first===0?[[whole,size]]:parts
+    ctx.waitUntil(send(request,env,writable,assets,first,last))
     return new Response(readable,{status:part?206:200,headers})
   },
 }

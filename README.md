@@ -197,7 +197,7 @@ The edit writes `exports/SLOP-HILL.mp4`, its optional embedded subtitles and a m
 
 #### Releasing to Pages
 
-A fresh checkout builds the HD edition. To include the current 4K master without recording again, put [the release MP4](https://slop-hill.pages.dev/SLOP-HILL-4K.mp4) at `exports/SLOP-HILL.mp4` before running `npm run build`. The build checks both files against `tools/trailer-hashes.json`, splits the original master into 12 MiB assets below the Pages limit and enables the quality selector. Only the two movie URLs go through the Pages Function. It assembles the requested byte range as it streams the file. All game assets stay static.
+A fresh checkout builds the HD edition. To include the current 4K master without recording again, put [the release MP4](https://slop-hill.pages.dev/SLOP-HILL-4K.mp4) at `exports/SLOP-HILL.mp4` before running `npm run build`. The build checks both files against `tools/trailer-hashes.json`, splits the original master into 12 MiB assets below the Pages limit and enables the quality selector. Only the two movie URLs go through the Pages Function. It serves the start of HD from one file and uses 2 MiB pieces for later seeks. It streams just the requested byte range for either edition. All game assets stay static.
 
 Run `node tools/pages.mjs dry-run` to validate the build and prepare the manifest. After the Pages Direct Upload service accepts the assets, use `node tools/pages.mjs preview` and set `BASE` to the returned URL including the trailing slash. Run the checks below, then publish with `node tools/pages.mjs publish`. Use the same build with `--legacy` to keep the original site current. Repeat the checks on production. The two 4K checks need a build that includes the matching master.
 
@@ -213,7 +213,7 @@ NATIVE=1 node tools/check-trailer.mjs chromium
 NATIVE=1 node tools/check-playback.mjs
 ```
 
-The mobile HD test seeks over a 6 Mbps connection with 125 ms of latency. The range check compares bytes at each 4K part boundary and across the full download. The uninterrupted playback test checks for all 900 frames, dropped frames and buffering on the test machine.
+The mobile HD test seeks over a 6 Mbps connection with 125 ms of latency. The range check compares bytes at each part boundary and across the full download for both editions. The uninterrupted playback test checks for all 900 frames, dropped frames and buffering on the test machine.
 
 ### Two-game preview
 

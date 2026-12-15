@@ -3,7 +3,7 @@
 import {strict as assert} from 'node:assert'
 import {readFileSync,existsSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {partSize,nativePath} from './film-pages.mjs'
+import {partSize,hdPartSize,nativePath} from './film-pages.mjs'
 
 const origin=process.env.BASE||'https://slop-hill.pages.dev/'
 const master=process.env.MASTER||'exports/SLOP-HILL.mp4'
@@ -23,10 +23,14 @@ async function test(route,path){
   const cached=await fetch(url,{headers:{'If-None-Match':etag}})
   assert.equal(cached.status,304)
   const joins=[]
-  if(route===nativePath){
-    for(let at=partSize;at<size-387;at+=partSize){
-      joins.push([(at-207)+'-'+(at+387),at-207,at+387])
-    }
+  const step=route===nativePath?partSize:hdPartSize
+  for(let at=step;at<size-387;at+=step){
+    joins.push([(at-207)+'-'+(at+387),at-207,at+387])
+  }
+  // Chromium reopens an unbounded range when a user scrubs the HD stream.
+  if(route==='/trailer.mp4'){
+    const offset=Math.floor(size*.59)
+    joins.push([offset+'-',offset,size-1])
   }
   for(const [range,start,end] of [
     ...joins,['0-1',0,1],['1000-1023',1000,1023],['131059-150000',131059,150000],
@@ -59,6 +63,6 @@ async function test(route,path){
     pos+=piece.length
   }
   assert.equal(pos,size)
-  console.log(url.href,size,'bytes,',joins.length,'part boundaries, HEAD, prefix, middle, suffix, open, overlong, invalid, stale and full ranges passed')
+  console.log(url.href,size,'bytes,',joins.length,'seek ranges, HEAD, prefix, middle, suffix, open, overlong, invalid, stale and full ranges passed')
 }
 for(const [route,path] of editions)await test(route,path)

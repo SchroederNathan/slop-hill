@@ -6,13 +6,14 @@ import {join} from 'node:path'
 import assert from 'node:assert/strict'
 
 export const partSize=12*1024*1024
+export const hdPartSize=2*1024*1024
 export const nativePath='/SLOP-HILL-4K.mp4'
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex')
 const proof='tools/trailer-hashes.json'
 
 export function filmPages(master='exports/SLOP-HILL.mp4',ledger=proof){
   const web=readFileSync('public/trailer.mp4')
-  const hd={size:web.length,hash:digest(web),parts:[['/trailer.mp4',web.length]]}
+  const hd={size:web.length,hash:digest(web),whole:'/trailer.mp4'}
   const films={'/trailer.mp4':hd}
   const source=readFileSync('edge/trailer.js','utf8')
   const hashes=existsSync(ledger)&&JSON.parse(readFileSync(ledger))
@@ -22,6 +23,19 @@ export function filmPages(master='exports/SLOP-HILL.mp4',ledger=proof){
   if(hashes)assert.equal(hashes.hd,hd.hash,'Refresh trailer hashes with trailer-edit.py site')
   function assemble(dir,verify){
     assert.equal(digest(readFileSync(join(dir,'trailer.mp4'))),hd.hash)
+    const segment=(edition,chunk)=>{
+      const key='/trailer/'+edition+'-'+digest(chunk).slice(0,24)+'.bin'
+      const path=join(dir,key)
+      if(verify)assert(readFileSync(path).equals(chunk),'Corrupt movie segment '+key)
+      else writeFileSync(path,chunk)
+      return [key,chunk.length]
+    }
+    // Keep the single HD asset for immediate startup. A seek deep into the
+    // file should never require the Function to consume the entire prefix.
+    hd.parts=[]
+    for(let p=0;p<web.length;p+=hdPartSize){
+      hd.parts.push(segment('hd',web.subarray(p,p+hdPartSize)))
+    }
     if(native){
       const file=openSync(master,'r')
       const hash=createHash('sha256'),parts=[]
@@ -30,11 +44,7 @@ export function filmPages(master='exports/SLOP-HILL.mp4',ledger=proof){
           const chunk=Buffer.alloc(Math.min(partSize,bytes-p))
           assert.equal(readSync(file,chunk,0,chunk.length,p),chunk.length)
           hash.update(chunk)
-          const key='/trailer/4k-'+digest(chunk).slice(0,24)+'.bin'
-          const path=join(dir,key)
-          parts.push([key,chunk.length])
-          if(verify)assert(readFileSync(path).equals(chunk),'Corrupt master segment '+key)
-          else writeFileSync(path,chunk)
+          parts.push(segment('4k',chunk))
         }
       }finally{closeSync(file)}
       assert.equal(hash.digest('hex'),hashes.native,'The local master belongs to a different release')
