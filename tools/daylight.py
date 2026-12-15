@@ -6,7 +6,7 @@ from PIL import Image
 
 atlas,rows,x,y=map(int,sys.argv[1:])
 for name,w,h in [('atlas',atlas,atlas),('probes',x,y)]:
-    layers=np.fromfile('.work/'+name+'.rgba','uint8').reshape(h,w,3,4)
+    layers=np.fromfile('.work/'+name+'.rgba','uint8').reshape(h,w,3 if name=='atlas' else 6,4)
     if name=='atlas':
         assert not np.any(layers[rows:,:,:,:3])
         layers=layers[:rows]

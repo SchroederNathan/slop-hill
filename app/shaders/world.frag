@@ -78,16 +78,19 @@ vec3 streetLight(vec3 ray,float r){
 // sealed rooms
 // Decode each path class before combining them in linear light. The last
 // channel remains the visibility of the open sky, used by cabin glass.
-vec4 irradiance(vec3 p,vec3 ng) {
+vec4 irradiance(vec3 p,vec3 ng,vec3 n) {
     vec4 skyPaths;
     vec3 solar,fixtures;
-    if(lightUV.x<=0.)return probeLight(p,ng);
+    if(lightUV.x<=0.)return probeLight(p,ng,n);
     vec2 size=vec2(textureSize(atlas,0));
     vec2 a=lightUV*vec2(1.,size.x/size.y);
     skyPaths=textureLod(atlas,a,0.);
     solar=textureLod(atlas,a+vec2(0.,1./3.),0.).rgb;
     fixtures=textureLod(atlas,a+vec2(0.,2./3.),0.).rgb;
     return decodeLight(skyPaths,solar,fixtures);
+}
+vec4 irradiance(vec3 p,vec3 ng){
+    return irradiance(p,ng,ng);
 }
 vec3 perturb(vec3 ng,vec3 p,vec2 uv,vec2 xy){
     vec3 a=dFdx(p),b=dFdy(p);
@@ -224,7 +227,7 @@ float lampShadow(highp sampler2DArray source,int id,vec3 dir,float r,vec3 n){
     return mix(mix(a0,a1,t.x),mix(a2,a3,t.x),t.y);
 }
 vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 relief){
-    vec4 ir=irradiance(p,ng);
+    vec4 ir=irradiance(p,ng,n);
     ir.a*=ir.a;
     vec3 skylight=vec3(.178,.227,.264)*ir.a*skyGain;
     vec3 incident=skylight+ir.rgb*.79*gi+.0019*skyGain+lightning*.34*ir.a;

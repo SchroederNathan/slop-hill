@@ -195,6 +195,17 @@ struct Irradiance {
     Irradiance operator+(Irradiance a)const{return {dome+a.dome,solar+a.solar,bulbs+a.bulbs,sky+a.sky};}
     Irradiance operator*(float k)const{return {dome*k,solar*k,bulbs*k,sky*k};}
 };
+struct Pixel{uint8_t r,g,b,a;};
+using Layers=array<Pixel,3>;
+Layers pack(Irradiance q){
+    auto byte=[](float f){return uint8_t(255*sqrtf(clamp(f,0.f,1.f))+.5f);};
+    auto rgb=[&](V a,unsigned char channel){
+        V i=a*2.f;
+        return Pixel{byte(i.x),byte(i.y),byte(i.z),channel};
+    };
+    return {rgb(q.dome,byte(q.sky)),rgb(q.solar,255),rgb(q.bulbs,255)};
+}
+#include "moments.h"
 V sun,emission;
 struct Rose {
     V p,n;
@@ -225,7 +236,7 @@ struct Rose {
 
 constexpr V sky{.178f,.227f,.264f};
 int bounces;
-Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
+Irradiance trace(V origin,V normal,int samples,uint32_t seed,Moments *field=nullptr){
     RNG rng{seed};
     Irradiance sum;
     Frame tangent(normal);
@@ -233,8 +244,17 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
     for(int j=0;j<samples;j++){
         float u=(j+rng.next())/samples;
         float phi=j*.61803398875f+offset;
-        V d=tangent.hemisphere(u,phi-floorf(phi)),p=origin;
-        if(sphere&&(j&1))d=d*(-1.f);
+        V d,p=origin;
+        if(field){
+            // Equal solid angles. A cosine-weighted hemisphere would
+            // oversample vertical rays and miss many horizontal windows.
+            float y=1.f-2.f*u;
+            float radius=sqrtf(max(0.f,1.f-y*y));
+            float angle=6.28318530718f*(phi-floorf(phi));
+            d=V{radius*cosf(angle),y,radius*sinf(angle)};
+        }else d=tangent.hemisphere(u,phi-floorf(phi));
+        const V incoming=d;
+        Irradiance path;
         V throughput{1,1,1};
         for(int k=0;k<=bounces;k++){
             float dist=1000.f;
@@ -243,8 +263,8 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
             throughput=throughput*tint;
             if(!s){
                 float dome=.38f+.62f*max(0.f,d.y);
-                if(k==0&&tint.x==1.f)sum.sky+=dome;
-                else sum.dome=sum.dome+throughput*sky*dome;
+                if(k==0&&tint.x==1.f)path.sky+=dome;
+                else path.dome=path.dome+throughput*sky*dome;
                 break;
             }
             if(k==bounces)break;
@@ -252,11 +272,11 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
             if(dot(n,d)>0)n=n*(-1.f);
             p=p+d*dist+n*.002f;
             throughput=throughput*s->colour;
-            sum.bulbs=sum.bulbs+throughput*localLight(p,n);
+            path.bulbs=path.bulbs+throughput*localLight(p,n);
             float weight=dot(n,sun);
             if(weight>0){
                 float end=1000.f;
-                if(!scene.ray<true>(p,sun,end))sum.solar=sum.solar+throughput*emission*rose.sample(p,sun,end)*weight;
+                if(!scene.ray<true>(p,sun,end))path.solar=path.solar+throughput*emission*rose.sample(p,sun,end)*weight;
             }
             if(k>0){
                 float survival=clamp(throughput.high()*3.f,.1f,.8f);
@@ -265,20 +285,12 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
             }
             d=Frame(n).hemisphere(rng.next(),rng.next());
         }
+        sum=sum+path;
+        if(field)field->add(incoming,path);
     }
     return sum*(1.f/samples);
 }
 struct Chart{int x,y,w,h;V corner,u,v,n;};
-struct Pixel{uint8_t r,g,b,a;};
-using Layers=array<Pixel,3>;
-Layers pack(Irradiance q){
-    auto byte=[](float f){return uint8_t(255*sqrtf(clamp(f,0.f,1.f))+.5f);};
-    auto rgb=[&](V a,unsigned char channel){
-        V i=a*2.f;
-        return Pixel{byte(i.x),byte(i.y),byte(i.z),channel};
-    };
-    return {rgb(q.dome,byte(q.sky)),rgb(q.solar,255),rgb(q.bulbs,255)};
-}
 template<class F>void parallel(int jobs,int threads,F work){
     atomic<int> next{0};
     vector<thread> pool;
@@ -313,7 +325,7 @@ void fixtureShadows(const vector<Light>& lamps,int threads){
     cout<<"Projected "<<lamps.size()<<" lamps with "<<depth.size()<<" shadow rays"<<endl;
 }
 int main(int argc,char**argv){
-    if(argc!=5)return 2;
+    if(argc!=5&&argc!=6)return 2;
     auto zero=chrono::steady_clock::now();
     int samples=stoi(argv[1]),nprobe=stoi(argv[2]),threads=stoi(argv[3]);
     bounces=stoi(argv[4]);
@@ -342,6 +354,31 @@ int main(int argc,char**argv){
     scene.nodes.reserve(count);
     scene.build(0,count);
     cout<<"Tracing "<<count<<" triangles, "<<lights<<" lamps, "<<nfaces<<" charts, "<<samples<<" samples, "<<bounces<<" bounces"<<endl;
+    if(argc==6){
+        if(string(argv[5])!="--verify")return 2;
+        // Independent cosine-weighted estimates for normals read from
+        // stdin, at exactly the same points as the compressed fields.
+        int m,n;
+        cin>>m>>n;
+        vector<V> positions(m),normals(n);
+        for(V& p:positions)cin>>p.x>>p.y>>p.z;
+        for(V& d:normals){cin>>d.x>>d.y>>d.z;d=norm(d);}
+        vector<Probe> test(m);
+        vector<Irradiance> reference(m*n);
+        parallel(m,threads,[&](int i){
+            Moments field;
+            V p=positions[i];
+            auto value=trace(p,{0,1,0},nprobe,i+77,&field);
+            test[i]=packProbe(value,field,nprobe);
+            for(int j=0;j<n;j++){
+                int k=i*n+j;
+                reference[k]=trace(p,normals[j],samples,93751+k);
+            }
+        });
+        ofstream(".work/probe-audit.rgba",ios::binary).write((char*)test.data(),test.size()*sizeof(Probe));
+        ofstream(".work/probe-audit.rgb",ios::binary).write((char*)reference.data(),reference.size()*sizeof(Irradiance));
+        return 0;
+    }
     fixtureShadows(sources,threads);
     if(!samples)return 0;
     vector<Layers> atlas(size*size);
@@ -355,7 +392,7 @@ int main(int argc,char**argv){
         for(int x=0;x<q.w;x++){
             V p=q.corner+q.u*((x+.5f)/q.w)+q.v*((y+.5f)/q.h)+q.n*.004f;
             int index=q.x+x+size*(q.y+y);
-            field[index]=trace(p,q.n,samples,index,false);
+            field[index]=trace(p,q.n,samples,index);
         }
         if(++done%3500==0)cout<<done<<" / "<<rows.size()<<" chart rows"<<endl;
     });
@@ -379,14 +416,16 @@ int main(int argc,char**argv){
     });
     ofstream(".work/atlas.rgba",ios::binary).write((char*)atlas.data(),atlas.size()*sizeof(Layers));
     cout<<"Tracing "<<px*py*pz<<" free-space probes at "<<nprobe<<" samples"<<endl;
-    vector<Layers> probes(px*py*pz);
+    vector<Probe> probes(px*py*pz);
     parallel(py*pz,threads,[&](int row){
         for(int x=0;x<px;x++){
             V p=start+V{float(x),float(row/pz),float(row%pz)}*spacing;
             int id=x+px*row;
-            probes[id]=pack(trace(p,{0,1,0},nprobe,id+79,true));
+            Moments field;
+            auto value=trace(p,{0,1,0},nprobe,id+79,&field);
+            probes[id]=packProbe(value,field,nprobe);
         }
     });
-    ofstream(".work/probes.rgba",ios::binary).write((char*)probes.data(),probes.size()*sizeof(Layers));
+    ofstream(".work/probes.rgba",ios::binary).write((char*)probes.data(),probes.size()*sizeof(Probe));
     cout<<"Completed in "<<chrono::duration<float>(chrono::steady_clock::now()-zero).count()<<" s"<<endl;
 }
