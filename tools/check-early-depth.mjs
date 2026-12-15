@@ -1,10 +1,18 @@
 // Remove just the depth-only faces and replay the same draw list. Catch
 // clipping errors before fog, exposure, motion history or tone mapping.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright'
+import {mkdirSync} from 'node:fs'
+import {chromium,webkit,firefox} from 'playwright'
 import {LessEqualDepth,EqualDepth} from 'three'
 
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+const driver=process.env.DRIVER||'chromium'
+const opts=driver==='chromium'?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']}:{}
+if(driver==='firefox'&&process.platform==='darwin'){
+  const home=process.cwd()+'/.work/fx-home'
+  mkdirSync(home+'/Library/Application Support/Firefox/Profiles',{recursive:true})
+  opts.env={...process.env,HOME:home,CFFIXED_USER_HOME:home}
+}
+const browser=await ({chromium,webkit,firefox})[driver].launch(opts)
 try{
   for(const portrait of [false,true]){
     const viewport=portrait?{width:435,height:845}:{width:1366,height:768}
@@ -89,7 +97,7 @@ try{
       }
       return {...result,gl:r.getContext().getError()}
     },{portrait,LessEqualDepth,EqualDepth})
-    console.log(portrait?'portrait':'landscape',stats)
+    console.log(driver,portrait?'portrait':'landscape',stats)
     assert.deepEqual(errors,[])
     assert.equal(stats.gl,0)
     assert(stats.main>=12&&stats.mirror>=6&&stats.masks>100)
