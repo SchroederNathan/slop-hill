@@ -44,7 +44,7 @@ import {grid} from '../world/lighting.js'
 import common from './shaders/common.glsl?raw'
 import worldF,{worldV} from './surface.js'
 import screenV from './shaders/screen.vert?raw'
-import fogF from './shaders/fog.frag?raw'
+import {seaFog} from './mist.js'
 import horizon from './shaders/horizon.glsl?raw'
 import finalF from './shaders/finish.frag?raw'
 import tone from './shaders/tone.glsl?raw'
@@ -134,7 +134,7 @@ export class View {
     this.rooms=world.rooms
     this.adaption=1
     this.fires=world.fires
-    this.options={weather:'passing',rain:null,temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
+    this.options={weather:'passing',rain:null,temporal:true,mist:1,exposure:2.67,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.095}
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
       lookouts:Array.from({length:maxLookouts},(_,i)=>{
@@ -161,7 +161,7 @@ export class View {
       clipDepth:new T.Vector2(1/this.camera.near-1/this.camera.far,1/this.camera.far),
       waterImage:this.dummy,sceneImage:this.image.texture,sceneDepth:this.image.depthTexture,
       air:this.haze.texture,bloomTex:this.bloom2.texture,
-      pixel:new T.Vector2(1,1),sampleOffset:0,mist:1,steps:20,ao:1,film:1,reliefQuality:1,exposure:4,strength:.2,rain:0,
+      pixel:new T.Vector2(1,1),sampleOffset:0,mist:1,ao:1,film:1,reliefQuality:1,exposure:4,strength:.2,rain:0,
     })
     const u=this.u
     this.lightWeather=lightWeather(this,initial)
@@ -210,7 +210,7 @@ export class View {
     const post=(frag,vars=u)=>new T.ShaderMaterial({
       vertexShader:screenV,fragmentShader:frag,uniforms:vars,depthTest:false,depthWrite:false,
     })
-    this.fog=post(common+fogF)
+    this.fog=seaFog(this,post)
     this.final=post(common+tone+finalF.replace('// horizon integral',horizon))
     exposureMeter(this)
     this.blur=post(bloomF,uniforms({src:null,axis:new T.Vector2(),threshold:.21}))
@@ -257,10 +257,10 @@ export class View {
     const low=ratio==='eco',high=ratio==='native'||ratio==='ultra'
     this.eco=low
     this.u.canopyScale.value=low?(this.mobile?.75:.5):high?1:.75
-    this.options.steps=low?10:high?28:20
     this.u.reliefQuality.value=low?.56:high?1.5:1
     this.u.aoSlices.value=low?2:high?4:3
-    this.haze.setSize(Math.ceil(x/(low?3:2)),Math.ceil(y/(low?3:2)))
+    this.haze.setSize(x,y)
+    this.fog.resize(x,y,low,high)
     const div=low?3:high?1.55:2
     this.mirror.setSize(Math.ceil(x/div),Math.ceil(y/div))
     this.bloom1.setSize(Math.ceil(x/4),Math.ceil(y/4))
@@ -444,7 +444,7 @@ export class View {
     if(o.water)this.reflection(dir)
     this.rain.visible=rain>.001&&!u.immersed.value
     this.prepare(camera,'colour')
-    for(const k of ['steps','ao','film'])u[k].value=o[k]
+    for(const k of ['ao','film'])u[k].value=o[k]
     this.room=roomAt(this.rooms,p)
     const gain=this.room.name==='bridge'?.48:this.room.name==='trolley'?.812:1.436
     // The canopy encloses a valley with a bright clearing around the glasshouse.
@@ -460,7 +460,7 @@ export class View {
     u.strength.value=o.bloom
     r.setRenderTarget(this.image)
     r.render(this.scene,camera)
-    this.screen(this.fog,this.haze)
+    this.fog.integrate()
     this.updateExposure?.(dt,this.temporal.stable===0&&o.temporal)
     const b=this.blur.uniforms
     b.src.value=this.image.texture
