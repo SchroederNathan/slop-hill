@@ -1,3 +1,4 @@
+import {busPoint,platform,frontExit,rearExit} from '../world/omnibus.js'
 import {houses,postPoint,stepsTo} from '../world/postal.js'
 import {shorePoint,mezz} from '../world/depot.js'
 import {airPoint,floor,door as ramp} from '../world/flight.js'
@@ -42,7 +43,11 @@ const climb=[[0,0,-6.918],[0,.178,-2.657],...Array.from({length:15},(_,i)=>atCor
 const gallery=[[0,0,15.642],[0,0,8.918],[-13.69,0,8.81],[-13.704,0,7.684],[-13.716,mezz,-2.314],
   [-13.688,mezz,-8.36],[7.136,mezz,-8.374],[10.512,mezz,-8.357],[11.747,mezz,-7.136]].map(shorePoint)
 const boardingFlight=[[-5.846,0,ramp],[-4.623,0,ramp],[-.538,floor,ramp],[.052,floor,ramp],[.027,floor,1.101]].map(airPoint)
+const throughBus=[[2.613,0,frontExit],[1.922,0,frontExit],[.094,platform,frontExit],
+  [.036,platform,3.037],[0,platform,-.365],[.044,platform,rearExit],[2.628,0,rearExit]].map(busPoint)
 export const routes={
+  boardingBus:throughBus,
+  leavingBus:throughBus.slice().reverse(),
   airmail:[...boardingFlight,30,airPoint([.118,floor,-.392]),31],
   ...Object.fromEntries(houses.map(h=>['home'+h.id,[postPoint(h,0,5.239),postPoint(h,0,3.636),stepsTo(h),postPoint(h,0,4.416)]])),
   disembark:boardingFlight.slice().reverse(),
