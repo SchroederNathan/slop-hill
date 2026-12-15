@@ -45,7 +45,7 @@ export class Journey {
   }
   checkpoint(){
     if(!this.started)return
-    this.save.update(this.frame)
+    this.save.update(this.frame,this.hud.picked)
     this.lastSave=this.t
   }
   apply(){
@@ -175,6 +175,7 @@ export class Journey {
     if(mode==='journal'){
       logbook(this.world,this.frame,this.hud.picked,this.input.touch,id=>{
         this.hud.picked=id
+        this.checkpoint()
         this.hud.bearing(this.t,23)
         this.resume()
       },id=>this.read(id))
@@ -205,6 +206,7 @@ export class Journey {
     this.showTitle=false
     this.started=true
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
+    if(!fresh&&this.world.signals.some(s=>s[0]===this.save.picked))this.hud.picked=this.save.picked
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
     this.view.windAt=this.view.bellAt=this.view.returnAt=-Infinity
     this.input.tune(false)
@@ -225,7 +227,6 @@ export class Journey {
   }
   event(id,was){
     const {audio,hud,t}=this
-    this.checkpoint()
     if(id===hud.picked)hud.picked=-1
     if(id===17){
       audio.fx('switch',.42,1.48)
@@ -355,7 +356,10 @@ export class Journey {
       hud.say('Mercy Pier',this.t,2.4)
     }
     if(f[11]!==before[11])audio.fx('switch',.746,f[11]?1:.88)
-    if(f[15]!==before[15])this.event(f[14],before[12])
+    if(f[15]!==before[15]){
+      this.event(f[14],before[12])
+      this.checkpoint()
+    }
     if(this.t-this.lastSave>2.61)this.checkpoint()
     this.broadcast()
     if(this.t>=this.endTime&&playing()){

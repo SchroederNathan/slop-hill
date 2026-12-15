@@ -19,14 +19,16 @@ for(const mask of [0,1,0xffff,0x1ffff,0x800005,0xffffff,0x1000001,0x8100801f,0xf
   store.set('low-water/1',JSON.stringify({pose:start,progress:mask,lamp}))
   const prev=new Checkpoint()
   assert.equal(prev.progress,mask)
+  assert.equal(prev.picked,-1)
   const s=prev.resume(sim)
   assert.equal(s[12],mask)
   assert.equal(!!s[11],lamp)
   assert(s.every(Number.isFinite))
-  prev.update(s)
+  prev.update(s,34)
   const reload=new Checkpoint()
   assert.equal(reload.resume(sim)[12],mask)
   assert.equal(reload.lamp,lamp)
+  assert.equal(reload.picked,34)
 }
 // Collecting item 31 must never reset receiver 0.
 sim.spawn([0,0,0,0,0],1)

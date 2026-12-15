@@ -26,17 +26,20 @@ export class Checkpoint {
   constructor(){
     const c=read(slot),p=c?.pose
     this.persisted=true
+    this.picked=-1
     if(Array.isArray(p)&&p.length===5&&p.every(Number.isFinite)&&
        Math.abs(p[0])<=161&&p[2]>=-173&&p[2]<=161&&p[1]>=-4&&p[1]<62&&Number.isSafeInteger(c.progress)){
       this.pose=p
       this.progress=c.progress<0?c.progress>>>0:c.progress
       this.lamp=!!c.lamp
+      if(Number.isInteger(c.picked)&&c.picked>=0&&c.picked<=52)this.picked=c.picked
       const a=c.line
       if(Array.isArray(a)&&a.length===4&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<100&&
         a[1]>=0&&a[1]<=1.54&&Math.abs(a[2])<1&&Math.abs(a[3])<3)this.line=a
     }
   }
-  update(frame){
+  update(frame,picked=-1){
+    this.picked=picked
     this.progress=frame[12]
     if(!this.pose)this.pose=[...start]
     if(frame[10]&&frame[16]>-4){
@@ -44,7 +47,7 @@ export class Checkpoint {
     }
     this.lamp=!!frame[11]
     this.line=Array.from(frame.subarray(128,132))
-    this.persisted=store(slot,{pose:this.pose,progress:this.progress,lamp:this.lamp,line:this.line})
+    this.persisted=store(slot,{pose:this.pose,progress:this.progress,lamp:this.lamp,line:this.line,picked:this.picked})
   }
   resume(sim){
     const f=sim.spawn(this.pose,this.progress,this.line)
