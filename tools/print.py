@@ -508,18 +508,18 @@ for i in range(11):
 for x in [11,44,122,179,209]: rule(x,74,x,254,1,'#948c72')
 crest(177,233,25,rust,'#e4d9b9')
 text('M. Dobson',67,271,92,16,'script',coal,2,6)
-for j,name in enumerate(['ALTITUDE','AIR SPEED']):
+for j,name in enumerate(['ALTITUDE','AIR SPEED','SPEED','OIL']):
     canvas('cockpit'+str(j),128,128,'#151914')
     for i in range(50):
         t=i*2*math.pi/50
         x,y=math.sin(t),-math.cos(t)
         r=49 if i%5==0 else 54
         rule(64+x*59,64+y*59,64+x*r,64+y*r,2 if i%5 else 3,
-           '#cf7335' if j==1 and 28<=i<39 else paper)
+           '#cf7335' if j==1 and 28<=i<39 or j>=2 and i>40 else paper)
         if i%5==0:
-            text(str(i//5 if j==0 else i*4),64+x*41,64+y*41,8 if not j or i==0 else 16,12,'normal',paper)
+            text(str(i//5 if j==0 else i*4 if j==1 else i*2),64+x*41,64+y*41,8 if not j or i==0 else 16,12,'normal',paper)
     text(name,64,49,39,8,'normal',paper)
-    text('FT' if not j else 'KTS',64,83,16,7,'normal',paper)
+    text(['FT','KTS','MPH','PSI'][j],64,83,16,7,'normal',paper)
 
 
 for i,(number,street) in enumerate([('18','HERON ROW'),('7','ORCHARD LANE'),('61','CABLE ROW')]):
@@ -576,6 +576,19 @@ rule(29,168,210,168,2,sea)
 text('ONE  BAG  ONLY',119,202,188,30,'normal',sea,14)
 canvas('busStop',248,59,'#751e10')
 text('STOP REQUESTED',124,30,222,31,'strong',paper,5)
+canvas('runCard',245,341,'#e6dabe')
+text('MORROW  TRANSIT',122,32,201,27,'strong',sea,4)
+text('CAR  964       RUN  09',122,61,173,16,'mono',rust,9)
+for i,name in enumerate(['SOUTH  EXIT','ST. CLAIR','MARKET','EAST  RD','QUAY','DOCKS','MERCY  PIER']):
+    y=85+i*23
+    rule(12,y,232,y,1,'#776952')
+    text(name,66,y+12,88,13,'mono',coal,5)
+    text('%d'%(8+i*3),151,y+11,21,14,'marker',sea,4,4)
+    text('VU' if i<5 else '—',201,y+11,22,13,'marker',sea,4,-5)
+for x in [12,122,179,232]:rule(x,85,x,246,2,'#807659')
+rule(12,246,232,246,2,'#807659')
+text('By boat',146,268,113,29,'marker',rust,3,6)
+text('L. Bell',73,304,109,32,'script',sea,6,8)
 canvas('keyhole',122,59,'#172725')
 text('LETTERS',61,30,115,29,'normal',paper,14)
 
