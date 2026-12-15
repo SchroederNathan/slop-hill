@@ -1,5 +1,6 @@
 // The original harbour survey, overprinted after the stranding. All plotted
 // features use the same metre grid as the town. Z increases down the sheet.
+import {spot,course} from '../world/flight.js'
 import {heading,shipOrigin} from '../world/channel.js'
 import {boarding,gangEnd,stairX} from '../world/access.js'
 import {loop,fork,mainTrail,grid} from '../world/parkland.js'
@@ -63,7 +64,7 @@ function soundings(){
 }
 
 export function surveySheet(world){
-  const lots=world.blocks.filter(b=>b[4]>7&&b[3]>6&&b[5]>4&&Math.abs(b[6]-heading)>.02&&b[2]>-70&&Math.abs(b[0])<150&&b[2]<150)
+  const lots=world.blocks.filter(b=>(b[4]>7||b[4]>3.4&&b[3]>7.7&&b[5]>7.4&&b[1]>2)&&b[3]>6&&b[5]>4&&Math.abs(b[6]-heading)>.02&&b[2]>-70&&Math.abs(b[0])<150&&b[2]<150)
   const stacks=world.blocks.filter(([x,y,z,w,h,d])=>x< -62&&x> -150&&z< -10&&z> -75&&w*d>13&&w*d<135&&y<3&&h>1.8)
   const ground=world.blocks.filter(([x,y,z,w,h,d,a])=>h>1.06&&y-h*.5<1.12&&y+h*.5>.97&&w*d<88&&
     w*d>.94&&Math.abs(x)<153&&z<152&&z> -117&&Math.abs(a-heading)>.01)
@@ -107,6 +108,9 @@ export function surveySheet(world){
     <rect x="-8" y="-76" width="16" height="15" fill="url(#hatch)" stroke="${ink}" stroke-width=".49"/>
     <text class="coast" fill="${ink}" transform="translate(2 -34) rotate(-90)">M.V. HESPER</text>
   </g>
+  <g transform="translate(${spot[0]} ${spot[2]}) rotate(${degrees(course)})">
+    <path d="M-1 4.4L0 5.35 1 4.4V1.85L7.33 1.3V-1L1 -1.38 .31 -6 3 -6.4V-7.65H-3V-6.4L-.31 -6 -1 -1.38 -9.58 -1.17V1.1L-1 1.85Z" fill="#dbb562" stroke="${ink}" stroke-width=".53"/>
+  </g>
   <path d="${plank}" stroke="#983922" stroke-width="1.88" stroke-dasharray="1.61 .62"/>
   <rect ${area} fill="url(#grid)"/>
   <g fill="${ink}" class="labels">
@@ -131,6 +135,9 @@ export function surveySheet(world){
     <text x="-39" y="43">ORPHEUM</text><text x="133" y="39">MARKET ST</text>
     <text x="-20" y="-90">LANDING 3</text><text x="4" y="139">TUNNELS</text>
     <text x="-130" y="71.7">HERRING ROW</text>
+    <text x="113" y="39">AIR POST</text><text x="24" y="85">EXCHANGE SQ.</text>
+    <text x="-49" y="-4">CABLE ROW</text><text x="-49" y="82">ORCHARD LN.</text>
+    <text x="124" y="85">HERON ROW</text>
     </g>
     <text x="2" y="155.3">50 M</text>
     <path d="M-23 158v3h50v-3M-13 158v3M-3 158v3M7 158v3M17 158v3" fill="none" stroke="${ink}" stroke-width=".77"/>
