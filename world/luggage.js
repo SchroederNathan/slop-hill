@@ -51,11 +51,11 @@ function rounded(w,cx,y,z,xr,yr,r,depth,m){
     w.face([cx,y,z+depth],p(j,.013,1),p(k,.013,1),null,m)
   }
 }
-export function suitcase(k){
-  const w=new District()
+// Measured from the floor when set down, or below the hook on the goods line.
+export function bag(w,k,bottom=0){
   const leather=mat(k%3?'grime':'plate',body[k],.586+.131*k)
   const x=.338+(k%3)*.047,h=.215+(k%4)*.022
-  const bottom=-1.27-(k%3)*.086,top=bottom+2*h,y=bottom+h
+  const top=bottom+2*h,y=bottom+h
   const tuck=k%2?lac:rubber,d=.111+.02*(k%3),r=.065
   for(const s of [-1,1]){
     rounded(w,0,y,0,x,h,r,s*d,leather)
@@ -83,6 +83,11 @@ export function suitcase(k){
   w.box([side,y+.076,d+.021],[.082,.133,.008],label,false,-.122)
   for(let i=0;i<=3;i++)w.box([side,y+.097-i*.018,d+.026],[i===3?.036:.057,.004,.006],tar,false,-.122)
   w.box([side,y+.117,d+.028],[.019,.013,.003],red)
+  return {top,x,d}
+}
+export function suitcase(k){
+  const w=new District()
+  const {top}=bag(w,k,-1.27-(k%3)*.086)
   const hook=top+.093
   w.tube([0,-.121,0],[0,hook+.034,0],.014,chain,7)
   for(let i=0;i<6;i++){

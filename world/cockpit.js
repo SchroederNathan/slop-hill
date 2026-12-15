@@ -12,7 +12,7 @@ const housing=mat('plate',0x333633,1.134)
 const trimEdge=mat('grime',0x888780,.571)
 const black=mat('grime',0x222826,.416)
 
-function instrument(f,x,y,r,type,angle){
+export function instrument(f,x,y,r,type,angle){
   const p=[x,y,0]
   const rows=[[1.047,0],[1.041,.194],[1.012,.266],[.964,.294],[.919,.276],[.875,.17]]
     .map(([u,v])=>[u*r,v*r])
