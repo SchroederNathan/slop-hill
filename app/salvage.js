@@ -8,6 +8,7 @@ import {stack} from './assets.js'
 import worldF,{worldV} from './surface.js'
 import common from './shaders/common.glsl?raw'
 
+import {culler} from './visibility.js'
 import {decode,placement} from './scans.js'
 
 async function modelData(){
@@ -89,41 +90,6 @@ export function populate(view,world,pack){
     groups.push({items,meshes,span:Math.max(...model.size)})
   }
   view.u.fireTree.value=view.rays.finish()
-  const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
-  view.arrange=(camera,pass)=>{
-    const shadow=pass==='sun'||pass==='torch'
-    const mirror=pass==='mirror'
-    const oc=view.occlusion
-    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-    planes.setFromProjectionMatrix(vp)
-    const p=camera.position
-    for(const {items,meshes,span} of groups){
-      const pieces=meshes.length===1
-      for(const mesh of meshes)mesh.count=0
-      for(const item of items){
-        const size=item.scale*span
-        const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
-        const d2=dx*dx+dy*dy+dz*dz
-        const max=size>17?431:pieces?Math.min(77,(8+size*105)*(view.mobile?.7:1)):shadow?200:Math.min(255,20+size*38)
-        if(d2>max*max)continue
-        sphere.center.set(item.x,item.y+size*.32,item.z)
-        sphere.radius=size*.96
-        if(pass!=='sun'&&!planes.intersectsSphere(sphere))continue
-        if(!shadow&&d2>9.){
-          if(item.bounds?oc.box(item.bounds):oc.hides(item.x,item.y+size*.32,item.z,size,size,size))continue
-        }
-        if(mirror&&size<.14&&d2>10.)continue
-        const d=(mirror?1.847:1.)*(item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2))/(view.mobile?.73:1)
-        const tier=pieces||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
-        if(mirror&&d>32+size*39)continue
-        const mesh=meshes[tier]
-        mesh.setMatrixAt(mesh.count++,item.matrix)
-      }
-      for(const mesh of meshes){
-        mesh.visible=mesh.count>0
-        if(mesh.count)mesh.instanceMatrix.needsUpdate=true
-      }
-    }
-  }
+  view.arrange=culler(groups,view.occlusion,view.mobile)
   return {props,depth}
 }

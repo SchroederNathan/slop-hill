@@ -1,0 +1,82 @@
+import {strict as assert} from 'node:assert'
+import * as T from 'three'
+import {build} from '../world/index.js'
+import {random,TAU} from '../world/build.js'
+import catalogue from '../world/catalogue.js'
+import {culler} from '../app/visibility.js'
+import {Occlusion} from '../app/occlusion.js'
+
+const world=build()
+const oc=new Occlusion(world.occluders)
+const groups=new Map(),camera=new T.PerspectiveCamera(61,1.778,.06,512)
+let count=0
+for(const {id,p,s} of [...world.plants,...world.props,...world.pieces]){
+  const pieces=typeof id==='number'
+  if(!groups.has(id))groups.set(id,{items:[],meshes:[],span:pieces?1:Math.max(...catalogue[id].size)})
+  const [x,y,z]=p,scale=Array.isArray(s)?Math.max(...s):s
+  const point=new T.Vector3(x,y,z)
+  const bounds=!pieces&&Math.max(...catalogue[id].size)>10?new T.Box3().setFromCenterAndSize(point,new T.Vector3(...catalogue[id].size).multiplyScalar(scale)):null
+  groups.get(id).items.push({x,y,z,scale,bounds,matrix:count++})
+}
+const actual=new Int8Array(count),expected=new Int8Array(count)
+for(const [id,g] of groups)for(let t=0;t<(typeof id==='number'?1:3);t++){
+  g.meshes.push({setMatrixAt(j,i){actual[i]=t},instanceMatrix:{
+    addUpdateRange(start,count){this.limit=count;assert.equal(start,0)},
+    clearUpdateRanges(){this.limit=0},
+  }})
+}
+const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
+function reference(mobile,pass){
+  const p=camera.position,shadow=pass==='torch'||pass==='sun',mirror=pass==='mirror'
+  planes.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  for(const [id,{items,span}] of groups){
+    const piece=typeof id==='number'
+    for(const {x,y,z,scale,matrix,bounds} of items){
+      const s=scale*span
+      const d2=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2
+      const limit=s>17?431:piece?Math.min(77,(8+s*105)*(mobile?.7:1)):shadow?200:Math.min(255,20+s*38)
+      if(d2>limit*limit)continue
+      sphere.center.set(x,y+s*.32,z)
+      sphere.radius=s*.96
+      if(pass!=='sun'&&!planes.intersectsSphere(sphere))continue
+      if(!shadow&&d2>9&&(bounds?oc.box(bounds):oc.hides(x,y+s*.32,z,s,s,s)))continue
+      if(mirror&&s<.14&&d2>10)continue
+      const d=(mirror?1.847:1.)*(bounds?bounds.distanceToPoint(p):Math.sqrt(d2))/(mobile?.73:1)
+      if(mirror&&d>32+s*39)continue
+      expected[matrix]=piece||d<Math.min(22,6*s+.85)?0:d<Math.min(58,16*s+6)?1:2
+    }
+  }
+}
+const rand=random(7188)
+let checks=0,views=0,visited=0,submitted=0
+for(const mobile of [false,true]){
+  const arrange=culler(Array.from(groups.values()),oc,mobile)
+  for(let i=0;i<25;i++){
+    const x=i?rand(-153,153):-1.82,z=i?rand(-161,154):31.8,y=i?rand(1.4,15.2):1.65
+    const yaw=i?rand(-TAU,TAU):-.059
+    for(const pass of ['sun','torch','mirror','colour']){
+      camera.position.set(x,pass==='mirror'?-y:y,z)
+      camera.rotation.set(rand(-.65,.08),yaw,0,'YXZ')
+      camera.updateMatrixWorld()
+      oc.from(camera.position,pass==='mirror'?.027:-Infinity)
+      actual.fill(-1)
+      expected.fill(-1)
+      const tested=arrange(camera,pass)
+      reference(mobile,pass)
+      if(pass==='colour'||pass==='mirror'){
+        visited+=tested
+        views++
+      }
+      const diff=actual.findIndex((a,j)=>a!==expected[j])
+      assert.equal(diff,-1,'LOD mismatch for '+diff+' in '+pass)
+      for(const {meshes} of groups.values())for(const m of meshes){
+        if(!m.visible)continue
+        assert.equal(m.instanceMatrix.limit,m.count*16)
+        submitted+=m.count
+      }
+      checks+=count
+    }
+  }
+}
+assert(visited<views*count*.5)
+console.log({count,checks,submitted,averageVisited:Math.round(visited/views)})

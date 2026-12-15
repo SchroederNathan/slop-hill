@@ -1,0 +1,94 @@
+import * as T from 'three'
+
+// Group instances of a similar size into spatial cells. A broad view may
+// contain the trunks on a distant bank and none of the ground litter there.
+// Keep each cell's exact union of bounding spheres for the six plane tests.
+export function partition(groups,mobile){
+  const byKey=new Map()
+  const point=new T.Vector3(),shell=new T.Sphere()
+  for(const {meshes,items,span} of groups){
+    const pieces=meshes.length===1
+    for(const item of items){
+      const {x,y,z}=item
+      const s=item.size=span*item.scale
+      const max=s>17?431:pieces?Math.min(77,(8+s*105)*(mobile?.7:1)):Math.min(255,20+s*38)
+      const shadow=s>17?431:pieces?max:200
+      item.meshes=meshes
+      item.limit=max*max
+      item.shadow=shadow*shadow
+      // Divide the short range litter once more so a few large bricks
+      // do not keep a whole patch of fine grit alive at seventy metres.
+      const k=pieces?(s<.118?0:s<.39?1:2):s<1.511?3:s<7.793?4:5
+      const side=k===0?8:k===5?32:16
+      const key=[k,Math.floor(x/side),Math.floor(y/side),Math.floor(z/side)].join('/')
+      let bin=byKey.get(key)
+      if(!bin){
+        bin={items:[],box:new T.Box3(),limit:0,shadow:0}
+        byKey.set(key,bin)
+      }
+      bin.items.push(item)
+      bin.limit=Math.max(bin.limit,max)
+      bin.shadow=Math.max(bin.shadow,shadow)
+      shell.set(point.set(x,y+s*.32,z),s*.96)
+      bin.box.expandByPoint(point.set(x-shell.radius,shell.center.y-shell.radius,z-shell.radius))
+      bin.box.expandByPoint(point.set(x+shell.radius,shell.center.y+shell.radius,z+shell.radius))
+    }
+  }
+  const bins=Array.from(byKey.values())
+  for(const b of bins){
+    b.box.getBoundingSphere(shell)
+    b.center=shell.center.clone()
+    b.limit=(b.limit+shell.radius)**2
+    b.shadow=(b.shadow+shell.radius)**2
+  }
+  return bins
+}
+
+export function culler(groups,occlusion,mobile){
+  const bins=partition(groups,mobile)
+  const meshes=groups.flatMap(g=>g.meshes)
+  const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
+  return (camera,pass)=>{
+    const sun=pass==='sun',shadow=sun||pass==='torch',mirror=pass==='mirror'
+    const p=camera.position
+    const scale=(mirror?1.847:1)/(mobile?.73:1)
+    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    planes.setFromProjectionMatrix(vp)
+    for(const mesh of meshes)mesh.count=0
+    let visited=0
+    for(const bin of bins){
+      if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit))continue
+      if(!sun&&!planes.intersectsBox(bin.box))continue
+      visited+=bin.items.length
+      for(const item of bin.items){
+        const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
+        const d2=dx*dx+dy*dy+dz*dz
+        if(d2>(shadow?item.shadow:item.limit))continue
+        const size=item.size
+        sphere.center.set(item.x,item.y+size*.32,item.z)
+        sphere.radius=size*.96
+        if(!sun&&!planes.intersectsSphere(sphere))continue
+        if(!shadow&&d2>9.){
+          if(item.bounds?occlusion.box(item.bounds):occlusion.hides(item.x,sphere.center.y,item.z,size,size,size))continue
+        }
+        if(mirror&&size<.14&&d2>10.)continue
+        const d=scale*(item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2))
+        if(mirror&&d>32+size*39)continue
+        const tier=item.meshes.length===1||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
+        const mesh=item.meshes[tier]
+        mesh.setMatrixAt(mesh.count++,item.matrix)
+      }
+    }
+    for(const mesh of meshes){
+      mesh.visible=mesh.count>0
+      if(!mesh.visible)continue
+      // WebGL only needs the compacted prefix, even for a group with
+      // thousands of potential instances in other parts of town.
+      const a=mesh.instanceMatrix
+      a.clearUpdateRanges()
+      a.addUpdateRange(0,mesh.count*16)
+      a.needsUpdate=true
+    }
+    return visited
+  }
+}
