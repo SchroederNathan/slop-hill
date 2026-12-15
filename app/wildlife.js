@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {magnification} from './projection.js'
 import {flock,pose} from '../world/roost.js'
 import {birdModel} from '../world/gull.js'
 import common from './shaders/common.glsl?raw'
@@ -45,7 +46,7 @@ export function wildlife(view){
   view.updateFlock=(frame,t,p)=>{
     const eye=p.toArray()
     view.heard=roost.update(t,eye,frame[9],frame[5])
-    const zoom=Math.min(9,Math.max(1,view.camera.projectionMatrix.elements[5]/1.697))
+    const zoom=magnification(view.camera)
     const limit=zoom*(view.mobile?.761:1)
     for(const m of models)m.mesh.count=0
     let close=false

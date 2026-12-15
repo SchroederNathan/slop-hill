@@ -1,3 +1,4 @@
+import {magnification} from './projection.js'
 import {wildlife} from './wildlife.js'
 import {request} from './stop.js'
 import {eaves} from './roofs.js'
@@ -266,9 +267,10 @@ export class View {
     const mirror=pass==='mirror'
     const oc=this.occlusion
     if(!shadow)oc.from(camera.position,mirror?this.u.mirrorPlane.value+.027:-Infinity)
+    const zoom=shadow?1:magnification(camera)
     const scale=mirror?2.05/this.mirror.height:shadow?.00134:1.05/this.height
     for(const {mesh,bounds,range,counts} of this.buildings){
-      const d=bounds.distanceToPoint(camera.position)
+      const d=bounds.distanceToPoint(camera.position)/zoom
       const close=!range||d<range*(mirror?.704:1)
       mesh.visible=close&&(shadow||!oc.box(bounds))
       if(!mesh.visible)continue
@@ -358,7 +360,8 @@ export class View {
       u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
-    for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range
+    const zoom=magnification(camera)
+    for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range*zoom
     const gatherRain=rain>0&&this.eaves.needs(p)
     if(gatherRain||!this.cacheFar||p.distanceTo(this.lastSun)>10)this.prepare(camera,'sun')
     if(gatherRain)this.eaves.update(p)

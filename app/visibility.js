@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {magnification} from './projection.js'
 
 // Group instances of a similar size into spatial cells. A broad view may
 // contain the trunks on a distant bank and none of the ground litter there.
@@ -51,19 +52,21 @@ export function culler(groups,occlusion,mobile){
   return (camera,pass)=>{
     const sun=pass==='sun',shadow=sun||pass==='torch',mirror=pass==='mirror'
     const p=camera.position
-    const scale=(mirror?1.847:1)/(mobile?.73:1)
+    const zoom=shadow?1:magnification(camera)
+    const scale=(mirror?1.847:1)/((mobile?.73:1)*zoom)
+    const gain2=zoom*zoom
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     planes.setFromProjectionMatrix(vp)
     for(const mesh of meshes)mesh.count=0
     let visited=0
     for(const bin of bins){
-      if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit))continue
+      if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
       if(!sun&&!planes.intersectsBox(bin.box))continue
       visited+=bin.items.length
       for(const item of bin.items){
         const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
         const d2=dx*dx+dy*dy+dz*dz
-        if(d2>(shadow?item.shadow:item.limit))continue
+        if(d2>(shadow?item.shadow:item.limit*gain2))continue
         const size=item.size
         sphere.center.set(item.x,item.y+size*.32,item.z)
         sphere.radius=size*.96
@@ -71,7 +74,7 @@ export function culler(groups,occlusion,mobile){
         if(!shadow&&d2>9.){
           if(item.bounds?occlusion.box(item.bounds):occlusion.hides(item.x,sphere.center.y,item.z,size,size,size))continue
         }
-        if(mirror&&size<.14&&d2>10.)continue
+        if(mirror&&size<.14&&d2>10*gain2)continue
         const d=scale*(item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2))
         if(mirror&&d>32+size*39)continue
         const tier=item.meshes.length===1||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2

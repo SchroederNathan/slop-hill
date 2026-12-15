@@ -28,6 +28,7 @@ for(const [id,g] of groups)for(let t=0;t<(typeof id==='number'?1:3);t++){
 const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
 function reference(mobile,pass){
   const p=camera.position,shadow=pass==='torch'||pass==='sun',mirror=pass==='mirror'
+  const zoom=shadow?1:Math.max(1,Math.tan(61*Math.PI/360)/Math.tan(camera.fov*Math.PI/360))
   planes.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   for(const [id,{items,span}] of groups){
     const piece=typeof id==='number'
@@ -35,13 +36,13 @@ function reference(mobile,pass){
       const s=scale*span
       const d2=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2
       const limit=s>17?431:piece?Math.min(77,(8+s*105)*(mobile?.7:1)):shadow?200:Math.min(255,20+s*38)
-      if(d2>limit*limit)continue
+      if(Math.sqrt(d2)/zoom>limit)continue
       sphere.center.set(x,y+s*.32,z)
       sphere.radius=s*.96
       if(pass!=='sun'&&!planes.intersectsSphere(sphere))continue
       if(!shadow&&d2>9&&(bounds?oc.box(bounds):oc.hides(x,y+s*.32,z,s,s,s)))continue
-      if(mirror&&s<.14&&d2>10)continue
-      const d=(mirror?1.847:1.)*(bounds?bounds.distanceToPoint(p):Math.sqrt(d2))/(mobile?.73:1)
+      if(mirror&&s<.14&&d2/zoom**2>10)continue
+      const d=(mirror?1.847:1.)*(bounds?bounds.distanceToPoint(p):Math.sqrt(d2))/(mobile?.73:1)/zoom
       if(mirror&&d>32+s*39)continue
       expected[matrix]=piece||d<Math.min(22,6*s+.85)?0:d<Math.min(58,16*s+6)?1:2
     }
@@ -51,7 +52,9 @@ const rand=random(7188)
 let checks=0,views=0,visited=0,submitted=0
 for(const mobile of [false,true]){
   const arrange=culler(Array.from(groups.values()),oc,mobile)
-  for(let i=0;i<25;i++){
+  for(let i=0;i<38;i++){
+    camera.fov=i<25?61:i%4===0?75:i%2===1?10.6:22
+    camera.updateProjectionMatrix()
     const x=i?rand(-153,153):-1.82,z=i?rand(-161,154):31.8,y=i?rand(1.4,15.2):1.65
     const yaw=i?rand(-TAU,TAU):-.059
     for(const pass of ['sun','torch','mirror','colour']){
