@@ -1,6 +1,6 @@
 // Compare the complete player loop at the call box, on a flooded street,
 // and in arm's reach of each body. Timed frames include sound and fixed ticks.
-import {chromium} from 'playwright'
+import {driver,launchRenderer} from './render-driver.mjs'
 import {strict as assert} from 'node:assert'
 import {mkdirSync,writeFileSync} from 'node:fs'
 mkdirSync('.work/shots',{recursive:true})
@@ -18,9 +18,9 @@ const realtime=!!process.env.REALTIME
 if(realtime)assert(traverse&&process.argv.length===3&&!batch,'REALTIME requires Traverse without BATCH')
 assert(Number.isInteger(batch)&&batch>=0&&Number.isInteger(length)&&length>0)
 const capture=process.env.CANVAS
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+const browser=await launchRenderer()
 try{
-  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
+  const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch&&driver!=='firefox'})
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,253))})
   // A local reference bundle can be built from an earlier revision with
@@ -50,7 +50,7 @@ try{
     if(j.display.loadedTextures!==j.settings.textures)throw Error('Profile requires a texture reload')
     return [v.width,v.height,preset,j.display.loadedTextures,v.r.getContext().getParameter(v.r.getContext().MAX_TEXTURE_IMAGE_UNITS)]
   },preset)
-  console.log('Render',setup,batch?'batch size '+batch:realtime?'real time':'presented')
+  console.log('Render',setup,batch?'batch size '+batch:realtime?'real time':'presented',driver,browser.version())
   const cases=[
     ['Square',0,0,0,false,0],
     ['Clerk',6,3.45,0,true,.92],

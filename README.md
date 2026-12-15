@@ -183,7 +183,7 @@ for bundle in "$before" "$after" "$after" "$before"; do
 done
 ```
 
-`Traverse` runs 840 fixed simulation steps from the square through the market. It switches on the torch, passes the fires and swings during an encounter. The report includes the actual drawing buffer size, distance, shadow cascade changes, browser frame intervals and the number of intervals over 50 ms. Adaptive resolution stays off. Use the same browser and device and run one test at a time.
+`Traverse` runs 840 fixed simulation steps from the square through the market. It switches on the torch, passes the fires and swings during an encounter. The report includes the actual drawing buffer size, distance, shadow cascade changes, browser frame intervals and the number of intervals over 50 ms. Adaptive resolution stays off. Use the same browser and device and run one test at a time. Chromium is the default. Set `DRIVER=webkit` or `DRIVER=firefox` to repeat a profile in another installed Playwright browser.
 
 Add `REALTIME=1` to the Traverse command to drive the normal game loop for 14 seconds of game time. The simulation can take multiple fixed steps on a long frame. The torch and strike follow game time and the frame count can vary. Use the fixed-step version for matching images.
 
