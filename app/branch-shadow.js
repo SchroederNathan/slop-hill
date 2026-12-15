@@ -36,8 +36,8 @@ export function branchShadows(view,groups,depth){
     return {items,castings,span}
   })
   const frustum=new T.Frustum(),ball=new T.Sphere(),vp=new T.Matrix4()
-  const low=view.mobile
   function arrange(centre){
+    const low=view.mobile||view.shadows<2
     frustum.setFromProjectionMatrix(vp)
     for(const {items,castings,span} of plants){
       for(const mesh of castings)mesh.count=0
@@ -69,7 +69,7 @@ export function branchShadows(view,groups,depth){
     const {u,r}=view
     const requested=width*u.canopyScale.value
     const move=requested!==side||!vp.equals(u.sunNearVP.value)
-    const period=low||view.eco?1/15.1:1/30.5
+    const period=1/[10.2,15.2,30.5,30.5][view.shadows]
     if(!move&&time>=stamp&&time-stamp<period&&Math.abs(u.rain.value-wet)<.08)return
     if(move){
       vp.copy(u.sunNearVP.value)

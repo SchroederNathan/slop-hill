@@ -53,7 +53,8 @@ export function downpour(view){
   // so that ripples stay anchored to the wet asphalt as the viewer walks.
   const snap=v=>Math.round(v*n/span)*span/n
   view.updateRings=(amount,p,floor)=>{
-    geometry.instanceCount=Math.ceil(capacity*Math.min(1,.033+amount*.967))
+    const fraction=[.45,.72,1,1][view.detail]
+    geometry.instanceCount=Math.ceil(capacity*fraction*Math.min(1,.033+amount*.967))
     waves.visible=steps.active(u.time.value,1)
     const wet=(amount>.001||waves.visible)&&p.y<=10.5
     const prints=tracks.prepare(p,floor)

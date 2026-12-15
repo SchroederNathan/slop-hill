@@ -89,7 +89,7 @@ export function localShadows(view,lights,span){
       a.mesh.geometry=a.levels[a.distance<7.3?2:3]
     }
     scene.overrideMaterial=view.depthMaterial
-    const budget=view.mobile||view.eco?2:view.width*view.height>2500000?4:3
+    const budget=Math.min(view.mobile?2:4,1+view.shadows)
     for(let i=0;i<Math.min(budget,candidates.length);i++){
       const {p,actor,height,d2,radius,id}=candidates[i]
       centroid.copy(actor.root.position)

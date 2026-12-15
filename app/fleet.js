@@ -40,10 +40,10 @@ export function fleet(view,vehicles,glass,geometry){
     groups.push({tiers,items})
   }
   const planes=new T.Frustum(),vp=new T.Matrix4()
-  view.arrangeCars=(camera,pass,mist=0,reach=Infinity)=>{
+  view.arrangeCars=(camera,pass,mist=0,reach=Infinity,bias=1)=>{
     const sun=pass==='sun',torch=pass==='torch',mirror=pass==='mirror'
     const p=camera.position
-    const scale=(mirror?2.143:1.)*(view.mobile?1.31:1)*Math.tan(camera.fov*Math.PI/360)/.589
+    const scale=bias*(mirror?2.143:1.)*(view.mobile?1.31:1)*Math.tan(camera.fov*Math.PI/360)/.589
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     planes.setFromProjectionMatrix(vp)
     for(const {tiers,items} of groups){

@@ -1,3 +1,4 @@
+import {preset,dimensions,tiers,reflections} from './graphics.js'
 import {magnification} from './projection.js'
 import {channelWatch} from './channel-watch.js'
 import {wildlife} from './wildlife.js'
@@ -115,6 +116,8 @@ export class View {
     this.scene=new T.Scene()
     this.camera=new T.PerspectiveCamera(61,1,.05,994)
     this.reflected=this.camera.clone()
+    this.mirrorEye=vec()
+    this.mirrorDir=vec()
     this.torchCamera=new T.PerspectiveCamera(53,1,.078,33)
     this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,.2,775)
     this.shadowCamera.layers.set(1)
@@ -251,25 +254,51 @@ export class View {
     this.cacheFar=false
     this.lastSun.set(1e5,0,1e5)
   }
-  resize(w,h,ratio='high',density=devicePixelRatio){
-    const caps={eco:820000,high:2470000,ultra:4900000,native:Infinity}
-    const screenScale=Math.min(density,Math.sqrt((caps[ratio]||caps.high)/(w*h)))
-    const x=Math.max(2,Math.round(w*screenScale)),y=Math.max(2,Math.round(h*screenScale))
+  resize(w,h,settings='high',density=devicePixelRatio,adaptive=1){
+    const s=typeof settings==='string'?preset(settings,this.mobile):settings
+    const {width:x,height:y,floor}=dimensions(w,h,density,s,this.mobile,adaptive,this.r.capabilities.maxTextureSize)
+    this.scaleFloor=floor
     this.width=x;this.height=y
     this.r.setSize(x,y,false)
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
     this.image.setSize(x,y)
     this.temporal.resize(x,y)
-    const low=ratio==='eco',high=ratio==='native'||ratio==='ultra'
-    this.eco=low
-    this.u.canopyScale.value=low?(this.mobile?.75:.5):high?1:.75
-    this.u.reliefQuality.value=low?.56:high?1.5:1
-    this.u.aoSlices.value=low?2:high?4:3
+
+    // Scale each pass independently. A smaller drawing buffer alone leaves
+    // most of the vertex and shadow work untouched.
+    const detail=this.detail=tiers.indexOf(s.detail)
+    const shade=this.shadows=tiers.indexOf(s.shadows)
+    const wet=this.reflectionLevel=reflections.indexOf(s.reflection)
+    this.eco=detail===0
+    this.u.reliefQuality.value=[.52,.78,1,1.5][detail]
+    this.u.aoSlices.value=Math.max(1,tiers.indexOf(s.occlusion)+1)
+    this.options.ao=s.occlusion==='off'?0:1
+    this.options.temporal=s.antiAlias
+    this.options.water=wet>0
+    this.options.rays=s.fireShadows
+    this.options.bounce=s.gi
+    this.u.canopyScale.value=[.375,.625,.75,1][shade]
+    const near=Math.min(this.mobile?2048:4096,[1536,2560,3584,4096][shade])
+    const far=Math.min(this.mobile?1536:3072,[1024,1792,2560,3072][shade])
+    const spot=Math.min(this.mobile?768:1280,[448,704,1024,1280][shade])
+    if(this.nearSun.width!==near||this.farSun.width!==far){
+      this.nearSun.setSize(near,near)
+      this.farSun.setSize(far,far)
+      this.u.sunPixel.value.set(1/near,1/far)
+      this.resetShadows()
+    }
+    if(this.spot.width!==spot){
+      this.spot.setSize(spot,spot)
+      // Also bind a valid comparison texture before the first torch frame.
+      this.r.initRenderTarget(this.spot)
+    }
     this.haze.setSize(x,y)
-    this.fog.resize(x,y,low,high)
-    const div=low?3:high?1.55:2
-    this.mirror.setSize(Math.ceil(x/div),Math.ceil(y/div))
+    this.fog.resize(x,y,tiers.indexOf(s.volumetrics),wet)
+    const div=[Infinity,3,2,1.55][wet]
+    this.mirror.setSize(Math.max(1,Math.ceil(x/div)),Math.max(1,Math.ceil(y/div)))
+    this.mirrorTime=-Infinity
+    this.u.waterImage.value=this.dummy
     this.bloom1.setSize(Math.ceil(x/4),Math.ceil(y/4))
     this.bloom2.setSize(Math.ceil(x/4),Math.ceil(y/4))
     this.u.pixel.value.set(1/x,1/y)
@@ -316,11 +345,15 @@ export class View {
     // resolves the surface but won't remove the fog between us and it.
     const mist=shadow?0:this.u.mist.value
     const reach=(86+Math.max(0,this.camera.position.y-7)*1.75)/Math.max(.01,mist)
-    const scale=mirror?2.05/this.mirror.height:torch?.00204:sun?.00134:1.05/this.height
+    const bias=sun?1:torch?[2.38,1.54,1,.92][this.shadows]:
+      mirror&&this.reflectionLevel===1?2.18:[1.87,1.29,1,.91][this.detail]
+    const scale=bias*(mirror?2.05/this.mirror.height:torch?.00204:sun?.00134:1.05/this.height)
+    const trim=(mirror?.704:1)/Math.max(1,Math.sqrt(bias))
+    if(!shadow)this.coastalRange(camera.position,mist,mirror)
     for(const {mesh,bounds,hull,range,counts} of this.buildings){
       const metres=bounds.distanceToPoint(camera.position)
       const d=metres/zoom
-      const close=metres<reach&&(!range||d<range*(mirror?.704:1))
+      const close=metres<reach&&(!range||d<range*trim)
       mesh.visible=close&&(sun||frustum.intersectsBox(hull)&&(torch||!oc.box(bounds))&&
         (!clip||(clip.below?hull.min.y<=clip.y:hull.max.y>=clip.y)))
       if(!mesh.visible)continue
@@ -330,11 +363,27 @@ export class View {
       mesh.geometry.setDrawRange(0,counts[k])
     }
     this.cast?.prepare(camera,pass)
-    this.arrangeCars(camera,pass,mist,reach)
-    this.arrange?.(camera,pass,clip,mist,reach)
+    this.arrangeCars(camera,pass,mist,reach,bias)
+    this.arrange?.(camera,pass,clip,mist,reach,bias)
   }
   reflection(dir){
     const {r,u,reflected:c,camera}=this
+    const t=u.time.value,plane=u.mirrorPlane.value
+    // Reduced reflections reproject the *last* mirror image with the VP
+    // that made it. Refresh immediately for cuts, lamp cues, zoom, sharp
+    // turns, rising water and every individual ray of a photographic plate.
+    if(this.reflectionLevel===1&&!this.plate&&t>this.mirrorTime&&t-this.mirrorTime<.049&&
+      this.mirrorEye.distanceToSquared(camera.position)<.16**2&&this.mirrorDir.dot(dir)>.9994&&
+      this.mirrorLamp===u.flashOn.value&&Math.abs(u.lightning.value-this.mirrorFlash)<.09&&
+      Math.abs(this.mirrorHeight-plane)<.022&&this.mirrorInside===u.immersed.value&&
+      c.fov===camera.fov&&(this.temporal.stable||!this.options.temporal))return
+    this.mirrorTime=t
+    this.mirrorEye.copy(camera.position)
+    this.mirrorDir.copy(dir)
+    this.mirrorFlash=u.lightning.value
+    this.mirrorLamp=u.flashOn.value
+    this.mirrorHeight=plane
+    this.mirrorInside=u.immersed.value
     c.copy(camera)
     // Water ripples can sample outside the current print tile.
     if(c.view?.enabled)c.clearViewOffset()
@@ -480,6 +529,7 @@ export class View {
     this.underwater(p,time)
     this.captureBodies()
     if(o.water)this.reflection(dir)
+    else this.mirrorTime=-Infinity
     this.rain.visible=rain>.001&&!u.immersed.value
     this.prepare(camera,'colour')
     for(const k of ['ao','film'])u[k].value=o[k]
@@ -500,15 +550,18 @@ export class View {
     r.render(this.scene,camera)
     this.fog.integrate()
     if(!this.plate?.framed)this.updateExposure?.(dt,this.temporal.stable===0&&o.temporal)
-    const b=this.blur.uniforms
-    b.src.value=this.image.texture
-    b.threshold.value=.23
-    b.axis.value.set(1.35/this.bloom1.width,0)
-    this.screen(this.blur,this.bloom1)
-    b.src.value=this.bloom1.texture
-    b.axis.value.set(0,1.35/this.bloom1.height)
-    b.threshold.value=0
-    this.screen(this.blur,this.bloom2)
+    if(o.bloom>0){
+      const b=this.blur.uniforms
+      b.src.value=this.image.texture
+      b.threshold.value=.23
+      b.axis.value.set(1.35/this.bloom1.width,0)
+      this.screen(this.blur,this.bloom1)
+      b.src.value=this.bloom1.texture
+      b.axis.value.set(0,1.35/this.bloom1.height)
+      b.threshold.value=0
+      this.screen(this.blur,this.bloom2)
+      u.bloomTex.value=this.bloom2.texture
+    }else u.bloomTex.value=this.dummy
     if(this.plate)return this.plate.integrate(this)
     this.screen(this.final,this.temporal.input)
     this.temporal.finish(this)

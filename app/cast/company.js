@@ -86,7 +86,8 @@ export class Company {
       }
       if(a.root.visible){
         a.mesh.visible=true
-        a.mesh.geometry=a.levels[a.kind==='Kit'?2:d<4.1**2?1:d<11**2?2:3]
+        const coarse=this.view.shadows<2
+        a.mesh.geometry=a.levels[a.kind==='Kit'?(coarse?3:2):d<4.1**2&&!coarse?1:d<11**2?2:3]
       }
     }
     this.closest.sort((a,b)=>a.distance-b.distance)
@@ -97,7 +98,7 @@ export class Company {
     const mirror=pass==='mirror'
     const scale=pass==='torch'?829:mirror?this.view.mirror.height*.641:this.view.height
     const focal=scale*magnification(camera)
-    const budget=this.view.eco?1.26:1
+    const budget=[1.69,1.22,1,.95][this.view.detail]
     for(const a of this.members.values()){
       if(!a.root.visible)continue
       if(a.kind==='Kit'){
@@ -105,7 +106,7 @@ export class Company {
         const colour=pass==='colour'
         const hands=s.inspect||s.guard||s.strike||s.ready||s.moving>3
         a.mesh.visible=!colour||!s.stowed&&(hands||s.pitch<-.178||camera.fov>77)
-        a.mesh.geometry=a.levels[colour?(this.view.eco&&!s.inspect?1:0):2]
+        a.mesh.geometry=a.levels[colour?(this.view.detail<2&&!s.inspect?1:0):this.view.shadows===0?3:2]
         continue
       }
       const dist=a.root.position.distanceTo(camera.position)
@@ -113,9 +114,12 @@ export class Company {
       const bias=a.lod===-1?1:.934
       const pick=(threshold,k)=>size>=threshold*(a.lod<=k?bias:1.042)
       let level=pick(391,0)?0:pick(158,1)?1:pick(61,2)?2:3
-      if(mirror)level=Math.max(1,level)
-      else if(pass==='torch')level=dist<4.6?1:dist<10.6?2:3
-      else a.lod=level
+      if(mirror)level=Math.max(this.view.reflectionLevel===1?2:1,level)
+      else if(pass==='torch')level=dist<4.6&&this.view.shadows>=2?1:dist<10.6?2:3
+      else{
+        if(this.view.eco)level=Math.max(1,level)
+        a.lod=level
+      }
       a.mesh.geometry=a.levels[level]
       a.shell.visible=pass==='colour'&&level===0
       if(a.shell.visible)a.shell.geometry=a.mesh.geometry

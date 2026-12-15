@@ -43,10 +43,12 @@ export function seaFog(view,post){
   }
   return {
     a,b,scan,inject,resolve,left,right,image,returning,breath,
-    resize(w,h,low,high){
-      const pitch=Math.max(low?16:high?8:12,Math.sqrt(w*h/46200))
+    resize(w,h,detail,wet){
+      const pitch=Math.max([20,15,12,8][detail],Math.sqrt(w*h/46200))
       dims.set(Math.ceil(w/pitch),Math.ceil(h/pitch))
-      reflected.set(Math.ceil(w/(pitch*2.2)),Math.ceil(h/(pitch*2.2)))
+      const step=pitch*(wet===1?3:2.2)
+      reflected.set(wet?Math.ceil(w/step):1,wet?Math.ceil(h/step):1)
+      if(!wet)image.setSize(1,1)
       for(const t of [a,b])t.setSize(8*dims.x,8*dims.y)
       for(const t of [left,right])t.setSize(8*reflected.x,8*reflected.y)
     },

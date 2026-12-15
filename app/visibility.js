@@ -55,12 +55,14 @@ export function culler(groups,occlusion,mobile){
   const meshes=groups.flatMap(g=>g.meshes)
   const faces=[]
   const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
-  return (camera,pass,clip=null,mist=0,reach=Infinity)=>{
+  return (camera,pass,clip=null,mist=0,reach=Infinity,bias=1)=>{
     const sun=pass==='sun',shadow=sun||pass==='torch',mirror=pass==='mirror'
     const p=camera.position
     const zoom=shadow?1:magnification(camera)
-    const scale=(mirror?1.953:pass==='torch'?1.81:1)/((mobile?.73:1)*zoom)
+    const scale=bias*(mirror?1.953:pass==='torch'?1.81:1)/((mobile?.73:1)*zoom)
     const gain2=zoom*zoom
+    const thin=bias>1
+    const litter=gain2/(bias*bias)
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     planes.setFromProjectionMatrix(vp)
     for(const mesh of meshes)mesh.count=0
@@ -76,6 +78,8 @@ export function culler(groups,occlusion,mobile){
         const d2=dx*dx+dy*dy+dz*dz
         if(d2>(shadow?item.shadow:item.limit*gain2))continue
         const size=item.size
+        if(thin&&!bin.scans&&d2>item.limit*litter)continue
+        if(thin&&shadow&&size<.25&&d2>36*litter)continue
         if(mirror&&size<.14&&d2>10*gain2)continue
         const hull=item.hull
         if(hull){

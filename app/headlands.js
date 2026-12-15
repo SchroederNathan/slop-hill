@@ -76,6 +76,14 @@ export function coastline(view,data){
   const terrain=new T.ShaderMaterial({uniforms:view.u,vertexShader:vs,fragmentShader:common+fs,side:T.DoubleSide})
   const forest=new T.ShaderMaterial({uniforms:view.u,vertexShader:vs,fragmentShader:common+fs,side:T.DoubleSide,defines:{FOREST:1}})
   const step=view.mobile?2:1
+  const coast=[]
+  // In dense fog the far headlands project behind an opaque bank.
+  // Retain the full skyline for clear weather, high overlooks and prints.
+  view.coastalRange=(eye,mist,mirror)=>{
+    const full=view.detail>=2||mist<.35||eye.y>19||view.plate
+    const r=(mirror?132:view.eco?154:192)/Math.max(.01,mist)
+    for(const {chunk,bounds} of coast)chunk.visible=full||bounds.distanceToPoint(eye)<r
+  }
   const geometry=(mat,positions,indices,attr,uv)=>{
     if(!indices.length)return
     const g=new T.BufferGeometry()
@@ -89,6 +97,8 @@ export function coastline(view,data){
     g.boundingSphere.radius+=24
     const chunk=new T.Mesh(g,mat)
     chunk.renderOrder=mat===terrain?81:82
+    g.computeBoundingBox()
+    coast.push({chunk,bounds:g.boundingBox.clone().expandByScalar(24)})
     view.add(chunk,0,false)
   }
   // Tile the remote land by 192 metres for frustum rejection. Coordinates on
