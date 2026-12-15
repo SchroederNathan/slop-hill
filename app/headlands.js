@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {bankHeight} from '../world/sounding.js'
 import {random} from '../world/build.js'
 import common from './shaders/common.glsl?raw'
 
@@ -71,7 +72,7 @@ export function coastline(view,data){
   const field=new Uint16Array(data,0,cells)
   const cover=new Uint8Array(data,cells*2)
   const r=random(82462)
-  const height=i=>field[i]/190-9
+  const height=i=>bankHeight(i%stride*4-half,Math.floor(i/stride)*4-half,field[i]/190-9)
   const terrain=new T.ShaderMaterial({uniforms:view.u,vertexShader:vs,fragmentShader:common+fs,side:T.DoubleSide})
   const forest=new T.ShaderMaterial({uniforms:view.u,vertexShader:vs,fragmentShader:common+fs,side:T.DoubleSide,defines:{FOREST:1}})
   const step=view.mobile?2:1
