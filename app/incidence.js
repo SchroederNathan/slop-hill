@@ -14,21 +14,22 @@ export function flamePlanes(view,source){
   const band=u.incidence.value
   const offsets=u.origins.value
   const uniforms={source:{value:source},section:u.incidence,offsets:u.origins,
-    root:{value:0},emitter:{value:u.firePos.value[0]}}
+    origin:{value:new T.Vector4()},turn:{value:new T.Vector2()},weight:{value:0},
+    thermal:{value:view.burner?.box.textures[1]},root:{value:0},emitter:{value:u.firePos.value[0]}}
   const draw=fragmentShader=>new T.ShaderMaterial({uniforms,vertexShader,fragmentShader,depthTest:false,depthWrite:false})
   const field=draw(incidence)
   const box=new T.Sphere(new T.Vector3(),6.49)
   const frustum=new T.Frustum(),matrix=new T.Matrix4()
   let sheet
   function setup(){
-    sheet=view.incident=new T.WebGLRenderTarget(width,height+tile,{
+    sheet=view.incident=new T.WebGLRenderTarget(width,height+tile+1,{
       type:T.FloatType,depthBuffer:false,minFilter:T.NearestFilter,magFilter:T.NearestFilter})
     const init=draw(copy)
     sheet.viewport.set(0,0,width,height)
     view.screen(init,sheet)
     init.dispose()
   }
-  return (camera,t)=>{
+  return (camera,t,fire)=>{
     u.fireTree.value=source
     band.set(0,0)
     if(!view.fp||!view.options.rays||!view.options.cache||view.plate||view.highWater)return
@@ -46,9 +47,13 @@ export function flamePlanes(view,source){
       const lift=((i*3+1)%4+.5)/4-.5
       offsets[i].set(Math.cos(a)*.054,.29*lift+.033*Math.sin(t*11.71+17.342*i),Math.sin(a)*.054)
     }
+    const yaw=.153*Math.sin(fire.phase*4.578)
+    uniforms.origin.value.set(...fire.p,fire.s)
+    uniforms.turn.value.set(Math.cos(yaw),Math.sin(yaw))
+    uniforms.weight.value=1-T.MathUtils.smoothstep(d,10.8,14.7)
     uniforms.root.value=u.fireRoot.value.x
     band.set(height,size)
-    sheet.viewport.set(0,height,4*size,size)
+    sheet.viewport.set(0,height,4*size,size+1)
     const clear=r.autoClear
     r.autoClear=false
     try{view.screen(field,sheet)}

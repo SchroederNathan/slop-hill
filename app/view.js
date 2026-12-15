@@ -408,7 +408,7 @@ export class View {
       u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
-    this.traceIncident?.(camera,time)
+    this.traceIncident?.(camera,time,nearFires[0])
     const zoom=magnification(camera)
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range*zoom&&
       (!this.highWater||!mesh.userData.hearth)

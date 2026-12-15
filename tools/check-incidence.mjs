@@ -25,12 +25,17 @@ try{
       // There may be another lamp nearer to the test camera.
       u.fireRoot.value.x=root
       u.firePos.value[0].set(x,y+.41,z)
-      v.traceIncident(v.camera,ix+.67)
+      v.traceIncident(v.camera,ix+.67,f)
       const {x:row,y:n}=u.incidence.value
       sizes.add(n)
       if(!n)throw Error('Missing fire atlas')
       const w=n*4,pixels=new Float32Array(4*w*n)
       r.readRenderTargetPixels(v.incident,0,row,w,n,pixels)
+      const header=new Float32Array(4)
+      r.readRenderTargetPixels(v.incident,0,row+n,1,1,header)
+      if(!(header[3]>.64&&header[3]<1.38))throw Error('Invalid source power')
+      const light=u.firePos.value[0].clone().fromArray(header)
+      if(light.distanceTo(u.firePos.value[0])>.54)throw Error('Invalid centre of emission')
       const end=t[root*4+3],triangles=[]
       for(let k=root;k<end;){
         const count=t[k*4+7]
@@ -60,7 +65,7 @@ try{
       }
       for(let j=0;j<956;j++){
         const i=j%4,kx=Math.floor(rng()*n),ky=Math.floor(rng()*n)
-        const pos=u.origins.value[i].clone().add(u.firePos.value[0])
+        const pos=u.origins.value[i].clone().add(light)
         const s=(kx+.5)*2/n-1,e=(ky+.5)*2/n-1,h=1-Math.abs(s)-Math.abs(e)
         const a=h<0?Math.sign(s)*(1-Math.abs(e)):s,b=h<0?Math.sign(e)*(1-Math.abs(s)):e
         const l=Math.hypot(a,b,h)
@@ -81,7 +86,7 @@ try{
       }
     }
     const table=new Float32Array(t.length)
-    r.readRenderTargetPixels(v.incident,0,0,v.incident.width,v.incident.height-256,table)
+    r.readRenderTargetPixels(v.incident,0,0,v.incident.width,v.incident.height-257,table)
     if(!t.every((a,i)=>a===table[i]))throw Error('Station lights or BVH data overwritten')
     v.options.rays=false
     v.traceIncident(v.camera,2)

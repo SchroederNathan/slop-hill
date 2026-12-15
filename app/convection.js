@@ -19,7 +19,7 @@ export function burner(view,eddies){
   const velocity=make(1)
   let current=make(2),next=make(2)
   let a=make(1,T.RGFormat),b=make(1,T.RGFormat)
-  const u={eddies,field:{value:null},velocity:{value:null},mixture:{value:null},pressure:{value:null},
+  const u={eddies,moments:{value:null},field:{value:null},velocity:{value:null},mixture:{value:null},pressure:{value:null},
     stepTime:{value:1/45},t:{value:0},gust:view.u.rain,initial:{value:1}}
   const pass=(shader,defines)=>new T.ShaderMaterial({
     vertexShader,fragmentShader:volume+shader,depthTest:false,depthWrite:false,
@@ -27,7 +27,7 @@ export function burner(view,eddies){
   })
   const transport=pass(convection),divergence=pass(pressure,{DIVERGENCE:1})
   const solve=pass(pressure),project=pass(pressure,{PROJECT:1})
-  const bounds=(x,y)=>new T.WebGLRenderTarget(x,y,{type:T.HalfFloatType,depthBuffer:false})
+  const bounds=(x,y)=>new T.WebGLRenderTarget(x,y,{type:T.HalfFloatType,depthBuffer:false,count:2})
   const rows=bounds(dims.CELLS,dims.LEVELS),planes=bounds(1,dims.LEVELS),box=bounds(2,1)
   const alongZ=pass(envelope,{ROWS:1}),alongX=pass(envelope,{PLANES:1}),alongY=pass(envelope)
   const medium={value:null}
@@ -68,8 +68,10 @@ export function burner(view,eddies){
       u.field.value=medium.value
       view.screen(alongZ,rows)
       u.field.value=rows.texture
+      u.moments.value=rows.textures[1]
       view.screen(alongX,planes)
       u.field.value=planes.texture
+      u.moments.value=planes.textures[1]
       view.screen(alongY,box)
     }
   }

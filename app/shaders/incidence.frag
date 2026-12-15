@@ -4,6 +4,10 @@
 // and avoids quantising a sloping surface into visible depth steps.
 uniform sampler2D source;
 uniform vec3 emitter;
+uniform sampler2D thermal;
+uniform vec2 turn;
+uniform vec4 origin;
+uniform float weight;
 uniform vec3 offsets[4];
 uniform vec2 section;
 uniform float root;
@@ -48,9 +52,19 @@ vec4 illuminate(int cursor,vec3 from,vec3 ray){
 }
 void main(){
     vec2 coord=gl_FragCoord.xy-vec2(0.,section.x);
+    // The gas and the projected light rotate together. Keep this transfer
+    // on the GPU. The final row shares the measured source with the street.
+    vec4 heat=texelFetch(thermal,ivec2(0),0);
+    heat.xz=mat2(turn.x,-turn.y,turn.y,turn.x)*heat.xz;
+    float strength=clamp(.36+.65*sqrt(heat.w/.0062),.66,1.37);
+    vec3 centre=mix(emitter,origin.xyz+origin.w*heat.xyz,weight);
+    if(coord.y>=section.y){
+        gl_FragColor=vec4(centre,mix(1.,strength,weight));
+        return;
+    }
     int tap=int(coord.x/section.y);
     vec2 uv=vec2(coord.x-section.y*float(tap),coord.y)*(2./section.y)-1.;
     vec3 dir=vec3(uv,1.-abs(uv.x)-abs(uv.y));
     if(dir.z<0.)dir.xy=(1.-abs(dir.yx))*sign(dir.xy);
-    gl_FragColor=illuminate(int(root),emitter+offsets[tap],normalize(dir));
+    gl_FragColor=illuminate(int(root),centre+offsets[tap],normalize(dir));
 }
