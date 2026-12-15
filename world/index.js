@@ -37,6 +37,7 @@ import {access} from './access.js'
 import {stopCord} from './stop.js'
 import {passengers} from './passengers.js'
 import {omnibus} from './omnibus.js'
+import {gutters} from './gutters.js'
 import {traffic} from './traffic.js'
 import {wrecks} from './motor.js'
 import {beacons} from './beacons.js'
@@ -90,6 +91,7 @@ export function build(bake=false){
   beacons(w)
   wrecks(w)
   traffic(w)
+  gutters(w)
   const coach=omnibus(w)
   passengers(coach)
   stopCord(coach)
