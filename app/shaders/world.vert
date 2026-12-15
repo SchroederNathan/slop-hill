@@ -1,4 +1,9 @@
-attribute vec2 chart;
+#if defined(SALVAGE) && !defined(USE_INSTANCING)
+    attribute vec3 bladeRoot;
+    const vec2 chart=vec2(0.);
+#else
+    attribute vec2 chart;
+#endif
 attribute vec4 ink;
 #if !defined(SALVAGE) && !defined(WINDOW)
 attribute vec2 extents;
@@ -70,7 +75,7 @@ void main(){
         #ifdef USE_INSTANCING
             vec3 root=instanceMatrix[3].xyz;
         #else
-            vec3 root=worldPos;
+            vec3 root=worldPos+bladeRoot*(1./91.);
         #endif
         restPosition=worldPos;
         growth=bend(worldPos,root,ink.a,chart,uv,time,rainDrift,rain);

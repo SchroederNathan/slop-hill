@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 try{
   const page=await browser.newPage()
-  const samples=await page.evaluate(shader=>{
+  const {samples,displacements}=await page.evaluate(shader=>{
     const g=document.createElement('canvas').getContext('webgl2')
     const program=g.createProgram()
     function stage(type,source){
@@ -56,7 +56,27 @@ try{
     g.endTransformFeedback()
     g.getBufferSubData(g.TRANSFORM_FEEDBACK_BUFFER,0,data)
     if(g.getError()!==0)throw Error('Wind transform failed')
-    return sites.map((site,i)=>[0,1].map(storm=>{
+    const touch=new Float32Array(data.length)
+    const trail=new Float32Array(28)
+    const displacements=[3,6].map(y=>{
+      trail.set([.58,y,.58,1],24)
+      g.uniform4fv(g.getUniformLocation(program,'passage[0]'),trail)
+      g.beginTransformFeedback(g.POINTS)
+      g.drawArrays(g.POINTS,0,width*1024)
+      g.endTransformFeedback()
+      g.getBufferSubData(g.TRANSFORM_FEEDBACK_BUFFER,0,touch)
+      if(g.getError()!==0)throw Error('Grass transform failed')
+      return sites.map((_,i)=>{
+        const min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity]
+        for(let j=i*3;j<data.length;j+=width*3)for(let a=0;a<3;a++){
+          const d=touch[j+a]-data[j+a]
+          min[a]=Math.min(min[a],d)
+          max[a]=Math.max(max[a],d)
+        }
+        return [min,max]
+      })
+    })
+    const samples=sites.map((site,i)=>[0,1].map(storm=>{
       let sum=0,peak=0
       for(let t=0;t<512;t++){
         const j=((t+storm*512)*width+i)*3
@@ -66,11 +86,23 @@ try{
       }
       return [Math.sqrt(sum/512),peak]
     }))
+    return {samples,displacements}
   },readFileSync('app/shaders/shelter.glsl','utf8'))
   for(const i of [0,4,6,8,10])assert.equal(samples[i].flat().reduce((a,b)=>a+b),0)
   for(const i of [1,2,3,5,7,9]){
     const [[a],[b,peak]]=samples[i]
     assert(a>.0001&&b>a*3&&b<a*3.6&&peak<1.19)
+  }
+  for(const [floor,delta] of displacements.entries()){
+    for(const [i,[min,max]] of delta.entries()){
+      if(floor||![5,9].includes(i)){
+        assert.deepEqual(min,[0,0,0])
+        assert.deepEqual(max,[0,0,0])
+      }else{
+        assert(max[0]<-.27&&max[1]<-.24)
+        assert(max[2]===0&&min[2]===0)
+      }
+    }
   }
   assert(samples[2][1][0]>samples[1][1][0]*10)
   console.log('11264 vertices, fixed anchors and storm response. Treetop RMS in cm',samples[2].map(a=>100*a[0]))

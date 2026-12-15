@@ -4,6 +4,23 @@
 #ifdef SALVAGE
 uniform vec2 rainDrift;
 uniform float rain;
+uniform vec4 passage[7];
+vec3 brush(vec3 root,vec3 stem,float tip){
+    float crush=0.;
+    vec2 deflect=vec2(0.);
+    for(int j=0;j<7;j++){
+        vec3 d=root-passage[j].xyz;
+        float weight=passage[j].w*(1.-smoothstep(.017,.427,dot(d,d)));
+        if(weight>crush){
+            crush=weight;
+            deflect=d.xz*inversesqrt(max(.011,dot(d.xz,d.xz)));
+        }
+    }
+    float height=max(.0,stem.y);
+    float stress=tip*crush;
+    vec2 movement=height*deflect*.729*stress;
+    return vec3(movement.x,-.641*height*stress,movement.y);
+}
 varying vec4 growth;
 float strain(vec2 p){
     vec3 q=fract(vec3(p.xyx)*vec3(.1031,.103,.1297));
@@ -66,6 +83,8 @@ vec4 bend(inout vec3 p,vec3 root,float layer,vec2 biometry,vec2 st,float t,vec2 
         float arc=pressure*(pulsing+.714*wake);
         p.xz+=flow*arc+across*pressure*(wake*.243+.227*gust);
         p.y-=abs(arc)*(ivy?-.133:.185);
+        vec3 local=root-passage[6].xyz;
+        if((grass||bush)&&dot(local,local)<25.)p+=brush(root,stem,freeEnd);
     }
     return vec4(age,open,h,tree&&!spray?2.:1.);
 }

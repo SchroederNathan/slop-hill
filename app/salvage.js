@@ -8,6 +8,7 @@ import {stack} from './assets.js'
 import worldF,{worldV} from './surface.js'
 import common from './shaders/common.glsl?raw'
 
+import {anchorBlades,footTrail} from './trample.js'
 import {branchShadows} from './branch-shadow.js'
 import {culler} from './visibility.js'
 import {decode,placement} from './scans.js'
@@ -35,6 +36,9 @@ export async function loadProps(mobile,inc){
 
 export function populate(view,world,pack){
   const {data,diffuse,normal}=pack
+  const trail=footTrail()
+  view.u.passage={value:trail.points}
+  view.pressGrass=trail.update
   const u={...view.u,diffuseMaps:{value:diffuse},normalMaps:{value:normal},rockMaps:view.u.diffuseMaps,rockNormals:view.u.normalMaps}
   const props=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:common+worldF,defines:{SALVAGE:1},uniforms:u,side:T.DoubleSide})
   const depth=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:`
@@ -48,6 +52,7 @@ export function populate(view,world,pack){
     }`,defines:{SALVAGE:1},uniforms:u,side:T.DoubleSide,colorWrite:false})
   depth.allowOverride=false
   for(const mesh of view.leafMeshes){
+    anchorBlades(mesh.geometry)
     mesh.material=props
     view.cutout.push({mesh,depth})
   }
