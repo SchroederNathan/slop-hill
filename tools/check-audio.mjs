@@ -27,9 +27,20 @@ try{
       const b=sound.getChannelData(0).slice(Math.floor(from*sound.sampleRate),Math.floor((from+duration)*sound.sampleRate))
       if(b.reduce((sum,v)=>sum+Math.abs(v),0)/b.length<.002)bad.push(id)
     }
+    let lines=0,voicePeak=0
     for(let i=0;i<calls.length;i++){
       const c=src.buffers['call'+i]
       if(Math.abs(c.duration-calls[i].duration)>.121)bad.push('call'+i)
+      let stop=0
+      const data=c.getChannelData(0)
+      for(const [a,b,caption] of calls[i].captions){
+        const samples=data.subarray(Math.floor(a*c.sampleRate),Math.ceil(b*c.sampleRate))
+        let ss=0
+        for(const r of samples){voicePeak=Math.max(voicePeak,Math.abs(r));ss+=r*r}
+        if(a<stop||b>c.duration+.024||b<=a||!caption||Math.sqrt(ss/samples.length)<.033)bad.push('alignment '+i)
+        stop=b
+        lines++
+      }
       src.speak(i)
     }
     for(let i=1;i<88;i++){
@@ -111,7 +122,7 @@ try{
     src.pause(true)
     src.pause(false)
     await src.ctx.close()
-    return {rms,bad,dry,wet}
+    return {rms,bad,dry,wet,lines,voicePeak}
   })
   assert.deepEqual(errors,[])
   const {default:calls}=await import('../world/voices.js')
@@ -120,5 +131,6 @@ try{
   for(const [name,n] of results.rms)assert(n>.008&&n<.7,name)
   assert.deepEqual(results.bad,[])
   console.log('Surface and voice amplitudes',results.dry,'and underwater',results.wet)
-  console.log('Decoded',results.rms.length,'tracks, all timed captions and all 34 sound effects')
+  assert(results.voicePeak<1,results.voicePeak)
+  console.log('Decoded',results.rms.length,'tracks,',results.lines,'captioned lines, peak',results.voicePeak,'and all 34 sound effects')
 }finally{await browser.close()}
