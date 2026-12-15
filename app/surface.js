@@ -8,6 +8,7 @@ import windows from './shaders/windows.glsl?raw'
 import glass from './shaders/glass.glsl?raw'
 import shader from './shaders/world.frag?raw'
 import {finishes,layers,maxLookouts} from '../world/build.js'
+import enamel from './shaders/enamel.glsl?raw'
 import edges from './shaders/edges.glsl?raw'
 import relief from './shaders/relief.glsl?raw'
 import {depths} from '../world/depth.js'
@@ -19,4 +20,4 @@ export const worldV=[...names,'#define MAX_LOOKOUTS '+maxLookouts,wind,vertex].j
 const corner=k=>'vec2('+inserts[k].slice(0,2).join(',')+')'
 const gauges=['#define BAND_INK '+corner('band'),'#define COIL_INK '+corner('strength'),meters].join('\n')
 const detail=[gauges,'#define RELIEF_COUNT '+layers.length,'#define RELIEF_SCALES '+field,relief,edges].join('\n')
-export default [...names,...lightDefines(),probes,shader.replace('// leaf optics',botany).replace('// sealed rooms',windows+'\n'+detail).replace('// through glass',glass)].join('\n')
+export default [...names,...lightDefines(),probes,shader.replace('// coachwork',enamel).replace('// leaf optics',botany).replace('// sealed rooms',windows+'\n'+detail).replace('// through glass',glass)].join('\n')

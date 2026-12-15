@@ -90,6 +90,7 @@ vec3 streetLight(vec3 ray,float r){
     return hdr*skyGain+lightning*smoothstep(.2,.62,q.y);
 }
 
+// coachwork
 // sealed rooms
 // Decode each path class before combining them in linear light. The last
 // channel remains the visibility of the open sky, used by cabin glass.
@@ -516,26 +517,9 @@ void main(){
         metallic=.881-.44*corrosion;
         slopes*=.118+.4*corrosion;
     }
-    if(finish==F_COAT){
-        vec2 q=vec2(p.x+.741*p.z,p.y-.22*p.x+.418*p.z);
-        vec2 run=vec2(p.x-.959*p.z,p.y);
-        vec3 oxide=texture(diffuseMaps,vec3(q*1.34,20.)).rgb;
-        vec3 grime=texture(diffuseMaps,vec3(q*.643,19.)).rgb;
-        vec3 crust=texture(grainMap,q*2.573).rgb;
-        float wash=texture(grainMap,run*vec2(3.1,.216)).g;
-        float rim=clamp(-localProbe.y-.529,0.,.34);
-        float humidity=wear.b*.285+dry*.26+wash*.087+crust.r*.206+oxide.r*.193+rim*.321;
-        float spot=smoothstep(.468,.56,humidity);
-        float chip=smoothstep(.529,.567,humidity+.053*(crust.b-.5));
-        float mud=smoothstep(.34,.72,rim+dry*.23+crust.g*.3+wash*.21);
-        vec3 coat=pow(tint,vec3(2.2))*(.49+.318*grime.g+.17*d.g)*(.497+.619*wash);
-        coat=mix(coat,vec3(.083,.057,.029)*(.371+.871*crust.r),spot*.871);
-        base=mix(coat,pow(oxide,vec3(2.16))*vec3(.481,.378,.334),chip);
-        base=mix(base,vec3(.039,.028,.015)*(.376+dry),.78*mud);
-        metallic=mix(.131,.21,chip);
-        rough=mix(.216+.155*wear.g,.79,max(mud,chip));
-        slopes*=.157+chip*.827+mud*.264;
-    }
+    #if !defined(SALVAGE) && !defined(WINDOW)
+      if(finish==F_COAT)base=panelCoat(tint,p,rough,metallic,slopes);
+    #endif
     if(finish==F_AIRFRAME){
         vec2 saltUV=vec2(p.z-.71*p.x,p.y+.54*p.x+.36*p.z);
         vec3 grain=texture(grainMap,saltUV*1.017).rgb;

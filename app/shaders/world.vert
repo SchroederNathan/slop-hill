@@ -8,6 +8,8 @@ attribute vec4 ink;
 #if !defined(SALVAGE) && !defined(WINDOW)
 attribute vec2 extents;
 varying vec4 toEdge;
+varying vec3 chassis;
+varying vec3 panelNormal;
 #endif
 varying vec3 worldPos;
 varying vec3 geom;
@@ -28,6 +30,8 @@ uniform vec4 stopCord;
 uniform float drive;
 void main(){
     #if !defined(SALVAGE) && !defined(WINDOW)
+        chassis=position;
+        panelNormal=normal;
         vec2 size=exp2((abs(extents)-74.)/6.)*step(.5,abs(extents));
         toEdge=vec4(size*step(.5,extents),size*step(.5,-extents));
     #endif
