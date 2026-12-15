@@ -134,6 +134,11 @@ function hide(out,lod){
 }
 
 
+export function flukeEdge(u){
+  const [span,fore,,w,offset]=lobe(Math.abs(u))
+  return [fore-.012,offset-ease(1.514,2.86,span)*.042-.24*w,span*Math.sign(u)]
+}
+
 // The leading edge is thick, the scalloped trailing edge is sharp. The
 // fluke halves share vertices at the notch instead of two overlapping tips.
 function fins(out,lod){

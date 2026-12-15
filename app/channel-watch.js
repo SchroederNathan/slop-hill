@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {magnification} from './projection.js'
+import {spray} from './spindrift.js'
 import {sampleWave} from './sea.js'
 import {humpback} from '../world/humpback.js'
 import {sounding,place,boneCount,cycle} from '../world/sounding.js'
@@ -54,6 +55,7 @@ export function channelWatch(view){
   u.sounding={value:view.dummy}
   u.flukes={value:[new T.Vector4(),new T.Vector4()]}
   u.surfacing={value:[new T.Vector4(),new T.Vector4()]}
+  const foam=spray(view)
   const span=34
   const camera=new T.OrthographicCamera(-span*.5,span*.5,span*.5,-span*.5,.2,32)
   camera.up.set(0,0,-1)
@@ -73,6 +75,7 @@ export function channelWatch(view){
     const tier=d<35?0:d<86?1:2
     const a=family[0](near?age:-1,t,tier)
     const b=family[1](near?age:-1,t,tier)
+    foam(near,age,t)
     view.observing=near
     view.pod=near?[a,b]:null
     if(!near){
