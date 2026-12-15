@@ -150,7 +150,7 @@ export class View {
       bPosition:vectors(9),bNormal:vectors(9),bPower:vectors(9),
       waterImage:this.dummy,sceneImage:this.image.texture,sceneDepth:this.image.depthTexture,
       air:this.haze.texture,bloomTex:this.bloom2.texture,
-      pixel:new T.Vector2(1,1),sampleOffset:0,mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,rain:0,
+      pixel:new T.Vector2(1,1),sampleOffset:0,mist:1,steps:20,ao:1,film:1,reliefQuality:1,exposure:4,strength:.2,rain:0,
     })
     const u=this.u
     this.lightWeather=lightWeather(this,initial)
@@ -236,6 +236,7 @@ export class View {
     this.temporal.resize(x,y)
     const low=ratio==='eco',high=ratio==='native'||ratio==='ultra'
     this.options.steps=low?10:high?28:20
+    this.u.reliefQuality.value=low?.56:high?1.5:1
     this.haze.setSize(Math.ceil(x/(low?3:2)),Math.ceil(y/(low?3:2)))
     const div=low?3:high?1.55:2
     this.mirror.setSize(Math.ceil(x/div),Math.ceil(y/div))

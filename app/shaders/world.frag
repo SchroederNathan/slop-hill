@@ -223,15 +223,15 @@ float lampShadow(highp sampler2DArray source,int id,vec3 dir,float r,vec3 n){
     vec2 t=fract(uv);
     return mix(mix(a0,a1,t.x),mix(a2,a3,t.x),t.y);
 }
-vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
+vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 relief){
     vec4 ir=irradiance(p,ng);
     ir.a*=ir.a;
     vec3 skylight=vec3(.178,.227,.264)*ir.a*skyGain;
     vec3 incident=skylight+ir.rgb*.79*gi+.0019*skyGain+lightning*.34*ir.a;
-    vec3 result=(base+f0*.21)*incident;
+    vec3 result=(base+f0*.21)*incident*relief.z;
     float nl=dot(ng,sunDir);
     if(nl>-.045){
-        float sh=directShadow(p,ng);
+        float sh=directShadow(p,ng)*relief.x;
         #ifdef SALVAGE
           vec3 filterLight=mariners(p,rockMaps);
         #else
@@ -253,7 +253,7 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
             float cone=smoothstep(flashCone.x,flashCone.y,alignment);
             float hotspot=.48+.52*smoothstep(.984,.9997,alignment);
             float beam=attenuation(max(.28,d2),flashCone.z)*cone*hotspot;
-            result+=brdf(base,f0,n,v,l,rough)*flashColour*beam*torchShadow(p+ng*.012);
+            result+=brdf(base,f0,n,v,l,rough)*flashColour*beam*relief.y*torchShadow(p+ng*.012);
         }
         result+=gi*base*torchBounce(p,n);
     }
@@ -345,12 +345,18 @@ void main(){
     if(finish==F_CINDER)layer=12.;
     bool printed=finish>=44.&&finish<=46.||finish==F_STOP||finish==F_BILL;
     vec2 local=printed?vec2(p.x+.71*p.z,p.y-p.z*.59)*.69:st;
-    vec4 texel=texture(diffuseMaps,vec3(local,layer));
+    vec3 relief=vec3(1.);
+    vec2 screenX=dFdx(local),screenY=dFdy(local);
+    vec2 uvMaterial=local;
+    #if !defined(SALVAGE) && !defined(WINDOW)
+      relief=traceHeight(uvMaterial,screenX,screenY,p,ng,v,finish);
+    #endif
+    vec4 texel=textureGrad(diffuseMaps,vec3(uvMaterial,layer),screenX,screenY);
     #ifdef SALVAGE
       if(texel.a<.365)discard;
     #endif
     vec3 d=texel.rgb;
-    vec3 maps=texture(normalMaps,vec3(local,layer)).rgb;
+    vec3 maps=textureGrad(normalMaps,vec3(uvMaterial,layer),screenX,screenY).rgb;
     vec3 tint=paint.rgb/255.;
     if(finish==43.||finish==69.)tint=vec3(.351,.367,.343);
     vec2 stainUV=vec2(p.x+p.z*.86,p.y-p.z*.68+p.x*.11);
@@ -767,7 +773,7 @@ void main(){
     vec3 n=perturb(ng,p,local,slopes*.94);
     n=normalize(n+vec3(splashes.x,0.,splashes.y)*(.011+.194*water));
     vec3 f0=mix(vec3(.038),base,metallic);
-    vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p);
+    vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p,relief);
     #ifdef SALVAGE
     if((layer>=25.&&layer<=27.)||(layer>=33.&&layer<40.)||layer==93.||layer==96.||layer==105.||(layer>=109.&&layer<=111.)){
         vec3 colour=base*vec3(1.14,1.18,.91);
