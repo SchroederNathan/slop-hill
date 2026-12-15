@@ -125,6 +125,7 @@ export class District {
     this.vehicles=[]
     this.lookouts=[]
     this.pieces=[]
+    this.deposits=[]
     this.words=[]
     this.plants=[]
     this.charts=[]

@@ -40,6 +40,8 @@ varying vec2 lightUV;
 varying vec4 paint;
 varying vec4 localProbe;
 uniform float firstReflection;
+uniform vec4 groundChart;
+uniform float siltIndex;
 
 // Reuse the colour array. Four pixels of mirrored border inside each tile
 // allow bilinear filtering through the fold of the lower hemisphere.
@@ -510,6 +512,8 @@ void main(){
         metallic=.412;
     }
     float porous=0.;
+    float contact=0.;
+    float wake=0.;
     #ifdef SALVAGE
     if(layer==62.||layer==63.||(layer>=83.&&layer<=85.)){
         // The scans supply the large forms and colour. Layer metrically
@@ -594,10 +598,17 @@ void main(){
         vec3 plate=texture(diffuseMaps,vec3(uv,14.)).rgb;
         float crack=1.-smoothstep(.286,.474,plate.r);
         float broken=smoothstep(.336,.672,field.b+.33*warp.x);
-        float edge=1.-smoothstep(.16,2.74,abs(abs(p.x)-7.26));
-        edge*=smoothstep(8.,14.,p.z)*(1.-smoothstep(47.,52.,p.z));
-        float dirt=smoothstep(.608,.78,field.r+warp.y*.177+.19*(dry-.5)+.206*edge);
-        float chips=smoothstep(.591,.804,field.g+.26*(wear.g-.5)+.385*(dry-.5));
+        vec2 chart=(p.xz-groundChart.xy)*groundChart.zw;
+        vec4 bed=texture(diffuseMaps,vec3(chart,siltIndex));
+        float reach=(1.-smoothstep(.17,.276,abs(p.y)))*step(.82,ng.y);
+        bed*=reach;
+        float weight=1.-.757*smoothstep(.018,.134,p.y);
+        float fines=bed.r*(weight*.785+.215);
+        contact=bed.b*weight;
+        wake=bed.a;
+        float edge=.219*bed.g+.071*fines-.141*wake;
+        float dirt=smoothstep(.563,.768,field.r+warp.y*.177+.245*(dry-.5)+edge);
+        float chips=smoothstep(.537,.822,field.g+.28*(wear.g-.5)+.385*(dry-.5)+.174*fines-.066*wake);
         if(finish==50.){
             vec3 scratch=texture(grainMap,p.xz*1.356).rgb;
             float pigment=.312*scratch.r+.282*dry+.19*wear.g+.216*field.r;
@@ -611,13 +622,18 @@ void main(){
             vec3 leaf=texture(diffuseMaps,vec3(mixUV*1.48,8.)).rgb;
             vec2 ln=texture(normalMaps,vec3(mixUV*1.48,8.)).rg*2.-1.;
             float leaves=dirt*smoothstep(.138,.381,leaf.g+dirt*.188);
-            vec3 aggregate=pow(debris*vec3(.664,.71,.704),vec3(2.2));
+            vec3 aggregate=pow(debris*vec3(.775,.755,.677),vec3(2.2));
+            float banks=smoothstep(.411,.81,fines*.791+.306*warp.y+.597*dry-.118);
+            aggregate=mix(aggregate,vec3(.079,.058,.035)*(.39+debris.g*1.227),banks);
+            leaves*=1.-wake*.771;
             base=mix(base,aggregate,chips*.88);
             base=mix(base,pow(leaf,vec3(2.2)),leaves);
             base*=mix(.73,1.15,smoothstep(.326,.655,field.b));
             slopes=mix(slopes,dn,chips);
             slopes=mix(slopes,ln,leaves);
-            porous=max(.655*chips,.94*leaves);
+            porous=max(.721*chips,.968*leaves);
+            porous=max(porous,banks*.841);
+            base*=1.-.42*wake*smoothstep(.167,.673,wear.b+.128*dry);
         }
         float fissure=broken*(1.-porous);
         base*=1.-.819*crack*fissure;
@@ -641,7 +657,7 @@ void main(){
     float water=0.;
     if(ng.y>.84&&p.y<.021&&p.y>-.075){
         vec3 damp=texture(grainMap,p.xz*.084).rgb;
-        float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5)-porous*.13;
+        float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5)-porous*.169+.056*wake-.036*contact;
         float wet=smoothstep(.312,.529,wetness);
         water=smoothstep(.519,.553,wetness)*waterOn;
         base*=1.-.44*wet;
@@ -673,6 +689,7 @@ void main(){
         c=mix(c,colour*(vec3(.087,.131,.124)+lit*sunTint*(.292+.412*spread+.77*back)),.674);
     }
     #endif
+    c*=1.-.652*contact;
     if(finish==F_FLYING)c+=pow(tint,vec3(2.2))*vec3(.073,.083,.081)*(.627-.317*ng.y);
     if(finish==43.||finish==69.){
         // Intersect the sight line through a pane with the walls of a room.
@@ -822,7 +839,7 @@ void main(){
         vec2 warp=n.xz*vec2(.045,.085);
         vec3 reflection=texture(waterImage,clamp(q+warp,vec2(.003),vec2(.997))).rgb;
         float coverage=water+.22*(1.-water)*(1.-smoothstep(.29,.8,rough));
-        float strength=(.058+.91*fres)*coverage;
+        float strength=(.058+.91*fres)*coverage*(1.-.591*contact);
         c=mix(c,reflection,strength);
     }
     #ifdef WINDOW

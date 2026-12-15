@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {apron,silt} from './silt.js'
 import {layers} from '../world/build.js'
 import pools from '../world/pools.js'
 import {maps} from '../world/reflections.js'
@@ -29,6 +30,11 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
     const ctx=canvas.getContext('2d',{willReadFrequently:true})
     while(i<keys.length){
       const n=i++
+      if(typeof keys[n]==='function'){
+        keys[n](size,data.subarray(n*pixels,(n+1)*pixels))
+        progress()
+        continue
+      }
       const depths=typeof keys[n]==='string'&&keys[n].endsWith('.png')
       const image=await bitmap(depths?'/light/'+keys[n]:'/'+dir+'/'+keys[n]+suffix+'.webp')
       ctx.clearRect(0,0,size,size)
@@ -53,11 +59,11 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
   return tex
 }
 
-export async function materials(mobile,progress){
+export async function materials(world,mobile,progress){
   let done=0
-  function advance(){progress(++done/(2*layers.length+8+pools.length+maps.length))}
+  function advance(){progress(++done/(2*layers.length+9+pools.length+maps.length))}
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range]=await Promise.all([
-    stack(mobile?512:1024,'',advance,[...layers,'mariners',...pools,...maps]),stack(mobile?256:512,'-n',advance),
+    stack(mobile?512:1024,'',advance,[...layers,'mariners',...pools,...maps,(n,data)=>silt(world,n,data)]),stack(mobile?256:512,'-n',advance),
     ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp'].map(async(path,i)=>{
       const t=await picture('/'+path,i<2||i>=4)
       if(i===4)t.anisotropy=4
@@ -67,5 +73,6 @@ export async function materials(mobile,progress){
     fetch('/surface/range.bin').then(r=>r.arrayBuffer()),
   ])
   const firstReflection=layers.length+1+pools.length
-  return {diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,firstReflection}
+  const siltIndex=firstReflection+maps.length,groundChart=new T.Vector4(...apron)
+  return {siltIndex,groundChart,diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,firstReflection}
 }

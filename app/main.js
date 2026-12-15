@@ -77,7 +77,7 @@ async function main(){
   let surfaces=0,props=0
   const update=()=>progress(.067+.508*surfaces+.32*props/(2*images))
   const [sim,tex,pack,survey]=await Promise.all([loadGame(world),
-    materials(mobile,n=>{surfaces=n;update()}),
+    materials(world,mobile,n=>{surfaces=n;update()}),
     loadProps(mobile,()=>{props++;update()}),
     fetch('/trails.bin').then(r=>r.arrayBuffer())])
   world.harbour=new Harbour(survey)
