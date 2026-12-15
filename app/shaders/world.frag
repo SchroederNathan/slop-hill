@@ -342,6 +342,7 @@ void main(){
     #else
       finish=-1.;
     #endif
+    if(finish==F_CINDER)layer=12.;
     bool printed=finish>=44.&&finish<=46.||finish==F_STOP||finish==F_BILL;
     vec2 local=printed?vec2(p.x+.71*p.z,p.y-p.z*.59)*.69:st;
     vec4 texel=texture(diffuseMaps,vec3(local,layer));
@@ -719,6 +720,12 @@ void main(){
         rough=.158+.27*scuff;
         slopes*=.136;
     }
+    if(finish==F_CINDER){
+        base=vec3(.014,.009,.007)*(.25+1.9*d.r);
+        slopes*=.78;
+        metallic=0.;
+        rough=.86;
+    }
     vec3 n=perturb(ng,p,local,slopes*.94);
     n=normalize(n+vec3(splashes.x,0.,splashes.y)*(.011+.194*water));
     vec3 f0=mix(vec3(.038),base,metallic);
@@ -733,6 +740,25 @@ void main(){
     }
     #endif
     c*=1.-.652*contact;
+    if(finish==F_CINDER){
+        vec2 q=st*vec2(.916,.642)+tint.b;
+        vec3 fibre=texture(grainMap,q).rgb;
+        vec3 scale=texture(grainMap,q*vec2(2.219,6.123)).rgb;
+        float cut=smoothstep(.57,.761,tint.g);
+        float rings=length(st-.5)*47.+1.14*fibre.r;
+        vec2 tiles=st*vec2(17.,6.714)+1.957*fibre.rg+.438*scale.gb;
+        float seam=abs(fract(tiles.x)-.5);
+        float crack=max(seam,abs(fract(tiles.y-tiles.x*.108)-.5)*.967);
+        float edge=mix(crack,abs(fract(rings*.471)-.5),cut);
+        float glint=smoothstep(.429,.497,edge);
+        float roughness=scale.b*.417+.43*fibre.b+.32*d.r;
+        float flakes=smoothstep(.514,.709,roughness+.097*cut);
+        float fire=tint.r*(.571+.322*fibre.g+.084*sin(time*6.1+tint.b*45.+fibre.b*9.46));
+        float pulse=fire*fire*(.061+1.717*glint+.762*flakes);
+        vec3 ash=mix(vec3(.009,.006,.004),vec3(.104,.071,.046),flakes);
+        c=min(vec3(.072,.036,.021),c*.48)+ash*(.472+cut*.417);
+        c+=mix(vec3(.94,.033,.002),vec3(3.13,.531,.011),smoothstep(.45,1.02,pulse))*pulse;
+    }
     if(finish==F_FLYING)c+=pow(tint,vec3(2.2))*vec3(.073,.083,.081)*(.627-.317*ng.y);
     if(finish==43.||finish==69.)c=lodging(p,v,ng,n,c,wear,dry);
     #ifdef SALVAGE

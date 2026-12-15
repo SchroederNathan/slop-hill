@@ -5,6 +5,7 @@ import {scatter} from './fragments.js'
 import {bed,drape,turf} from './reclamation.js'
 import {shelf,supplyPile} from './stock.js'
 import {desk} from './receivers.js'
+import {kindling} from './kindling.js'
 
 const skin=mat('red',0xcbac88,2.929)
 const hot=mat('grime',0xc95326)
@@ -227,6 +228,7 @@ export function foundry(world){
   w.light([-2.848,3.643,-11.83],[.419,.264,.102],6.083)
   w.light([4.171,2.962,-5.661],[.183,.311,.344],6.273)
   for(let x of [-3.946,.635,5.266])w.prop('hanging_industrial_lamp',[x,6.941,-4.939],0,1.178)
+  kindling(w,[4.765,0,-4.884],1.02,1.78)
   w.fire([4.765,.892,-4.884],.945)
   furniture(w,'barrel_stove',[4.765,0,-4.884],1.78,1.02)
   supplyPile(w,[6.495,0,-2.238],.228,2)
