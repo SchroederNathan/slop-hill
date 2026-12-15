@@ -1,5 +1,6 @@
 import {chromium} from 'playwright'
 import {strict as assert} from 'node:assert'
+import {closeUp} from '../app/receiver-view.js'
 import {fieldOfView,bearing} from '../app/projection.js'
 import {mkdirSync} from 'node:fs'
 
@@ -26,7 +27,7 @@ try{
     const tap=k=>click('[data-action="'+k+'"]')
     const key=k=>page.keyboard.press(k)
     const glasses=()=>touch?tap('glasses'):key('v')
-    const posed=async level=>{
+    const posed=async (level,receiver=false)=>{
       const label='#ocular-scale'
       if(level)await page.waitForFunction(k=>!document.querySelector('#ocular').hidden&&
         document.querySelector('#ocular-scale').textContent===k+'×',level)
@@ -34,18 +35,19 @@ try{
       await page.waitForTimeout(495)
       if(level)assert.equal(await page.textContent(label),level+'×')
       if(!process.env.BASE){
+        const expected=receiver?closeUp({p:[0,0,0],yaw:0},width/height,height).fov:fieldOfView(width<height?75:61,level||1)
+        await page.waitForFunction(fov=>Math.abs(lab.view.camera.fov-fov)<.1,expected)
         const result=await page.evaluate(()=>{
           const {camera,temporal}=window.lab.view
           return [camera.fov,temporal.u.eyepiece.value]
         })
-        const expected=fieldOfView(width<height?75:61,level||1)
         assert(Math.abs(result[0]-expected)<.1,JSON.stringify([result,expected]))
         assert.equal(result[1],level?1:0)
       }
     }
     const shot=s=>page.screenshot({path:'.work/shots/'+name+s+'.png'})
     await page.addInitScript(()=>{
-      localStorage.setItem('the-bell-below/settings',JSON.stringify({weather:'sunbreak'}))
+      localStorage.setItem('the-bell-below/settings',JSON.stringify({weather:'still'}))
       localStorage.setItem('the-bell-below/1',JSON.stringify({pose:[11.212,0,-75.347,-.088,-.069],progress:0}))
     })
     await page.goto(base,{timeout:90000})
@@ -73,8 +75,9 @@ try{
     await posed(0)
     if(!touch){
       await page.mouse.down({button:'right'})
-      await posed(7)
-      assert.equal(await page.textContent('#ocular-hint b'),'Release to lower')
+      // This game's secondary button guards. Only V raises the optics.
+      if(!process.env.BASE)await page.waitForFunction(()=>lab.journey.frame.pulse.guard>0)
+      await posed(0)
       await page.mouse.up({button:'right'})
       await posed(0)
       await glasses()
@@ -93,13 +96,16 @@ try{
         const j=lab.journey
         const p=[14.86,.152,15.897]
         const [,x,y,z]=j.world.signals.find(s=>s[0]===0)
-        j.frame=j.sim.spawn([...p,Math.atan2(p[0]-x,p[2]-z),Math.atan2(y-p[1]-1.64,Math.hypot(p[0]-x,p[2]-z))])
+        j.frame=j.sim.spawn([...p,Math.atan2(p[0]-x,p[2]-z),Math.atan2(y-p[1]-1.64,Math.hypot(p[0]-x,p[2]-z))],2**35)
       })
       await page.waitForSelector('#hint.on')
       await glasses()
       await posed(2)
       await key('e')
       await page.waitForSelector('#radio')
+      await posed(0,true)
+      await key('Escape')
+      await page.waitForSelector('#radio',{state:'hidden'})
       await posed(0)
     }
     assert.deepEqual(errors,[])
