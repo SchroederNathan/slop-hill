@@ -21,6 +21,7 @@ import {notes,has,intercepts,recorded,heard,current,calls,titles,endings} from '
 import {logbook} from './chart.js'
 import voices from '../world/voices.js'
 import {Survival} from './survival.js'
+import {dialSounds} from './telephone.js'
 import {clamp,random} from '../world/build.js'
 
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
@@ -231,6 +232,7 @@ export class Journey {
     this.coda.reset()
     this.history=[]
     this.showTitle=true
+    this.view.kioskCall=null
     this.survival.reset()
     this.rail.finish()
     this.offshore.stop()
@@ -445,8 +447,14 @@ export class Journey {
   }
   broadcast(){
     const {audio,t,call,hud}=this
+    const phone=call?.point&&(call.id===9||call.id===15)
+    this.view.kioskCall=phone?call:null
     if(!call){hud.speech(-1,0,false);return}
     const {id,at}=call,s=t-at
+    if(phone&&Math.hypot(this.frame[0]-call.point[0],this.frame[2]-call.point[2])<8.3){
+      dialSounds(audio,id,call.previous??-1,s)
+    }
+    call.previous=s
     if(s>=0&&!call.started){call.started=true;audio.speak(id)}
     hud.speech(id,s,this.settings.subtitles||!audio.available)
     if(s>voices[id].duration){

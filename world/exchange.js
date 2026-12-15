@@ -1,6 +1,6 @@
 // The roof of the municipal call box has survived. Its folding door is
 // gone. The stone shelf keeps the coin mechanism clear of standing water.
-import {mat,M,Y,Z,PI,TAU,add,mix,rot,plus,finishes,random,glass} from './build.js'
+import {District,mat,M,Y,Z,PI,TAU,add,mix,rot,plus,finishes,random,glass} from './build.js'
 import {Frame} from './frame.js'
 import {turn,cap,rim,loft,trim} from './form.js'
 import {brass} from './postal.js'
@@ -69,8 +69,7 @@ function station(f){
     f.box([s*.089,.428,.143],[.109,.069,.099],brass)
     f.box([s*.089,.464,.143],[.071,.004,.013],rubber)
   }
-  f.tube([0,.184,.29],[0,.267,.291],.009,alu,6)
-  f.tube([0,.258,.29],[0,.299,.291],.024,alu,9,.019,true)
+  f.tube([0,.184,.262],[0,.184,.298],.018,alu,9,.017,true)
   f.box([0,.147,.253],[.17,.047,.018],ringing)
   const dial=[0,-.067,.234]
   const ring=turn(f,dial,Z,[[.191,0],[.197,.009],[.188,.028],[.169,.035],[.165,.045]],ebony,36)
@@ -79,14 +78,10 @@ function station(f){
   trim(f,ring[4],.006,alu,6,true,Z)
   f.sign('switchboard',add(dial,Z,.047),.326,.326)
   f.detail(20,()=>{
-    for(let i=0;i<10;i++){
-      const a=.39+PI*i/6
-      const q=add(dial,[Math.cos(a),Math.sin(a),.447],.118)
-      turn(f,q,Z,[[.024,-.006],[.026,.001],[.031,.004],[.032,-.005]],brass,13)
-    }
     turn(f,dial,Z,[[.068,.046],[.071,.055],[.079,.053],[.081,.046]],alu,24)
   })
-  f.beam([.135,-.174,.296],[.176,-.207,.296],.013,.021,brass,Z)
+  f.beam([.099,-.149,.311],[.157,-.197,.311],.013,.021,brass,Z)
+  f.tube([.157,-.197,.21],[.157,-.197,.31],.016,brass,9,.017,true)
   f.box([0,-.307,.257],[.203,.086,.037],brass)
   f.box([0,-.301,.278],[.167,.041,.009],bakelite)
   f.box([0,-.331,.292],[.181,.017,.046],alu)
@@ -94,6 +89,44 @@ function station(f){
   f.signal(35,[-.231,0,.258])
 }
 
+// The brass finger stop is fixed to the case. Ten punched holes turn
+// above a stationary number plate. Worn edges roll down into each hole.
+export function fingerWheel(){
+  const w=new District()
+  const point=(a,r,h)=>[r*Math.cos(a),r*Math.sin(a),h]
+  const cast=mat('rust',0xa88d57,.392)
+  const plate=paint(0x55412d)
+  for(let slot=0;slot<12;slot++){
+    const a=.39+PI*slot/6
+    const origin=point(a,.1175,0)
+    const outer=[],inner=[],bead=[]
+    for(let q=0;q<32;q++){
+      const t=(q-4)*TAU/32,u=Math.cos(t),v=Math.sin(t)
+      const extent=.5/Math.max(Math.abs(u),Math.abs(v))
+      const phi=a+v*extent*PI/6
+      outer.push(point(phi,.1175+.074*u*extent,.009))
+      inner.push(plus(origin,point(a+t,.0267,.009)))
+      bead.push(plus(origin,point(a+t,.0252,.006)))
+    }
+    for(let i=0;i<32;i++){
+      const j=(i+1)%32
+      if(slot<10){
+        w.face(outer[i],outer[j],inner[j],inner[i],plate)
+        w.face(inner[i],inner[j],bead[j],bead[i],cast)
+        w.face(bead[i],bead[j],add(bead[j],Z,-.006),add(bead[i],Z,-.006),cast)
+      }else w.face(outer[i],outer[j],add(origin,Z,.009),null,plate)
+    }
+    if(slot<10)trim(w,inner,.00174,brass,6,true,Z)
+  }
+  for(const r of [.081,.154])turn(w,[0,0,0],Z,[[r,.001],[r,.009],[r-.0014,.011]],brass,96)
+  return w.finish()
+}
+export function hammer(){
+  const w=new District()
+  w.tube([0,0,0],[0,.084,.001],.008,alu,9)
+  w.tube([0,.074,0],[0,.115,.001],.023,alu,14,.017,true)
+  return w.finish()
+}
 function crown(f){
   // Four seams meet at the centre of a pressed, convex copper crown.
   const roof=(x,z)=>[x,2.851+.256*(1-(x/.784)**2)*(1-(z/.784)**2),z]

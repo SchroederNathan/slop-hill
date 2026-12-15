@@ -13,6 +13,7 @@ import {goodsLine} from './luggage.js'
 import {flypast} from './flypast.js'
 import {fleet} from './fleet.js'
 import {deliveries} from './deliveries.js'
+import {dial} from './telephone.js'
 import {address} from '../world/addresses.js'
 import {positions} from '../world/reflections.js'
 import {tally} from './tally.js'
@@ -180,6 +181,7 @@ export class View {
     receivers(this,world,makeGeometry)
     recorder(this,world,makeGeometry,enamel)
     deliveries(this,enamel,makeGeometry)
+    dial(this,makeGeometry)
     flypast(this,enamel,makeGeometry)
     this.occlusion=new Occlusion(world.occluders)
     this.buildingFrustum=new T.Frustum()
@@ -385,6 +387,7 @@ export class View {
     this.updateBench(frame,time,p)
     this.updateRecorder(frame,time,p)
     this.updatePost(frame,time,p)
+    this.dial({progress:frame[12],time,eye:p})
     this.updateFlight(time)
     this.updateFlock(frame,time,p)
     this.updateCetaceans(frame,time,p)
