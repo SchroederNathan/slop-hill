@@ -18,6 +18,7 @@ import {lighting} from './lights.js'
 import {firelight} from './fire.js'
 import {FireRays} from './fire-rays.js'
 import {Temporal} from './temporal.js'
+import {exposureMeter} from './meter.js'
 import printAtlas from '../world/print.js'
 import {grid} from '../world/lighting.js'
 import common from './shaders/common.glsl?raw'
@@ -162,6 +163,7 @@ export class View {
     })
     this.fog=post(common+fogF)
     this.final=post(common+finalF)
+    exposureMeter(this)
     this.blur=post(bloomF,uniforms({src:null,axis:new T.Vector2(),threshold:.21}))
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
     this.quad.frustumCulled=false
@@ -359,6 +361,7 @@ export class View {
     r.setRenderTarget(this.image)
     r.render(this.scene,camera)
     this.screen(this.fog,this.haze)
+    this.updateExposure?.(dt,this.temporal.stable===0&&o.temporal)
     const b=this.blur.uniforms
     b.src.value=this.image.texture
     b.threshold.value=.23

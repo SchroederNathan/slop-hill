@@ -7,6 +7,7 @@ uniform mat4 invVP;
 uniform vec3 eye;
 uniform vec2 pixel;
 uniform float exposure;
+uniform sampler2D meter;
 uniform float film;
 uniform float ao;
 uniform float strength;
@@ -78,6 +79,7 @@ void main(){
         float visibility=sunTap(eye+dir*.08);
         colour+=sunTint*visibility*(.006*pow(align,18.)+.05*pow(align,104.));
     }
-    colour=tone(colour*exposure*(1.-min(.58,film*(.117*r2+.106*edge))));
+    float gain=exposure*exp2(textureLod(meter,vec2(.5),0.).r);
+    colour=tone(colour*gain*(1.-min(.58,film*(.117*r2+.106*edge))));
     gl_FragColor=vec4(colour,1.);
 }
