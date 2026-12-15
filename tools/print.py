@@ -552,6 +552,30 @@ d.ellipse((52,52,120,120),paper,outline=coal,width=2)
 text('MORROW',86,72,49,10,'strong',coal,6)
 text('EX  715',86,89,53,13,'mono',rust)
 text('10 CENTS',86,104,41,7,'normal',coal,15)
+# Electric destination scroll and the enamel wings on the transit company’s old buses.
+canvas('lineNine',472,90,'#17211d')
+text('9',55,46,54,73,'normal',white)
+rule(109,6,109,83,3,'#ccc2a1')
+text('MERCY   PIER',291,44,305,55,'normal',white,10)
+canvas('terminus',150,126,'#1e2522')
+text('9',75,61,82,104,'normal',white)
+canvas('quayTransit',511,119)
+text('MORROW',147,58,235,53,'tilt',paper,5)
+text('TRANSIT',411,58,176,53,'tilt',paper,5)
+for side in range(3):
+    rule(1,8+side*7,492+side*8,8+side*7,3,paper)
+    rule(18-side*8,95+side*7,508,95+side*7,3,paper)
+mark(295,57,25,paper,sea)
+canvas('busFares',239,251,'#e5dac2')
+frame(5,4,sea)
+text('NOTICE',119,39,191,35,'strong',rust,9)
+text('TRAVEL  IS  FREE',119,87,198,31,'strong',coal,6)
+text('for all passengers',119,119,192,20,'serif',coal)
+text('departing this district',119,146,199,20,'serif',coal)
+rule(29,168,210,168,2,sea)
+text('ONE  BAG  ONLY',119,202,188,30,'normal',sea,14)
+canvas('busStop',248,59,'#751e10')
+text('STOP REQUESTED',124,30,222,31,'strong',paper,5)
 canvas('keyhole',122,59,'#172725')
 text('LETTERS',61,30,115,29,'normal',paper,14)
 
@@ -594,6 +618,9 @@ for key,*_ in shops:
     prints[key]=prints[key].resize((1008,85),Image.Resampling.LANCZOS)
 for key in ['back','quiet','flood','safe','bridge','signal','gone','listen','alive','count','notide']:
     prints[key]=prints[key].resize((588,176),Image.Resampling.LANCZOS)
+for i in range(5):
+    k='district'+str(i)
+    prints[k]=prints[k].resize((603,143),Image.Resampling.LANCZOS)
 coordinates=layout(prints,S)
 items={}
 for key,data in sorted(prints.items(),key=lambda pair:-pair[1].height):
