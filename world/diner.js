@@ -1,36 +1,17 @@
-import {M,PI,TAU,mat,steel,tar,random,add,scale,sub,X,Y,Z} from './build.js'
+import {banquette,lunchStool,lunchTable} from './cafe.js'
+import {M,PI,mat,steel,tar,random} from './build.js'
 import {saucer} from './tableware.js'
 import {Frame} from './frame.js'
-import {furniture,dirty,cream,frame,dark,grey,green,porcelain,mug,label,red,bottle,letter,litter,sheet,chart,lamp,board} from './objects.js'
+import {furniture,dirty,cream,frame,dark,grey,green,porcelain,mug,label,bottle,letter,litter,sheet,chart,lamp,board} from './objects.js'
 const vinyl=mat('grime',0xbe2d1c,1.83)
 const nickel=mat('grime',0xc7c9bd,.482)
 const chipboard=mat('boards',0x695845,1.367)
-const milk=mat('cement',0xf2ebc9,1.214)
-const mustard=mat('grime',0xdda43f,.761)
-const pad=mat('grime',0x681d15,.662)
 const height=.152
 
 function booth(w,x,z,k,r){
   const f=new Frame(w,[x,height,z])
-  for(const s of [-1,1]){
-    const u=s*1.193
-    f.box([u,.428,0],[.181,.837,1.887],chipboard)
-    f.box([u,.65,0],[.174,1.184,1.853],pad,true)
-    f.box([s*1.09,.794,0],[.173,.765,1.807],vinyl,true)
-    f.tube([s*1.105,1.16,-.901],[s*1.105,1.16,.901],.11,vinyl,10,.11,true)
-    f.box([s*.891,.208,0],[.556,.414,1.838],dark,true)
-    f.box([s*.88,.441,0],[.497,.107,1.777],vinyl)
-    f.tube([s*.65,.438,-.885],[s*.65,.438,.885],.059,vinyl,9,.059,true)
-    for(const y of [.38,.495,1.196])f.tube([s*(y>1?1.002:.642),y,-.886],[s*(y>1?1.002:.642),y,.886],.012,cream,6)
-    for(let j=-3;j<=3;j++)f.box([s*1.003,.818,j*.213],[.022,.69,.012],pad)
-    for(let i of [-1,1])f.box([s*1.113,.75,i*.929],[.144,.977,.041],nickel)
-  }
-  f.box([0,.748,0],[.927,.073,1.681],nickel,true)
-  f.box([0,.784,0],[.893,.028,1.639],milk)
-  for(const t of [-.43,.43]){
-    f.tube([0,.03,t],[0,.746,t],.057,steel)
-    f.tube([0,0,t],[0,.064,t],.242,tar,11,.151,true)
-  }
+  banquette(f,k)
+  lunchTable(f)
   f.detail(32,()=>{
     for(let i=0;i<3;i++) bottle(f,[.071*i-.153,.798,-.714+i*.06],i*2,r(.73,.972))
     f.box([.134,.901,-.643],[.212,.213,.151],nickel)
@@ -42,14 +23,6 @@ function booth(w,x,z,k,r){
     }else sheet(f,'press0',[-.128,.795,.234],.25,1.49)
   })
   lamp(f,[0,2.286,0],.274,1.907,k===0?[.578,.237,.079]:null)
-}
-function stool(w,x,z){
-  const base=[x,height,z]
-  for(const [a,b,r,m] of [[0,.052,.256,tar],[.051,.089,.189,nickel],[.081,.936,.055,frame],
-      [.267,.314,.141,steel],[.884,.942,.227,nickel],[.924,1.017,.212,vinyl]]){
-    w.tube(add(base,Y,a),add(base,Y,b),r,m,15,r,true)
-  }
-  w.obstacle(add(base,Y,.48),[.364,.989,.364],M.plate)
 }
 export function diner({w,door,depth}){
   const r=random(5433)
@@ -74,7 +47,7 @@ export function diner({w,door,depth}){
   w.box([-2.514,1.092,-4.162],[8.874,.138,.097],nickel)
   w.box([-2.516,.92,-4.156],[8.796,.112,.111],vinyl)
   for(let j=0;j<27;j++)w.box([-6.696+.325*j,.605,-4.152],[.036,.487,.058],frame)
-  for(const x of [-6.162,-5.117,-1.584,-.413,.809])stool(w,x,-3.384)
+  for(const [i,x] of [-6.162,-5.117,-1.584,-.413,.809].entries())lunchStool(w,x,-3.384,height,i)
   w.tube([-6.865,.428,-3.954],[1.848,.428,-3.954],.037,steel,9)
   for(let j=0;j<10;j++)w.tube([-6.79+j*.932,.428,-4.236],[-6.79+j*.932,.428,-3.951],.027,steel,7)
   w.box([-2.381,.596,-6.836],[8.504,.918,1.031],steel,true)
