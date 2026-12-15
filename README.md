@@ -1,5 +1,7 @@
 # The Bell Below
 
+[Play The Bell Below](https://the-bell-below.pages.dev/) · [Play Low Water](https://low-water.pages.dev/)
+
 A first-person ghost story in Morrow Quay. The water went down twenty years ago. The landlines still work.
 
 ## The last shift
@@ -21,15 +23,83 @@ The last shelter return has a line scratched out. Follow the calls through the q
 
 The things that come up from the water remember the shape of people. Watch their weight shift and listen to their feet. Leave them room or get past them when they stumble. Run and they can hear you. A lit window makes a good place to catch your breath.
 
+The red line shows health and the pale line shows breath. A shelter lets you recover. You can evade the creatures and finish the investigation without fighting. In **Settings → Encounters**, Story keeps Kit alive, Normal is the default, and Severe makes each encounter more dangerous. You can turn off lightning and head movement independently.
+
+## Controls
+
+Use a browser with WebGL 2 and hardware acceleration. Headphones help with calls and footsteps behind you. Move toward the lit telephone in Exchange Square and press **E**. The book opens with **M**. Choose a destination and use **R** to bring the route back.
+
+| Action | Keyboard and mouse |
+| --- | --- |
+| Walk, run, crouch, jump | WASD, Shift, C, Space |
+| Look around | Mouse, drag or arrow keys |
+| Use an object or read a note | E |
+| Strike or hold for a heavier strike | Left click or J |
+| Guard | Hold right click or K |
+| Flashlight, check the watch | F, hold Q |
+| Exchange book and map, show route | M or Tab, R |
+| Operate instruments, read details, confirm | A/D or wheel, H, E |
+| Select a jack at the switchboard | 1–8 |
+| Binoculars, camera, zoom | V, P, wheel or −/+ |
+| Take a photograph, open the album | Click or Space, O |
+| Pause, leave an instrument or go back | Esc |
+
+On a touch screen, move with your left thumb, push the stick to its rim to run and drag on the right to look. **Pause → Controls** shows the symbols used on the current device. **Return to shelter** takes you to the last refuge.
+
+The browser saves checkpoints and settings in local storage. The separate photo album uses IndexedDB. Starting again keeps your photographs. Clearing site data removes them. Both games use separate saves.
+
+For slower graphics hardware, select **Performance** in Settings. Reflections and ray-traced fire shadows can be turned off individually. Higher resolutions resolve finer surface details but can cost frames during close encounters.
+
 ## Development
 
-This repository started as an independent clone of Low Water at `1c5b984`. The city shares a history and an Exact3 simulation with its predecessor. This game has its own deployment, save files, photo database and story.
+This repository started as an independent clone of Low Water at `1c5b984`. The night shift has its own deployment, simulation, cast, recordings, puzzles and endings. The games share their town and the original lighting bake.
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Start with Node.js, Git, rustup and access to expo/exact3. The engine checkout in `.work/exact3` follows `exact3.rev`. Rust's WebAssembly target comes from `rust-toolchain.toml`. Open http://127.0.0.1:5174/ in a WebGL 2 browser. `npm test` runs the Rust tests. `npm run build` generates a static site in `dist/`.
+Start with Node.js, Git, rustup and access to [Expo Exact3](https://github.com/expo/exact3). The engine checkout in `.work/exact3` follows `exact3.rev`. Rust's WebAssembly target comes from `rust-toolchain.toml`. Open http://127.0.0.1:5174/ in a WebGL 2 browser. All runtime art, lighting, motion controllers, audio and captions are in the repository.
+
+Use `npm run wasm` after Rust changes. Run `npm run survey` when changing walkable floors or obstructions. To update Exact3, review main in its isolated checkout, advance it to the chosen revision, write the full commit ID to `exact3.rev` and retest. No custom engine patch is required.
+
+### Simulation, rendering and animation
+
+- The game uses Exact3 in Rust and WebAssembly. Fixed 60 Hz ticks handle the player's body, collision, hearing, pursuit, stamina, guard timing, contact and recovery. A survey of the quay connects stairs, roofs and decks on different floors. The town has 46 patrols and 14 shelters.
+- Three.js and custom WebGL 2 shaders draw the world. Indirect light was traced offline for five bounces. The nearest fires use a 3D gas simulation and software ray queries for local shadows. A 64-layer fog volume gathers light from windows, lamps, the flashlight and the projector. Each breath is released from the current pose and drifts in world space.
+- The skeletal meshes have four detail levels. Live controllers solve gait, planted feet, reach and recoil. The renderer reprojects the previous skinned position of moving surfaces to reduce ghosting. Reflections and shadow maps choose their own detail levels.
+- The [character library](cast/README.md) describes the Blender files, glTF clips, bone counts and mesh detail. To regenerate the masters, run the four character scripts in `cast/`, then `node tools/record-cast.mjs`. Run `cast/workshop.py`, `cast/dressing.py` and `cast/proof.py` using Blender in background mode, in that order. Finish with `python3 cast/package.py`. The generator uses Python with NumPy, SciPy, scikit-image, fast-simplification and a C++20 compiler. All of these steps are optional for playing.
+
+### Verification
+
+    npm test
+    npm run build
+    node tools/check-register.mjs
+    node tools/check-streets.mjs
+    WALK=1 LISTEN=1 node tools/check-shift.mjs
+    node tools/check-cast.mjs Clerk Creel Toller Kit
+    node tools/check-gaits.mjs
+    node tools/check-stance.mjs
+    node tools/check-ik.mjs
+    node tools/check-kit.mjs
+
+The register test tries all six investigation orders and all three endings. The streets test follows both legs of every patrol. The shift test uses the same WebAssembly simulation and floor survey as the game.
+
+For browser checks install Playwright Chromium with `npx playwright install chromium` and keep the development server running in a separate terminal.
+
+    LISTEN=1 node tools/play.mjs
+    node tools/check-survival.mjs
+    node tools/check-attack-input.mjs
+    node tools/check-field-guide.mjs
+    node tools/check-skin-motion.mjs
+    node tools/check-shell.mjs
+    node tools/check-breath.mjs
+    node tools/check-tracks.mjs
+    node tools/check-fog.mjs
+    node tools/profile-night.mjs
+
+The browser playthrough builds an instrumented copy in `.work/rehearsal` for steering feedback. Publish only `dist/`. The production build splits large lighting and geometry data into checked pieces. `node tools/check-asset-pages.mjs` simulates truncated and corrupt downloads. After publishing to Pages, run `node tools/pages.mjs` and `node tools/check-release.mjs` to compare each public response with the local build.
+
+For a two-game preview, run both development servers in neighbouring checkouts named `exact-photo-realism` and `exact-photo-realism-horror`. Run `node tools/footage.mjs` then `python3 tools/preview.py` from the horror checkout. The capture uses WebCodecs and offline Web Audio at the same simulation timestamps. The edit requires FFmpeg with libx264, NumPy and Pillow. The video and rig archive go to `exports/` and stay out of the web download.
 
 See [credits](public/credits.txt) and [licences](public/licenses/) for the source scans, fonts, sound and runtime libraries.
