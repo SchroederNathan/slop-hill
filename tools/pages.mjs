@@ -41,6 +41,11 @@ console.log(Object.keys(manifest).length+' files, '+(size/1e6).toFixed(2)+' MB'+
   ', '+files.length+' unique uploads, largest '+(Math.max(...files.map(f=>f.size))/1e6).toFixed(2)+' MB')
 const command=process.argv[2]
 if(['publish','preview','dry-run'].includes(command)){
+  const film=byHash.get(manifest['/trailer.mp4'])
+  const worker=readFileSync(join(dist,'_worker.js'),'utf8')
+  if(worker!==readFileSync('edge/trailer.js','utf8').replace('__TRAILER_BYTES__',String(film.size))){
+    throw Error('Rebuild the movie handler before uploading')
+  }
   const rev=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
   const args=['pages','deployments','create',config.name,'--manifest',JSON.stringify(manifest),
     '--worker-js',join(dist,'_worker.js'),'--routes-json',join(dist,'_routes.json'),

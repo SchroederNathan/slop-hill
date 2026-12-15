@@ -1,3 +1,5 @@
+import {readFileSync,statSync,writeFileSync} from 'node:fs'
+import {join} from 'node:path'
 import {assetPages} from './tools/asset-pages.mjs'
 
 export default ({command})=>{
@@ -13,7 +15,12 @@ export default ({command})=>{
     define:{__ASSET_PAGES__:JSON.stringify(assets.index)},
     plugins:[{
       name:'the-bell-below-asset-pages',
-      writeBundle({dir}){assets.emit(dir)},
+      writeBundle({dir}){
+        assets.emit(dir)
+        const size=statSync(join(dir,'trailer.mp4')).size
+        const handler=readFileSync('edge/trailer.js','utf8')
+        writeFileSync(join(dir,'_worker.js'),handler.replace('__TRAILER_BYTES__',String(size)))
+      },
     }],
   }
 }

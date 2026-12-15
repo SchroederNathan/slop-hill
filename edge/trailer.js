@@ -37,25 +37,31 @@ export default {
     if(new URL(request.url).pathname!=='/trailer.mp4'||asset.status!==200||
       !['GET','HEAD'].includes(request.method))return asset
     const headers=new Headers(asset.headers)
-    const size=Number(headers.get('Content-Length'))
-    if(!Number.isSafeInteger(size)||!size||headers.has('Content-Encoding'))return asset
+    // Pages adds the length outside the Function. Use the exact size of
+    // the accompanying static MP4, supplied by the production build.
+    const size=__TRAILER_BYTES__
+    headers.set('Content-Length',size)
     headers.set('Accept-Ranges','bytes')
     const tag=request.headers.get('If-Range')
     const part=request.method==='GET'&&(!tag||tag===headers.get('ETag'))?
       interval(request.headers.get('Range'),size):null
-    if(part===null)return new Response(asset.body,{headers})
+    if(request.method==='HEAD')return new Response(null,{headers})
     if(part===false){
       await asset.body.cancel()
       headers.delete('Content-Length')
       headers.set('Content-Range','bytes */'+size)
       return new Response(null,{status:416,headers})
     }
-    const {first,last}=part,n=last-first+1
-    headers.set('Content-Length',n)
-    headers.set('Content-Range','bytes '+first+'-'+last+'/'+size)
-    if(n===size)return new Response(asset.body,{status:206,headers})
+    const {first,last}=part??{first:0,last:size-1},n=last-first+1
+    if(part){
+      headers.set('Content-Length',n)
+      headers.set('Content-Range','bytes '+first+'-'+last+'/'+size)
+    }
+    // The runtime can omit a manual Content-Length on an unknown-length
+    // body. A fixed stream also handles full downloads and stale If-Range.
     const {readable,writable}=new FixedLengthStream(n)
-    ctx.waitUntil(section(asset.body,writable,first,last))
-    return new Response(readable,{status:206,headers})
+    if(n===size)ctx.waitUntil(asset.body.pipeTo(writable).catch(()=>{}))
+    else ctx.waitUntil(section(asset.body,writable,first,last))
+    return new Response(readable,{status:part?206:200,headers})
   },
 }
