@@ -2,7 +2,7 @@
 // The face is the datum. Every moving part is registered to this same plane.
 import {mat,finishes,District,TAU,X,Y,Z,add,scale,random} from './build.js'
 import {rim,loft,turn,cap,trim} from './form.js'
-import {inserts} from './inserts.js'
+import {insert} from './label.js'
 
 export const tuningAxis=[.045,.212,.009]
 const paint=(layer,tint,span=.224)=>({...mat('plate',tint,span),layer})
@@ -13,15 +13,7 @@ const ivory=paint(finishes.TIN,0xefe3c5)
 const rubber=mat('plate',0x393732,.339)
 const black=paint(finishes.BAKELITE,0x292420)
 const cord=paint(finishes.BAKELITE,0x3f382f,.31)
-const plate=mat('grime',0xad9b64,.515)
 const strip=mat('grime',0xe3d1a4,.246)
-
-export function insert(key,type=0,id=0){
-  const [x,y,w,h]=inserts[key]
-  const m={...plate,t:[type,id,0],layer:finishes.INSERT}
-  const uv=(s,t)=>[(x+.5+s*(w-1))/1024,(y+.5+t*(h-1))/1024]
-  return {m,uv}
-}
 
 function sheet(f,key,[ox,oy,oz],w,h,type,id,angle=0){
   const {m,uv}=insert(key,type,id)
