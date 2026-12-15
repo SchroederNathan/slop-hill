@@ -19,6 +19,8 @@ export function oceanSpectrum(view){
     vertexShader,fragmentShader,depthWrite:false,depthTest:false,uniforms:vars,
     defines:{N:n,LOG_N:Math.log2(n),PATCH:patch},
   })
+  // The inland title view can hide the sea until the first coastal vista.
+  view.pendingPrograms?.push(material)
   let previous=-Infinity
   return {
     height:input.texture,slope:normal.texture,field:input,
