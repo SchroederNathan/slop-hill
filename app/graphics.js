@@ -42,6 +42,9 @@ export function dimensions(w,h,dpr,s,mobile=false,adaptive=1,limit=Infinity){
 // Work from presented intervals, independent of the 60 Hz Exact clock.
 // One slow upload cannot change the scale. After a reduction require a
 // long run of steady frames before probing higher, with backoff if it fails.
+// Repeated slow frames should still drive the controller. A tab that
+// has been suspended can produce a very long interval on return.
+export const validInterval=ms=>ms>0&&ms<=1000
 export class FramePace {
   constructor(){this.reset()}
   reset(){
@@ -51,15 +54,20 @@ export class FramePace {
   }
   hold(){
     this.samples=this.elapsed=this.slow=this.fast=0
+    this.stall=false
     this.skip=850
     this.probe=0
   }
   frame(ms,target,floor){
-    if(ms<=0||ms>250){this.hold();return false}
+    if(!validInterval(ms)){this.hold();return false}
+    // Ignore one isolated stall per sampling window. Repeated stalls
+    // still count on devices presenting fewer than four frames a second.
+    if(ms>250&&!this.stall){this.stall=true;return false}
     if(this.skip>0){this.skip-=ms;return false}
     this.samples++
     this.elapsed+=ms
     if(this.elapsed<1000)return false
+    this.stall=false
     const rate=1000*this.samples/this.elapsed
     this.elapsed=this.samples=0
     if(target==='off')return false

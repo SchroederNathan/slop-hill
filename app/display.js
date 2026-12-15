@@ -1,4 +1,4 @@
-import {FramePace,preset,tiers} from './graphics.js'
+import {FramePace,preset,tiers,validInterval} from './graphics.js'
 
 const $=id=>document.getElementById(id)
 const hint={
@@ -67,7 +67,7 @@ export class Display {
   }
   frame(ms){
     const {view:v,settings:s,photos}=this.j
-    if(photos.active||this.j.coda.active||this.j.mode!=='play'||ms<=0||ms>250){
+    if(photos.active||this.j.coda.active||this.j.mode!=='play'||!validInterval(ms)){
       this.hold()
       return
     }
