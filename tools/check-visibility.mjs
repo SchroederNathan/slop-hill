@@ -4,6 +4,7 @@ import {build} from '../world/index.js'
 import {random,TAU} from '../world/build.js'
 import catalogue from '../world/catalogue.js'
 import {culler} from '../app/visibility.js'
+import {FireReceivers} from '../app/fire-receivers.js'
 import {Occlusion} from '../app/occlusion.js'
 
 const world=build()
@@ -20,11 +21,24 @@ for(const {id,p,s} of [...world.plants,...world.props,...world.pieces]){
   groups.get(id).items.push({x,y,z,scale,bounds,hull,matrix:count++})
 }
 const actual=new Int8Array(count),expected=new Int8Array(count)
+const batches=Array.from(groups.values()),receivers=new FireReceivers()
+const scene=new T.Scene(),geometry=new T.BufferGeometry(),material=new T.MeshBasicMaterial()
 for(const [id,g] of groups)for(let t=0;t<(typeof id==='number'?1:3);t++){
-  g.meshes.push({setMatrixAt(j,i){actual[i]=t},instanceMatrix:{
-    addUpdateRange(start,count){this.limit=count;assert.equal(start,0)},
-    clearUpdateRanges(){this.limit=0},
-  }})
+  const mesh=new T.InstancedMesh(geometry,material,g.items.length)
+  scene.add(mesh)
+  g.meshes.push(mesh)
+}
+receivers.index(batches,world.fires.map((f,i)=>({...f,root:i})))
+let split=0
+for(const g of batches)for(const [t,mesh] of g.meshes.entries()){
+  for(const m of [mesh,mesh.fireBatch]){
+    if(!m)continue
+    m.setMatrixAt=(j,i)=>{
+      assert(j<m.instanceMatrix.count&&actual[i]===-1)
+      actual[i]=t
+      if(m===mesh.fireBatch)split++
+    }
+  }
 }
 const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
 function reference(mobile,pass,clip,mist,reach){
@@ -55,7 +69,7 @@ function reference(mobile,pass,clip,mist,reach){
 const rand=random(7188)
 let checks=0,views=0,visited=0,submitted=0
 for(const mobile of [false,true]){
-  const arrange=culler(Array.from(groups.values()),oc,mobile)
+  const arrange=culler(batches,oc,mobile,receivers)
   for(let i=0;i<38;i++){
     camera.fov=i<25?61:i%4===0?75:i%2===1?10.6:22
     camera.updateProjectionMatrix()
@@ -71,6 +85,9 @@ for(const mobile of [false,true]){
       const clip=pass==='mirror'?{below:i%4===0,y:i%2===0?1.26:0}:null
       const mist=pass==='sun'||pass==='torch'||i%3===1?0:i%3===0?1.05:.654
       const reach=86/mist
+      // Shadow and mirror passes see every placement in one batch.
+      // Colour passes split eligible instances between the two shaders.
+      receivers.active=i%3===0?-1:i%3===1?0:(1<<i)
       const tested=arrange(camera,pass,clip,mist,reach)
       reference(mobile,pass,clip,mist,reach)
       if(pass==='colour'||pass==='mirror'){
@@ -79,14 +96,16 @@ for(const mobile of [false,true]){
       }
       const diff=actual.findIndex((a,j)=>a!==expected[j])
       assert.equal(diff,-1,'LOD mismatch for '+diff+' in '+pass)
-      for(const {meshes} of groups.values())for(const m of meshes){
+      for(const m of scene.children){
         if(!m.visible)continue
-        assert.equal(m.instanceMatrix.limit,m.count*16)
+        if(m.fireContact)assert(pass==='colour'&&receivers.active)
+        assert.deepEqual(m.instanceMatrix.updateRanges,[{start:0,count:m.count*16}])
+        m.instanceMatrix.clearUpdateRanges()
         submitted+=m.count
       }
       checks+=count
     }
   }
 }
-assert(visited<views*count*.5)
-console.log({count,checks,submitted,averageVisited:Math.round(visited/views)})
+assert(split>0&&visited<views*count*.5)
+console.log({count,checks,submitted,split,averageVisited:Math.round(visited/views)})

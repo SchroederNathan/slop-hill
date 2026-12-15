@@ -99,6 +99,7 @@ export function populate(view,world,pack){
   branchShadows(view,groups.filter(g=>g.plant),depth)
   view.u.fireTree.value=view.rays.source=view.rays.finish()
   view.traceIncident=flamePlanes(view,view.u.fireTree.value)
+  view.fireReceivers.index(groups,view.fires)
   view.arrange=culler(groups,view.occlusion,view.mobile,view.fireReceivers)
   return {props,depth}
 }

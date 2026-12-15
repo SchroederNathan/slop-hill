@@ -10,18 +10,60 @@ export class FireReceivers {
   constructor(){
     this.ball=new T.Sphere()
     this.sources=[]
+    this.bits=new Map()
+    this.active=0
     this.pairs=new WeakMap()
   }
   prepare(frustum,u){
     const sources=this.sources
     sources.length=0
+    this.active=0
     if(!u.traceFire.value||u.highWater.value)return
     // Source zero already has the four ray-traced visibility planes
     // when the atlas is live. Prints and distant fires still trace here.
     for(let i=u.incidence.value.y>0?1:0;i<3;i++){
-      if(u.fireRoot.value.getComponent(i)<0)continue
+      const root=u.fireRoot.value.getComponent(i)
+      if(root<0)continue
       const p=u.firePos.value[i]
-      if(frustum.intersectsSphere(this.ball.set(p,reach)))sources.push(p)
+      if(!frustum.intersectsSphere(this.ball.set(p,reach)))continue
+      sources.push(p)
+      this.active|=this.bits.get(root)
+    }
+  }
+  // A single spruce in the light must not send the whole forest through
+  // the BVH shader. Index the stationary placements once. The emitter
+  // moves by less than 8 cm around the centre used here.
+  index(groups,fires){
+    const lights=fires.map(({root,p},i)=>{
+      this.bits.set(root,1<<i)
+      const centre=new T.Vector3(...p)
+      centre.y+=.4074
+      return new T.Sphere(centre,reach+.1)
+    })
+    const centre=new T.Vector3()
+    for(const {items,meshes,span} of groups){
+      let capacity=0
+      for(const item of items){
+        const radius=span*item.scale*2
+        centre.set(item.x,item.y+.16*radius,item.z)
+        let bits=0
+        for(let i=0;i<lights.length;i++){
+          const lamp=lights[i]
+          if(item.hull?item.hull.intersectsSphere(lamp):
+            centre.distanceToSquared(lamp.center)<=(radius+lamp.radius)**2)bits|=1<<i
+        }
+        item.fireBits=bits
+        if(bits)capacity++
+      }
+      if(!capacity||items.length===1)continue
+      for(const mesh of meshes){
+        // Share the full LOD geometry. Only a compact matrix buffer is
+        // needed for the lit instances, and only in the colour pass.
+        const lit=mesh.fireBatch=new T.InstancedMesh(mesh.geometry,mesh.material,capacity)
+        lit.instanceMatrix.setUsage(T.DynamicDrawUsage)
+        lit.frustumCulled=lit.matrixAutoUpdate=lit.visible=false
+        mesh.parent.add(lit)
+      }
     }
   }
   box(bounds){

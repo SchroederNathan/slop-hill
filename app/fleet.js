@@ -47,7 +47,7 @@ export function fleet(view,vehicles,glass,geometry){
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     planes.setFromProjectionMatrix(vp)
     for(const {tiers,items} of groups){
-      for(const layers of tiers)for(const m of layers)m.count=0
+      for(const layers of tiers)for(const m of layers){m.count=0;m.fireContact=false}
       for(const {sphere,matrix,colour,cell,id} of items){
         if(view.skipVehicle===id&&!sun)continue
         if(!sun&&!planes.intersectsSphere(sphere))continue
@@ -57,7 +57,9 @@ export function fleet(view,vehicles,glass,geometry){
         if(metres>reach+sphere.radius)continue
         const d=sun?19:metres*scale*(torch?1.97:1+mist*Math.max(0,metres-9)/27)
         const tier=d<15?0:d<43?1:2
+        const lit=pass==='colour'&&view.fireReceivers.sphere(sphere.center,3.3)
         for(const m of tiers[tier]){
+          if(lit)m.fireContact=true
           m.geometry.attributes.cell.setX(m.count,cell)
           m.setColorAt(m.count,colour)
           m.setMatrixAt(m.count++,matrix)

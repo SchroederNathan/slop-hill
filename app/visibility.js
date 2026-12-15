@@ -52,7 +52,7 @@ export function partition(groups,mobile){
 
 export function culler(groups,occlusion,mobile,receivers){
   const bins=partition(groups,mobile)
-  const meshes=groups.flatMap(g=>g.meshes)
+  const meshes=groups.flatMap(g=>g.meshes.flatMap(m=>m.fireBatch?[m,m.fireBatch]:[m]))
   const faces=[]
   const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
   return (camera,pass,clip=null,mist=0,reach=Infinity,bias=1)=>{
@@ -65,7 +65,7 @@ export function culler(groups,occlusion,mobile,receivers){
     const litter=gain2/(bias*bias)
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     planes.setFromProjectionMatrix(vp)
-    const light=pass==='colour'&&receivers?.sources.length
+    const light=pass==='colour'?receivers?.active:0
     for(const mesh of meshes){mesh.count=0;mesh.fireContact=false}
     let visited=0
     for(const bin of bins){
@@ -98,8 +98,11 @@ export function culler(groups,occlusion,mobile,receivers){
         const d=scale*metres*(1+mist*Math.max(0,metres-7)/32)
         if(mirror&&d>32+size*39)continue
         const tier=item.meshes.length===1||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
-        const mesh=item.meshes[tier]
-        if(light&&!mesh.fireContact)mesh.fireContact=hull?receivers.box(hull):receivers.sphere(sphere.center,2*size)
+        let mesh=item.meshes[tier]
+        if(light&item.fireBits){
+          mesh=mesh.fireBatch||mesh
+          mesh.fireContact=true
+        }
         mesh.setMatrixAt(mesh.count++,item.matrix)
       }
     }
