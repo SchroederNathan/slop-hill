@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+    <title>The Bell Below — Official trailer</title>
+    <meta name="theme-color" content="#070b0c">
+    <meta name="description" content="Four seventeen. Last return for Morrow Quay. Watch the 30-second trailer for The Bell Below, a first-person horror game.">
+    <meta property="og:title" content="The Bell Below — Official trailer">
+    <meta property="og:description" content="At 04.17 the last train left Morrow Quay. Someone is still calling.">
+    <meta property="og:type" content="video.other">
+    <meta property="og:image" content="https://the-bell-below.pages.dev/trailer/poster.webp">
+    <meta property="og:video" content="https://the-bell-below.pages.dev/trailer.mp4">
+    <meta property="og:video:type" content="video/mp4">
+    <link rel="icon" href="/bell.svg">
+    <link rel="preload" href="/trailer/poster.webp" as="image">
+    <style>
+      @font-face{font-family:Log;src:url(/type/type.woff2) format("woff2");font-display:swap}
+      @font-face{font-family:Registry;src:url(/type/inscription.woff2) format("woff2");font-display:swap}
+      *{box-sizing:border-box}
+      [hidden]{display:none!important}
+      html{color-scheme:dark;background:#070b0c;color:#f2ead8;--side:5vw;--gap:5.4dvh}
+      body{margin:0;overflow:hidden}
+      video,#cover,#cover:before,#cover:after{position:fixed;inset:0;width:100%;height:100dvh}
+      video{object-fit:contain;background:black}
+      #cover{display:flex;align-items:center;isolation:isolate}
+      #cover:before,#cover:after{content:"";z-index:-1}
+      #cover:before{background:#0e1718 url(/trailer/poster.webp) center/cover no-repeat}
+      #cover:after{background:linear-gradient(90deg,#050809d1,#05080973 22%,transparent 41%),
+        linear-gradient(#02060878,transparent 25%,transparent 67%,#050a0ce3)}
+      section{width:min(24.6vw,57dvh,640px);margin-left:max(var(--side),env(safe-area-inset-left));
+        display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(16px,5dvh,70px)}
+      h1{width:100%;margin:0}
+      h1 img{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 12px #0007)}
+      button,a,footer{display:flex;align-items:center;gap:1em;font:400 clamp(11px,.84vw,16px)/1.35 Log,monospace;
+        letter-spacing:.115em;text-transform:uppercase}
+      button,a{color:inherit;background:none;text-decoration:none;border:0;cursor:pointer;
+        min-height:44px;touch-action:manipulation;padding:0;text-shadow:0 1px 8px #000}
+      svg{height:1.54em;width:1.54em;flex:none;stroke:currentColor;fill:none;stroke-width:1.45;stroke-linecap:round;stroke-linejoin:round}
+      button:focus-visible,a:focus-visible{outline:2px solid #ffcf9e;outline-offset:6px}
+      button:hover,a:hover{color:#ffcf9e}
+      #start{font:500 clamp(18px,min(2.28vw,5.8dvh),50px)/1 Registry,Georgia,serif;
+        letter-spacing:.01em;text-transform:none;white-space:nowrap;gap:.64em}
+      #start svg{width:1.73em;height:1.73em;stroke-width:.73}
+      #start path{fill:currentColor;stroke:none}
+      #start time{font:400 .47em/1 Log,monospace;color:#d5cbb5;letter-spacing:.01em}
+      #game{position:fixed;top:max(calc(var(--gap) - 13px),env(safe-area-inset-top));
+        right:max(var(--side),env(safe-area-inset-right));gap:.78em}
+      footer{position:fixed;left:max(var(--side),env(safe-area-inset-left));right:max(var(--side),env(safe-area-inset-right));
+        bottom:max(calc(var(--gap) - 14px),env(safe-area-inset-bottom));color:#d0c8b8;justify-content:space-between}
+      footer span{display:flex;align-items:center;gap:.88em}
+      #download{gap:.78em}
+      #close{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));
+        justify-content:center;width:44px;border-radius:50%;background:#080b0daa;font-size:14px;transition:opacity .2s}
+      #close.quiet:not(:focus-visible){opacity:0;pointer-events:none}
+      #message{max-width:30em;font:12px/1.5 Log,monospace;margin:0;text-align:center}
+      @media (max-aspect-ratio: 3/2){
+        #cover:before{background-position:39% center}
+        section{width:min(29vw,44dvh)}
+        #cover:after{background:linear-gradient(90deg,#050809cc,transparent 55%),
+          linear-gradient(#0306089e,transparent 27%,transparent 65%,#050a0ce3)}
+      }
+      @media (max-aspect-ratio: 1/1){
+        #cover{justify-content:center;align-items:end}
+        #cover:before{height:74dvh;background-position:52% 15%}
+        #cover:after{background:linear-gradient(#020708b3,transparent 17%,#040a0c29 29%,#080e10e0 61%,#070b0c 74%)}
+        section{width:min(68vw,38dvh);margin:0 0 max(15dvh,calc(env(safe-area-inset-bottom) + 66px));
+          gap:clamp(12px,3.9dvh,37px)}
+        #start{font-size:clamp(23px,min(7.55vw,3.8dvh),36px)}
+        footer,footer a{font-size:clamp(9px,2.2vw,12px);letter-spacing:.06em}
+        #game{font-size:11px}
+      }
+      @media (max-width:540px) and (orientation:landscape){
+        #start{font-size:18px}footer,footer a,#game{font-size:9px}
+      }
+      @media (max-width:360px){footer,footer a{font-size:8px;letter-spacing:.012em}}
+    </style>
+  </head>
+  <body>
+    <video controls playsinline preload="none" src="/trailer.mp4" aria-label="The Bell Below trailer">
+      <track kind="captions" src="/trailer.vtt" srclang="en" label="English">
+      <a href="/trailer.mp4">Download the trailer</a>
+    </video>
+    <button id="close" hidden aria-label="Close trailer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 14 14M5 19 19 5"/></svg>
+    </button>
+    <main id="cover" hidden>
+      <section>
+        <h1><img src="/type/the-bell-below.webp" width="1450" height="1097" alt="The Bell Below"></h1>
+        <button id="start" type="button">
+          <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M13 10 22 16 13 22Z"/></svg>
+          <span>Watch trailer</span><time datetime="PT30S">0:30</time>
+        </button>
+        <p id="message" role="status" hidden></p>
+      </section>
+      <a href="/" id="game">Play game<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg></a>
+      <footer>
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 16v-5C3-1 21-1 21 11v5M3 13h4v8H5q-2 0-2-3zm18 0h-4v8h2q2 0 2-3z"/></svg>Headphones recommended</span>
+        <a href="/trailer.mp4" download="The-Bell-Below.mp4" id="download">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>Download MP4
+        </a>
+      </footer>
+    </main>
+    <script>
+      const film=document.querySelector('video'), cover=document.getElementById('cover')
+      const start=document.getElementById('start'), message=document.getElementById('message')
+      const exit=document.getElementById('close')
+      let timer
+      function reveal(){
+        clearTimeout(timer)
+        exit.classList.remove('quiet')
+        if(!film.paused)timer=setTimeout(()=>exit.classList.add('quiet'),2160)
+      }
+      function showCover(label){
+        exit.hidden=true
+        clearTimeout(timer)
+        film.pause()
+        film.hidden=true
+        cover.hidden=false
+        start.querySelector('span').textContent=label
+      }
+      showCover('Watch trailer')
+      start.onclick=async()=>{
+        message.hidden=cover.hidden=true
+        film.hidden=exit.hidden=false
+        if(film.error)film.load()
+        if(film.ended)film.currentTime=0
+        try{
+          await film.play()
+          film.focus({preventScroll:true})
+        }catch(e){
+          if(e.name!=='AbortError')failure()
+        }
+      }
+      function failure(){
+        showCover('Retry trailer')
+        message.textContent='Playback failed. Try again or download the MP4.'
+        message.hidden=false
+      }
+      for(const event of ['playing','pause','pointermove','pointerdown','keydown']){
+        film.addEventListener(event,reveal)
+      }
+      exit.addEventListener('pointerenter',()=>clearTimeout(timer))
+      exit.addEventListener('pointerleave',reveal)
+      exit.onclick=()=>{
+        film.currentTime=0
+        showCover('Watch trailer')
+        start.focus({preventScroll:true})
+      }
+      film.addEventListener('error',failure)
+      film.addEventListener('ended',()=>{
+        showCover('Replay trailer')
+        start.focus({preventScroll:true})
+      })
+      addEventListener('keydown',event=>{
+        if(event.key==='Escape'&&cover.hidden&&!document.fullscreenElement){
+          exit.click()
+        }
+      })
+    </script>
+  </body>
+</html>

@@ -9,6 +9,7 @@ export default ({command})=>{
   }}
   const assets=assetPages()
   return {
+    build:{rolldownOptions:{input:['index.html','trailer/index.html']}},
     define:{__ASSET_PAGES__:JSON.stringify(assets.index)},
     plugins:[{
       name:'the-bell-below-asset-pages',
