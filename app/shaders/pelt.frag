@@ -52,8 +52,11 @@ void main(){
         else if(mirrorPass>1.5?ws.y>mirrorPlane-.016:ws.y<mirrorPlane+.016)discard;
     }
     int mat=int(tissue.r*255.+.5);
+    #ifdef OPERATOR
+    if(mat==15&&mirrorPass<.5)discard;
+    #endif
     bool skin=mat<=1;
-    bool cloth=mat==3||mat==4||mat==8||mat==13;
+    bool cloth=mat==3||mat==4||mat==8||mat==13||mat==15;
     bool iron=mat==7;
     bool hide=mat==5||mat==6;
     bool lens=mat==11;
@@ -156,6 +159,18 @@ void main(){
     c*=occ*(.917+.116*grit);
     c+=vec3(.0021,.0031,.0037)*sqrt(base)*(.5+.5*edge);
     if(iron&&tissue.a>.5)c+=vec3(.877,.159,.048)*(.026+1.69*tension.y);
+    #ifdef OPERATOR
+    // Very close to the eyes the jacket sees the whole envelope
+    // of light carried back from the fog, including behind the camera.
+    vec3 wrap=normalize(vec3(.683,.815,-.294)-v*.188);
+    float scatter=.027+.103*saturate(.43+.57*dot(n,wrap));
+    float sheen=.023+.182*pow(saturate(dot(n,normalize(wrap+v))),13.);
+    float nightAir=.523+.477*env.a;
+    vec3 diffuse=base*vec3(.819,.942,1.03)*scatter;
+    vec3 softbox=mix(vec3(.068),base*.429,metal)*sheen*(1.-rough*.52);
+    c+=nightAir*occ*(diffuse+softbox+.27*grazing*sqrt(base)*scatter);
+    if(mat==14)c+=vec3(.212,.338,.217);
+    #endif
     if(mat==1)c+=vec3(.081,.011,.008)*(.31*tension.x+.46*tension.z)*occ;
     c=mix(c,c*vec3(1.64,.651,.496),tension.z*.484);
     gl_FragColor=vec4(max(c,vec3(.0)),1.);

@@ -25,9 +25,11 @@ export function pressure(view){
       for(let k=0;k<6;k++){
         const b=pads[6*i+k],f=legs.feet[k]
         if(!f)continue
+        const foot=a.motion.support?.[k]||f.here
         const forward=low?0:.037*scale
-        const hold=fade*(low?.68:.933)*(1-smoothstep(f.lift,0,.157))
-        b.set(f.here.x+forward*Math.sin(f.yaw),f.here.y,f.here.z+forward*Math.cos(f.yaw),hold)
+        const lift=a.motion.support?Math.abs(foot.y-legs.height):f.lift
+        const hold=fade*(low?.68:.933)*(1-smoothstep(lift,0,.157))
+        b.set(foot.x+forward*Math.sin(f.yaw),foot.y,foot.z+forward*Math.cos(f.yaw),hold)
       }
       i++
     }

@@ -1,10 +1,20 @@
 import {Clerk} from './clerk.js'
 import {Creel} from './creel.js'
 import {Toller} from './toller.js'
+import {Kit,lead} from './kit.js'
 import {magnification} from '../projection.js'
 
-export const species={Clerk,Creel,Toller}
-const spans={Clerk:2.16,Creel:1.98,Toller:2.65}
+export const species={Clerk,Creel,Toller,Kit}
+const spans={Clerk:2.16,Creel:1.98,Toller:2.65,Kit:1.796}
+
+// Exact3 gives us the eyes and feet of the player. The xz point at
+// the base of the spine lies just behind the eyes in turning space.
+export function operator(f,time,action){
+  const yaw=f[3]+Math.PI
+  return {id:-1,kind:'Kit',time,yaw,x:f[0]-lead*Math.sin(yaw),y:f[16],z:f[2]-lead*Math.cos(yaw),
+    pitch:f[4],eyeY:f[1]-f[16],moving:f[5],stride:f[6],breath:f[7],impact:f[8],crouch:f[9],
+    grounded:f[10]>0,...action}
+}
 
 // Each copy has a private armature. All copies use the same four mesh
 // buffers. Switch those buffers independently of the simulation rate.
@@ -72,7 +82,10 @@ export class Company {
         a.distance=Math.sqrt(d)
         this.closest.push(a)
       }
-      if(a.root.visible)a.mesh.geometry=a.levels[d<4.1**2?1:d<11**2?2:3]
+      if(a.root.visible){
+        a.mesh.visible=true
+        a.mesh.geometry=a.levels[a.kind==='Kit'?2:d<4.1**2?1:d<11**2?2:3]
+      }
     }
     this.closest.sort((a,b)=>a.distance-b.distance)
     this.view.contacts(this.closest)
@@ -85,6 +98,14 @@ export class Company {
     const budget=this.view.eco?1.26:1
     for(const a of this.members.values()){
       if(!a.root.visible)continue
+      if(a.kind==='Kit'){
+        const s=a.state
+        const colour=pass==='colour'
+        const hands=s.inspect||s.guard||s.strike||s.ready||s.moving>3
+        a.mesh.visible=!colour||hands||s.pitch<-.178||camera.fov>77
+        a.mesh.geometry=a.levels[colour?(this.view.eco&&!s.inspect?1:0):2]
+        continue
+      }
       const dist=a.root.position.distanceTo(camera.position)
       const size=focal*a.span/Math.max(.1,dist)/budget
       const bias=a.lod===-1?1:.934

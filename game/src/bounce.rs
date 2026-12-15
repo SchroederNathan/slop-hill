@@ -17,10 +17,10 @@ pub fn sample(
 ) -> [Sample; COUNT] {
     // A jacket light angled toward a point on the viewing axis 3.2 m ahead.
     // Keep the reflected samples aligned with the direct and fog passes.
-    let eye = eye + rotation.rotate(Vec3::new(0.139, -0.132, -0.065));
+    let eye = eye + rotation.rotate(Vec3::new(0.059, -0.111, -0.065));
     let rotation = rotation
-        * Quat::from_axis_angle(Vec3::Y, 0.04431)
-        * Quat::from_axis_angle(Vec3::X, 0.04204);
+        * Quat::from_axis_angle(Vec3::Y, 0.01882)
+        * Quat::from_axis_angle(Vec3::X, 0.03538);
     let axis = rotation.rotate(-Vec3::Z);
     let rays = std::array::from_fn::<_, COUNT, _>(|i| {
         let radius = if i == 0 {

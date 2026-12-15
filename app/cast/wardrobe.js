@@ -36,7 +36,7 @@ async function skin(loader,name){
   throw failure
 }
 
-export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','Toller']){
+export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','Toller','Kit']){
   const size=mobile?512:1024
   const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
   let n=0
@@ -54,7 +54,9 @@ export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','To
     const tint=new T.Vector3(1+.134*Math.sin(seed*17.561),.964+.113*Math.sin(seed*6.183),.982+.142*Math.sin(seed*1.894))
     const uniforms={...view.u,swatches:{value:swatches},nap:{value:nap},
       tension:{value:tension},variation:{value:tint}}
-    mesh.material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,vertexColors:true,side:T.DoubleSide})
+    const own=name==='Kit'
+    mesh.material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,vertexColors:true,side:T.DoubleSide,
+      defines:own?{OPERATOR:1}:{}})
     mesh.name=name
     mesh.geometry=levels[0]
     mesh.layers.enable(7)

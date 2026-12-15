@@ -399,9 +399,9 @@ export class View {
     u.flashOn.value=frame[133]?0:frame[11]
     // Jacket lamp. The hot centre crosses the gaze at about 3.2 m.
     this.torchCamera.quaternion.copy(camera.quaternion)
-    this.torchCamera.rotateY(.04431).rotateX(.04204)
+    this.torchCamera.rotateY(.01882).rotateX(.03538)
     this.torchCamera.getWorldDirection(u.flashDir.value)
-    u.flashOrigin.value.copy(this.plate?.centre||p).add(vec(.139,-.132,-.065).applyQuaternion(camera.quaternion))
+    u.flashOrigin.value.copy(this.plate?.centre||p).add(vec(.059,-.111,-.065).applyQuaternion(camera.quaternion))
     u.flashColour.value.fromArray(frame,32).multiplyScalar(frame[35]/frame[23])
     for(let i=0;i<9;i++){
       u.bPosition.value[i].fromArray(frame,40+9*i)
