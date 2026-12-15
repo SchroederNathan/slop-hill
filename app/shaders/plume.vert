@@ -1,40 +1,74 @@
-uniform float time;
 uniform float phase;
+uniform float chimney;
 attribute vec4 params;
 varying vec2 st;
 varying float age;
 varying float heat;
+varying vec3 airLight;
+varying float depth;
+varying float size;
 void main(){
     float life=params.w;
+    #ifndef EMBER
+        life=.242;
+    #endif
     float t=time+phase;
+    float start=floor(t*life+params.x);
     age=fract(t*life+params.x);
-    float a=params.y*6.283;
+    float a=params.y*6.283+start*2.183;
     float r=params.z;
     float rot=a+age*(r-.5)*4.;
     vec3 drift=vec3(cos(a),0.,sin(a))*r;
     vec3 p=drift*.138;
+    float scale=length(modelMatrix[0].xyz);
+    vec2 wind=vec2(.362,-.147)+(.613*rain+.117*sin(t*2.33-4.51*age))*vec2(1.,-.431);
     #ifdef EMBER
         float sec=age/life;
-        p+=drift*.66*sec;
-        p.y=.128+sec*(2.063+.531*params.y)-.254*sec*sec;
-        p.x+=.517*sec*sec+.137*sec*sin(7.*sec+a);
-        p.z+=.11*sec*cos(6.*sec+a);
-        heat=smoothstep(.0,.137,age)*(1.-smoothstep(.55,1.,age));
-        heat*=.57+.43*sin(t*17.+a*7.);
-        float size=(.0036+.0084*r)*(.89+.212*sin(a+time*34.));
-        vec2 d=position.xy*vec2(size,size*(2.+2.*params.y));
-        d.x+=position.y*size*.71*sin(a+time*6.);
+        // Falling sparks slow in the rising column. Stretch them along the
+        // projection of their velocity during a short exposure.
+        float launch=1.679+.973*params.y;
+        vec3 velocity=drift*.483+vec3(0.,launch,0.);
+        vec3 bend=vec3(wind.x,-.372,wind.y);
+        vec2 turn=vec2(sin(7.*sec+a),cos(6.*sec+a));
+        p+=sec*velocity+sec*sec*bend;
+        p.y+=.131;
+        p.xz+=.137*sec*turn;
+        velocity+=2.*sec*bend;
+        velocity.xz+=.137*turn+.137*sec*vec2(7.*cos(7.*sec+a),-6.*sin(6.*sec+a));
+        heat=smoothstep(.01,.167,age)*(1.-smoothstep(.51,1.,age));
+        heat*=.727+.273*sin(t*17.+a*7.);
+        heat*=1.-smoothstep(chimney-.43,chimney,p.y*scale);
+        size=(.0031+.0072*r)*(.89+.212*sin(a+time*34.));
+        vec2 motion=(mat3(viewMatrix)*velocity).xy;
+        vec2 side=normalize(vec2(motion.y,-motion.x)+.000001);
+        vec2 d=position.x*size*side+position.y*(.014+.004*params.y)*motion;
     #else
-        p+=drift*(age*.56);
-        p.y=.54+age*(4.124+2.61*r);
-        p.x+=.045+age*(1.64+1.721*age)+r*age*.471*sin(a+age*8.);
-        p.z+=age*age*1.128+.37*age*cos(a+age*6.);
-        heat=.38+params.y*.62;
-        float size=(.78+3.13*age)*(.78+r*.68);
+        p+=drift*(age*.577);
+        p.y=.398+age*(6.23+1.244*r)-.871*age*age;
+        p.xz+=wind*age*(2.337+4.596*age);
+        p.xz+=age*(.281+.364*age)*vec2(sin(a+age*8.064),cos(a+6.*age));
+        p.x+=.042+age*.351;
+        heat=(.36+params.y*.64)*(1.-smoothstep(chimney-.57,chimney,p.y*scale));
+        size=(.621+3.688*age)*(.793+r*.655);
         vec2 d=mat2(cos(rot),-sin(rot),sin(rot),cos(rot))*position.xy*size;
+        vec3 centre=(modelMatrix*vec4(p,1.)).xyz;
+        vec3 view=normalize(centre-cameraPosition);
+        float phaseSun=pow(max(0.,dot(sunDir,view)),5.);
+        float sunlight=sunTap(centre);
+        airLight=vec3(.083,.094,.104)*skyGain;
+        airLight+=sunTint*sunlight*(.045+.277*phaseSun);
+        airLight+=vec3(.297,.076,.018)*exp(-10.1*age);
+        airLight+=lightning*.32;
+        if(flashOn>.5){
+            vec3 rel=centre-flashOrigin;
+            float spot=smoothstep(flashCone.x,flashCone.y,dot(normalize(rel),flashDir));
+            airLight+=flashColour*torchShadow(centre)*spot*.061/(1.+.437*dot(rel,rel));
+        }
     #endif
     vec4 pos=modelViewMatrix*vec4(p,1.);
-    pos.xy+=d*length(modelMatrix[0].xyz);
+    pos.xy+=d*scale;
+    depth=-pos.z;
+    size*=scale;
     gl_Position=projectionMatrix*pos;
     st=position.xy*2.;
 }

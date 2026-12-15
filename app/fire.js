@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {burner} from './convection.js'
 import {magnification} from './projection.js'
+import common from './shaders/common.glsl?raw'
 import volume from './shaders/hearth.glsl?raw'
 import {random} from '../world/build.js'
 import plumeV from './shaders/plume.vert?raw'
@@ -27,7 +28,7 @@ export function turbulence(){
 function puffs(embers){
   const r=random(1751)
   const positions=[],params=[],indices=[]
-  const n=embers?62:26
+  const n=embers?68:34
   for(let i=0;i<n;i++){
     const q=[i/n,r(),r(),embers?r(.43,1.627):r(.18,.32)]
     const base=positions.length/3
@@ -41,7 +42,7 @@ function puffs(embers){
   g.setAttribute('position',new T.Float32BufferAttribute(positions,3))
   g.setAttribute('params',new T.Float32BufferAttribute(params,4))
   g.setIndex(indices)
-  g.boundingSphere=new T.Sphere(new T.Vector3(1.7,3,.75),6.26)
+  g.boundingSphere=new T.Sphere(new T.Vector3(1.872,3.251,-.731),8.682)
   return g
 }
 // Take a read-only copy once, after opaque geometry. A gas ray can
@@ -92,11 +93,13 @@ export function firelight(view){
     view.add(fire,109,false)
     for(const ember of [false,true]){
       const mat=new T.ShaderMaterial({
-        vertexShader:plumeV,fragmentShader:plumeF,defines:ember?{EMBER:1}:{},
-        uniforms:{...uniforms,grainMap:view.u.grainMap},depthWrite:false,
+        vertexShader:common+plumeV,fragmentShader:plumeF,defines:ember?{EMBER:1}:{},
+        uniforms:{...view.u,...uniforms,chimney:{value:f.chimney}},depthWrite:false,
         transparent:true,premultipliedAlpha:true
       })
       const mesh=new T.Mesh(ember?sparks:smoke,mat)
+      mesh.name=ember?'Sparks':'Smoke'
+      if(!ember)mesh.onBeforeRender=mask.copy
       mesh.position.copy(fire.position)
       mesh.scale.copy(fire.scale)
       mesh.renderOrder=ember?204:203

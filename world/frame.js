@@ -34,7 +34,7 @@ export class Frame {
   light(p,...args){this.w.light(this.at(p),...args)}
   lookout(p){return this.w.lookout(this.at(p))}
   wirelight(p,id){this.w.wirelight(this.at(p),id)}
-  fire(p,s){this.w.fire(this.at(p),s)}
+  fire(p,s,chimney){this.w.fire(this.at(p),s,chimney)}
   signal(number,p,...args){this.w.signal(number,this.at(p),...args)}
   detail(...args){this.w.detail(...args)}
 }

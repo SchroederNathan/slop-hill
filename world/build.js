@@ -285,7 +285,7 @@ export class District {
     this.lights.push({p,colour,radius,station})
   }
   wirelight(p,id){this.light(p,[.117,.061,.014],2.19,id)}
-  fire(p,s=1){this.fires.push({p,s,phase:this.fires.length*13.732})}
+  fire(p,s=1,chimney=12){this.fires.push({p,s,chimney,phase:this.fires.length*13.732})}
   signal(number,p,requires=0,channel=0){this.signals.push([number,...p,requires,channel])}
   finish(){
     this.texels=layout(this.charts)
