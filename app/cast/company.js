@@ -104,9 +104,13 @@ export class Company {
       if(a.kind==='Kit'){
         const s=a.state
         const colour=pass==='colour'
-        const hands=s.inspect||s.guard||s.strike||s.ready||s.moving>3
-        a.mesh.visible=!colour||!s.stowed&&(hands||s.pitch<-.178||camera.fov>77)
+        const raised=!!(s.inspect||s.guard||s.strike||s.ready)
+        a.mesh.visible=!colour||!s.stowed&&(raised||s.moving>3||s.pitch<-.178||camera.fov>77)
         a.mesh.geometry=a.levels[colour?(this.view.detail<2&&!s.inspect?1:0):this.view.shadows===0?3:2]
+        // Raised sleeves and the jacket can fill the screen. A sliver
+        // of glove at the edge of a running stride costs less to draw once.
+        a.shell.visible=colour&&a.mesh.visible&&(raised||s.pitch<-.42)
+        if(a.shell.visible)a.shell.geometry=a.mesh.geometry
         continue
       }
       const dist=a.root.position.distanceTo(camera.position)

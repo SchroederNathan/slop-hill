@@ -65,6 +65,15 @@ export async function wardrobe(r,reduced,progress=()=>{},names=['Clerk','Creel',
   const models=new Map(packed)
   const depth=new T.ShaderMaterial({vertexShader,vertexColors:true,side:T.DoubleSide,
     fragmentShader:'void main(){gl_FragColor=vec4(0.);}',colorWrite:false})
+  // Slot 15 is the inside of Kit's hood. Match the main camera's
+  // cutout exactly, including any interpolation across a material seam.
+  const hands=new T.ShaderMaterial({vertexShader,vertexColors:true,side:T.DoubleSide,colorWrite:false,
+    fragmentShader:`
+      varying vec4 tissue;
+      void main(){
+        if(int(tissue.r*255.+.5)==15)discard;
+        gl_FragColor=vec4(0.);
+      }`})
   return (view,name,seed=0)=>{
     const {master,levels}=models.get(name)
     const root=clone(master)
@@ -86,16 +95,13 @@ export async function wardrobe(r,reduced,progress=()=>{},names=['Clerk','Creel',
     mesh.boundingSphere=new T.Sphere(new T.Vector3(0,name==='Creel'?.61:1.27,.21),2.16)
     // The bell, ribs and coats can cover one pixel many times over.
     // Share the exact joint palette and projection with a depth-only
-    // draw before the street. Kit clips a hood in first person.
-    let shell
-    if(!own){
-      shell=new T.SkinnedMesh(levels[0],depth)
-      shell.bind(mesh.skeleton,mesh.bindMatrix)
-      shell.boundingSphere=mesh.boundingSphere
-      shell.visible=false
-      shell.renderOrder=-3
-      root.add(shell)
-    }
+    // draw before the street. Shadows and reflections use the whole rig.
+    const shell=new T.SkinnedMesh(levels[0],own?hands:depth)
+    shell.bind(mesh.skeleton,mesh.bindMatrix)
+    shell.boundingSphere=mesh.boundingSphere
+    shell.visible=false
+    shell.renderOrder=-3
+    root.add(shell)
     const pose=new Pose(mesh)
     return {mesh,root,levels,pose,tension,tint,shell,previous}
   }

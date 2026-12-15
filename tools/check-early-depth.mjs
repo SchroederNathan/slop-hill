@@ -1,18 +1,10 @@
 // Remove just the depth-only faces and replay the same draw list. Catch
 // clipping errors before fog, exposure, motion history or tone mapping.
 import assert from 'node:assert/strict'
-import {mkdirSync} from 'node:fs'
-import {chromium,webkit,firefox} from 'playwright'
+import {driver,launchRenderer} from './render-driver.mjs'
 import {LessEqualDepth,EqualDepth} from 'three'
 
-const driver=process.env.DRIVER||'chromium'
-const opts=driver==='chromium'?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']}:{}
-if(driver==='firefox'&&process.platform==='darwin'){
-  const home=process.cwd()+'/.work/fx-home'
-  mkdirSync(home+'/Library/Application Support/Firefox/Profiles',{recursive:true})
-  opts.env={...process.env,HOME:home,CFFIXED_USER_HOME:home}
-}
-const browser=await ({chromium,webkit,firefox})[driver].launch(opts)
+const browser=await launchRenderer()
 try{
   for(const portrait of [false,true]){
     const viewport=portrait?{width:435,height:845}:{width:1366,height:768}

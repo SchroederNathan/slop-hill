@@ -38,8 +38,7 @@ export function warmStreet(view,dress,rays){
   // hands have an additional watch attachment and a separate shader.
   for(const name of ['Clerk','Kit']){
     const {mesh,shell}=dress(view,name)
-    const materials=[...variants(mesh.material),depthMaterial]
-    if(shell)materials.push(shell.material)
+    const materials=[...variants(mesh.material),depthMaterial,shell.material]
     passes.add(new T.SkinnedMesh(mesh.geometry,materials))
   }
   compile(passes)
