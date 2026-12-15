@@ -11,7 +11,7 @@ from model import (Rig, X, Y, Z, SKIN, GUM, SHELL, BRASS, ENAMEL, CANVAS, HAIR, 
 from tailor import tangent_basis, patch, stud
 from glb import export
 
-# Torso, hidden basket yoke, throat, two buccal lips and six independent
+# Torso, basket yoke, throat, two buccal lips and six independent
 # chains. A toe is fully extended in the rest pose.
 sides = [(1, 'L'), (-1, 'R')]
 limbs = [
@@ -372,6 +372,161 @@ def limb(m, number, side, letter):
                     '211e1a',SKIN,foot,12,8,axes=frame)
 
 
+def willow(a, z, extra=0.):
+    sn, c = np.sin(a), np.cos(a)
+    w = .321+.036*np.cos(3.1*z)-.068*gauss((z+.681)*10.)
+    h = .245+.043*np.cos(3.7*z)-.059*gauss((z-.349)*7.)
+    lift = .836-.122*(z+.217)-.051*gauss((z-.247)*6.)
+    # A torn section has caved in on one side.
+    crumple = gauss((z+.21)*3.4)*gauss((sn+.773)*4.31)*smooth(-.14,.806,c)
+    bend = .01*np.sin(4.*a+11.*z)+.0086*np.cos(8.*a-4.2*z)-.083*crumple
+    bend += extra
+    p = vec((w+bend)*sn+.016*c+.021*np.sin(z*3.8),lift+(h+bend)*c,z-.012*c)
+    return p
+
+
+def ribbon(m, p, normal, width, thick, dye, skin, loop=False):
+    along = unit(np.roll(p,-1,0)-np.roll(p,1,0)) if loop else unit(np.gradient(p,axis=0))
+    right = unit(np.cross(along,normal))
+    front = unit(np.cross(right,along))
+    # A rounded edge catches a thin highlight without disappearing when
+    # either face of the woven strip is seen against the sky.
+    if m.lod<2:
+        coords = [[-.98,.5],[-.86,.99],[.86,.99],[.98,.5],[.98,-.5],[.86,-1.],[-.86,-1.],[-.98,-.5]]
+        if m.lod:
+            coords = [[-.95,.85],[.95,.85],[.95,-.85],[-.95,-.85]]
+        x,d = np.asarray(coords).T
+        q = p[:,None]+right[:,None]*(x[None,:,None]*width)+front[:,None]*(d[None,:,None]*thick)
+        m.grid(q, shade(dye, .837+.149*d[None,:]), CORD, skin, closed=loop)
+    else:
+        q = p[:,None]+right[:,None]*np.array([-width,width])[None,:,None]
+        m.grid(q, shade(dye,.81), CORD, skin, loop=False, closed=loop)
+
+
+def creel(m):
+    rng = np.random.default_rng(41704)
+    # Warped willow pot. Every crossing changes which strand goes over.
+    n,rows = [(32,24),(28,22),(22,17),(14,11)][m.lod]
+    z0, z1 = -.756, .363
+    step = (z1-z0)/rows
+    span = tau/n
+    for i in range(n):
+        a = i*span
+        length = 1.
+        snag = .0
+        if 3.82<a<5.74:
+            if i%3==1:
+                length = .521+rng.uniform(-.096,.06)
+                snag = .082
+            elif i%3==2:
+                length = .71
+                snag = .139
+        v = np.linspace(0.,length, [91,49,22,11][m.lod])
+        z = z0+v*(z1-z0)
+        bow = .0081*np.cos(pi*(v*rows+i)) if m.lod<2 else .0042*np.cos(pi*7.2*v)
+        rise = np.maximum(0.,(v/length-.767)/.233)**1.91
+        q = willow(a+.011*np.sin(6.781*z),z,bow+snag*rise)
+        if snag>0:
+            q[:,1] += rise*.117
+        c = mix('4e3826','a38960',rng.uniform(.08,.82))
+        radius = .0186 if m.lod<2 else (.0246 if m.lod==2 else .0363)
+        ribbon(m,q,vec(np.sin(a),np.cos(a),.12),radius,.00361,c,'Wicker')
+    for j in range(rows+1):
+        is_open = .31<j/rows<.75
+        z = z0+j*step
+        if is_open:
+            a = np.linspace(-.554+np.cos(j*5.)*.161,3.84+.087*np.sin(j*8.),
+                            [88,60,31,15][m.lod])
+        else:
+            a = np.linspace(0.,tau,[124,81,42,21][m.lod],endpoint=False)
+        bow = -.0073*np.cos(pi*(a/span+j)) if m.lod<2 else -.0038*np.sin(7.*a)
+        p = willow(a,z+.00372*np.sin(a*5.+j*3.6),bow)
+        if is_open:
+            p[:,0]-=.057*np.exp(-np.linspace(3.,0.,len(a))**2)
+        c = mix('523c2c','967746',rng.uniform(.19,.9))
+        if j in [2,3,rows-4]:
+            c = mix('345052','85886c',rng.random())
+        if j in [4,rows-3]:
+            c = 'b6ac88'
+        radius = .01693 if m.lod<2 else (.022 if m.lod==2 else .036)
+        ribbon(m,p,vec(np.sin(a),np.cos(a),.14),radius,.0034,c,'Wicker',not is_open)
+    # Lashed hoops, a wooden hatch and its tarred lifting loop.
+    a = np.linspace(0.,tau,m.steps(93,18),endpoint=False)
+    for z in (z0,z0+.067,-.232,z1-.081,z1):
+        v = willow(a,z,.016)
+        m.tube(v,.0127, '352e1f', CORD, 'Wicker', 9, closed=True)
+        if m.lod<2 and z!=-.232:
+            for k in range(12):
+                aa = k*tau/12+.013
+                t = np.linspace(0.,tau*3.,m.steps(24,12))
+                q = willow(aa+.047*np.sin(t),z+.006*(t-8.),.0141+.0121*np.cos(t))
+                m.tube(q,.004, '827047', CORD, 'Wicker', 6)
+    for z in (z0,z1):
+        radius = .107 if z==z0 else .156
+        core = np.mean(willow(a,z),axis=0)+Z*(.031 if z==z0 else -.091)
+        m.ring(core,Z,radius,.012,'5f4c38',CORD,'Wicker',50,8)
+        for k in range([19,16,12,8][m.lod]):
+            angle = k*tau/[19,16,12,8][m.lod]
+            p = willow(angle,z)
+            end = core+radius*vec(np.sin(angle),np.cos(angle),0.)
+            c = mix('483729','83613f',rng.random())
+            m.tube([p,(p+end)*.5-Z*.023,end],[.0127,.011,.0081],c,CORD,'Wicker',6,8,flatten=.51)
+    core = np.array([-.012,.776,-.657])
+    m.ellipsoid(core,[.151,.179,.063],'413327',CANVAS,'Wicker',21,13)
+    n = np.array([-.096,-.243,-1.])
+    cover = core-Z*.079
+    patch(m,cover,n,[.076,.049],.024,'543f31',LEATHER,'Wicker',.29)
+    shackle = np.array([[.17,1.055,-.433],[.196,1.208,-.282],[.091,1.258,-.133],
+                        [-.061,1.233,-.101],[-.126,1.076,-.079]])
+    def handle(t,a,v):
+        return blend('Wicker','Crown',smooth(1.077,1.234,v[...,1]))
+    for sign in (-1,1):
+        def coil(v,t,a,r):
+            return v+sign*.00647*vec(np.sin(81.1*t),np.cos(81.1*t),np.cos(81.1*t))
+        m.tube(shackle,.00874,'776441' if sign>0 else '453720',CORD,handle,9,68,deform=coil)
+    for pt in [shackle[0],shackle[-1]]:
+        m.ring(pt+.018*Y, Z, .036, .007, '725833', BRASS, 'Wicker', 23, 8)
+    if m.lod<3:
+        m.ring(cover-.02*Z,n,.026,.006,'ae915d',BRASS,'Wicker',26,7)
+        for sign in (-1,1):
+            stud(m,cover+np.array([sign*.051,.0,-.016]),-Z,.012,'Wicker')
+    fouling(m)
+
+
+def fouling(m):
+    # Limpets stuck in small colonies between the reeds, wet strands of
+    # wrack wound up in the lashings and dangling from the underside.
+    if m.lod>1:
+        return
+    rng = np.random.default_rng(277)
+    for i in range(7):
+        a0,z0 = [(1.611,.073),(.68,.216),(5.11,-.62),(2.664,-.707),(.52,-.717),(1.661,-.276),(4.917,.311)][i]
+        for j in range([15,7][m.lod]):
+            a = a0+rng.normal()*.146
+            z = z0+rng.normal()*.043
+            p = willow(a,z,.0091)
+            normal = unit(vec(np.sin(a),np.cos(a),.18))
+            size = rng.uniform(.0065,.0227)
+            axes = tangent_basis(normal)
+            u = np.linspace(0.,tau,m.steps(10,6),endpoint=False)[None]
+            v = np.array([0.,.59,.88,.98,.707])[:,None]
+            r = size*np.array([1.,.773,.656,.471,.337])[:,None]*(1.+.123*np.sin(5.*u+i))
+            q = vec(r*np.sin(u),r*np.cos(u),size*(v-.15))
+            dye = mix('a09578','e8dabc',v*.76+.19*np.cos(5*u))
+            dye[-1]=rgb('352c28')
+            m.grid(p+q@axes,dye,SHELL,'Wicker',reverse=True)
+    for i in range([26,12][m.lod]):
+        a = rng.choice([-1,1])*rng.uniform(1.18,2.69)
+        z = rng.uniform(-.762,-.367) if a<0 else rng.uniform(-.739,.351)
+        p = willow(a,z,.009)
+        t = np.linspace(0.,1.,m.steps(13,6))
+        length = rng.uniform(.108,.473)
+        q = p+vec(.034*np.sin(7*t+i)*t,-length*t,-.121*t+.042*np.sin(t*11.+i)*t)
+        normal = vec(np.cos(4.*t+i),0.,np.sin(4.*t+i))
+        c = mix('1d241b','64492f',rng.random())
+        ribbon(m,q,normal,.009,.0013,c,'Wicker')
+
+
 def sculpt(m):
     hide(m)
     mouth(m)
@@ -379,6 +534,7 @@ def sculpt(m):
     for side, letter in sides:
         for k in range(3):
             limb(m,k,side,letter)
+    creel(m)
 
 
 if __name__ == '__main__':
