@@ -1,6 +1,7 @@
 attribute vec4 drop;
 uniform vec3 eye;
 uniform vec2 pixel;
+uniform float tide;
 uniform vec3 firePos[3];
 uniform vec3 fireColour[3];
 varying vec2 local;
@@ -17,10 +18,24 @@ void main(){
     vec3 offset=p-eye;
     float d=length(offset);
     gl_Position=vec4(0.,0.,2.,1.);
-    if(d>=extent||d<.237)return;
-    if((viewMatrix*vec4(p,1.)).z>.137)return;
-    float floorY=rainHeight(p);
+    #ifdef RINGS
+    if(abs(offset.x)>extent||abs(offset.z)>extent)return;
+    #else
+    if(d>=extent||d<.237||(viewMatrix*vec4(p,1.)).z>.137)return;
+    #endif
+    float floorY=max(tide,rainHeight(p));
     float age=(floorY-p.y)/speed;
+    #ifdef RINGS
+        if(age<0.||age>.628||floorY>.137)return;
+        vec2 impact=p.xz-velocity.xz*age;
+        float radius=.013+(.289+.113*density)*age;
+        local=position.xy*((.104+radius)*2.);
+        vec2 uv=(impact+local-ringArea.xy)*ringArea.z;
+        gl_Position=vec4(uv*2.,0.,1.);
+        float fade=(1.-smoothstep(.063,.628,age))*smoothstep(0.,.012,age);
+        float amp=fade*(.45+.591*density)*smoothstep(.003,.168,rain);
+        wet=vec4(age,radius,amp,0.);
+    #else
     if(age>.144||age>0.&&d>11.)return;
     float fade=(1.-smoothstep(extent*.741,extent,d))*smoothstep(.231,.733,d);
     float spread=smoothstep(.15,1.,density);
@@ -65,4 +80,5 @@ void main(){
         c+=fireColour[i]*.387/(.284+dot(delta,delta));
     }
     wet=vec4(c,alpha);
+    #endif
 }

@@ -77,6 +77,7 @@ void main(){
     float close=1.-smoothstep(13.,46.,depth);
     normalOffset+=close*vec2(.341,.967)*sin(21.73*row+lumps.b*5.1-10.46*time)*.041;
     normalOffset+=close*vec2(-.573,.807)*sin(47.61*wind+small.b*3.07-18.37*time)*.024;
+    if(rain>.001)normalOffset+=.154*ringsAt(p);
     vec3 n=normalize(waveNormal-vec3(normalOffset.x,0.,normalOffset.y));
     vec3 ray=reflect(-v,n);
     vec3 light=skyLight(vec3(ray.x,max(.026,ray.y),ray.z));

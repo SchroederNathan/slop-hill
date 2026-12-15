@@ -372,9 +372,10 @@ export class View {
       this.prepare(c,'torch')
       this.renderDepth(c,this.spot)
     }
-    this.rain(o.rain,true)
+    this.updateRings(o.rain,p)
+    this.rain.visible=false
     if(o.water)this.reflection(dir)
-    this.rain(o.rain,false)
+    this.rain.visible=o.rain>.001
     this.prepare(camera,'colour')
     for(const k of ['mist','steps','ao','film'])u[k].value=o[k]
     this.room=roomAt(this.rooms,p)

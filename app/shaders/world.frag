@@ -671,9 +671,18 @@ void main(){
         rough-=.135*leak+.12*tide;
     }
     float water=0.;
+    vec2 splashes=vec2(0.);
     if(ng.y>.84&&p.y<.021&&p.y>-.075){
         vec3 damp=texture(grainMap,p.xz*.084).rgb;
         float wetness=dot(damp,vec3(.49,.18,.33))+.16*(dry-.5)+.064*(wear.r-.5)-porous*.169+.056*wake-.036*contact;
+        #ifndef SALVAGE
+        if(rain>.001&&distanceToEye<18.&&mirrorPass<.5){
+            float cover=rainHeight(p)-p.y;
+            float open=1.-smoothstep(.036,.091,cover);
+            wetness+=rain*open*.076;
+            if(open>.01)splashes=ringsAt(p)*open;
+        }
+        #endif
         float wet=smoothstep(.312,.529,wetness);
         water=smoothstep(.519,.553,wetness)*waterOn;
         base*=1.-.44*wet;
@@ -694,6 +703,7 @@ void main(){
         slopes*=.136;
     }
     vec3 n=perturb(ng,p,local,slopes*.94);
+    n=normalize(n+vec3(splashes.x,0.,splashes.y)*(.011+.194*water));
     vec3 f0=mix(vec3(.038),base,metallic);
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p);
     #ifdef SALVAGE
@@ -810,6 +820,7 @@ void main(){
         float coverage=water+.22*(1.-water)*(1.-smoothstep(.29,.8,rough));
         float strength=(.058+.91*fres)*coverage*(1.-.591*contact);
         c=mix(c,reflection,strength);
+        c+=dot(splashes,splashes)*vec3(.039,.043,.046)*coverage;
     }
     #ifdef WINDOW
         // Glass inside a building sees only the portion of sky that can
