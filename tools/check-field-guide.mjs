@@ -37,10 +37,11 @@ try{
       })
       assert.deepEqual(result.outside,[],width+'x'+height+JSON.stringify(result.outside))
       assert.equal(result.overflow,0)
-      assert.equal(Object.keys(result.seen).length,24)
+      assert.equal(Object.keys(result.seen).length,25)
       if(touch){
-        for(const key of ['Strike','Guard','Check watch'])assert(result.icons.includes(key))
+        for(const key of ['Strike','Guard','Check watch','Photo mode'])assert(result.icons.includes(key))
       }else{
+        assert.equal(result.seen['Photo mode'],'X')
         assert.equal(result.seen.Guard,'Hold right click / K')
         assert.equal(result.seen.Strike,'Click / J')
       }
