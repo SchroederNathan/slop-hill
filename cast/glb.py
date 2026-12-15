@@ -20,7 +20,7 @@ class Character:
     def __init__(self, name, rig):
         self.name = name
         self.g = {
-            'asset': {'version': '2.0', 'generator': 'The Bell Below'},
+            'asset': {'version': '2.0', 'generator': 'SLOP HILL'},
             'scene': 0, 'scenes': [{'nodes': [0, len(rig.bones)]}],
             'meshes': [], 'nodes': [], 'accessors': [], 'bufferViews': [],
             'materials': [{'name': 'Dyed fibres and shell', 'doubleSided': True,

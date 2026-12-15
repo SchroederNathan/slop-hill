@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101311">
     <meta name="description" content="It’s 04.17 in Morrow Quay. Answer the call, find your sister and survive the night in a fogbound port. An original first-person horror game.">
+    <meta property="og:title" content="SLOP HILL">
+    <meta property="og:description" content="It’s 04.17 in Morrow Quay. The landlines still work.">
+    <meta property="og:type" content="website">
+    <meta property="og:image" content="https://slop-hill.pages.dev/trailer/poster.webp">
     <script>
       // The entry can fail before the game's own loading UI has started.
       // A failed module URL stays failed for this document, so retry at
@@ -32,7 +36,7 @@
       }, true)
     </script>
     <link rel="icon" href="/bell.svg">
-    <link rel="preload" href="/type/the-bell-below.webp" as="image">
+    <link rel="preload" href="/type/slop-hill.webp" as="image">
     <link rel="preload" href="/type/text.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/type/type.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/app/style.css">
@@ -44,7 +48,7 @@
     <link rel="stylesheet" href="/app/opening.css">
     <link rel="stylesheet" href="/app/field-guide.css">
     <link rel="stylesheet" href="/app/settings.css">
-    <title>The Bell Below — Morrow Quay</title>
+    <title>SLOP HILL — Morrow Quay</title>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" id="icons" aria-hidden="true">
@@ -72,7 +76,7 @@
     <canvas id="held-photo" width="1" height="1" aria-hidden="true" hidden></canvas>
     <div id="shade"></div>
     <div id="intro" class="screen">
-      <h1><img src="/type/the-bell-below.webp" alt="The Bell Below" width="1450" height="1097" draggable="false"></h1>
+      <h1><img src="/type/slop-hill.webp" alt="SLOP HILL" width="1450" height="1097" draggable="false"></h1>
       <div id="loading" role="status">
         <div class="fine"><span id="load">Morrow Quay</span><span id="percent"></span></div>
         <div class="line"><i></i></div>
@@ -423,7 +427,7 @@
         </div>
       </section>
       <section id="credits" class="panel" hidden>
-        <p class="fine place">The Bell Below</p><h2>Credits</h2>
+        <p class="fine place">SLOP HILL</p><h2>Credits</h2>
         <p class="prose">A ghost story set in Morrow Quay. Twenty years after the evacuation, a night operator returns to her mother’s desk.</p>
         <p class="fine">Simulation &amp; rendering</p>
         <p class="prose">Expo Exact, Rust, WebAssembly, Three.js and custom WebGL shaders. Daylight and lamp bounces traced with a C++ path tracer.</p>

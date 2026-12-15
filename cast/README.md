@@ -1,6 +1,6 @@
-# The Bell Below • Character library
+# SLOP HILL • Character library
 
-The Clerk, the Creel, the Toller and Kit Vale are the four performances in [The Bell Below](https://the-bell-below.pages.dev/). Distances are in metres. The clips play at 30 frames per second.
+The Clerk, the Creel, the Toller and Kit Vale are the four performances in [SLOP HILL](https://slop-hill.pages.dev/). Distances are in metres. The clips play at 30 frames per second.
 
 ## Editing a performance
 

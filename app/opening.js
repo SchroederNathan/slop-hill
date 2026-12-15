@@ -1,5 +1,5 @@
-// A playable street seen from the other side of the junction. A Gull
-// Line worker has stopped outside the box and listens between the rings.
+// A playable street seen from the other side of the junction. Leave it
+// empty until the player answers the call, then someone else listens.
 import {clamp} from '../world/build.js'
 import {has} from './story.js'
 
@@ -16,14 +16,19 @@ export function opening(j){
   const framed=clamp((a-1.12)/.57)
   const x=10.477+.041*drift,z=85.061+.033*drift
   c.position.set(x,1.211+.018*k*cos(t*.383),z)
-  const yaw=tall?-2.926:-2.696+.122*framed
+  const linked=has(save.progress,15)
+  const empty=!linked&&!has(save.progress,35)
+  const yaw=tall?(empty?-2.743:-2.926):-2.696+.122*framed
   const pitch=tall?.092:.082
   c.rotation.set(pitch+.003*drift,yaw+.004*drift,0,'YXZ')
   c.fov=tall?thin?Math.max(84,360/Math.PI*Math.atan(.361/a)):78:53+6*(1-framed)
   c.updateProjectionMatrix()
   view.surge=.134+.059*sin(t*.331)
   // A new figure returns to listen once the exchange has been connected.
-  const linked=has(save.progress,15)
+  if(empty){
+    view.cast.step([],Math.min(.1,Math.max(0,dt)))
+    return
+  }
   const id=linked?-95:-94
   const cycle=(t+2.193)%23.613
   const listen=smooth((cycle-3.66)/3.72)*smooth((18.153-cycle)/2.889)

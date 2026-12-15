@@ -21,7 +21,7 @@ edits=[
     ('diner',0,205),('hearth',0,120),('telephone',0,215),('orpheum',0,180),
     ('time',0,123),('clerk',0,168),('creel',0,113),('toller',0,180),
 ]
-title={'harbour':(low,'low-water',421),'telephone':(bell,'the-bell-below',384)}
+title={'harbour':(low,'low-water',421),'telephone':(bell,'slop-hill',384)}
 starts={}
 last=0
 for name,begin,end in edits:
@@ -95,7 +95,7 @@ chains.append(''.join(f'[v{i}]' for i in range(len(edits)))+f'concat=n={len(edit
 args+=['-filter_complex',';'.join(chains).replace('=.','=0.'),'-map','[reel]','-map',f'{num}:a','-map',f'{num+1}:s',
        '-c:v','libx264','-threads','6','-preset','medium','-crf','17','-pix_fmt','yuv420p','-r',str(fps),
        '-c:a','aac','-b:a','256k','-c:s','mov_text','-metadata:s:s:0','language=eng','-disposition:s:0','0',
-       '-metadata','title=Morrow Quay • Low Water & The Bell Below','-movflags','+faststart',str(file)]
+       '-metadata','title=Morrow Quay • Low Water & SLOP HILL','-movflags','+faststart',str(file)]
 print(last,'frames',duration,'seconds',starts,flush=True)
 subprocess.run(args,check=True)
 probe=subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(file)])

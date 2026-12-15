@@ -20,16 +20,20 @@ async function test(saved){
     await document.fonts.ready
     if(window.lab)lab.journey.update=()=>{}
   })
+  assert.equal(await p.getAttribute('#intro h1 img','alt'),'SLOP HILL')
+  assert.match(await p.title(),/^SLOP HILL/)
   assert.equal(await p.innerText('#enter span'),saved?'Continue':'Begin')
   assert.equal(await p.isVisible('#new'),saved)
   await p.mouse.move(3,3)
   for(const [width,height] of screens){
     await p.setViewportSize({width,height})
-    const issues=await p.evaluate(t=>{
+    const issues=await p.evaluate(({t,saved})=>{
       if(window.lab){
         lab.journey.t=t
         lab.journey.resize()
         for(let i=0;i<8;i++)lab.draw()
+        const active=[...lab.view.cast.members.values()].filter(m=>m.active)
+        if(active.length!==Number(saved))return ['Unexpected presence in the square']
       }
       const seen=[],problems=[]
       for(const el of document.querySelectorAll('#intro h1, #title-actions button, #headphone, #mute')){
@@ -44,7 +48,7 @@ async function test(saved){
         seen.push([b,id])
       }
       return problems
-    },(width%7+3.62))
+    },{t:width%7+3.62,saved})
     if(issues.length)errors.push({label,width,height,issues})
     if(process.env.SHOTS)await p.screenshot({path:`.work/shots/${label}${width}.png`})
   }

@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s)
 const num=i=>String(i).padStart(2,'0')
 const label=p=>p.place+' / '+p.focal+' mm · '+p.aperture+' · '+p.film
-const fileName=p=>'The Bell Below - '+p.place+' - '+p.taken+'.jpg'
+const fileName=p=>'SLOP HILL - '+p.place+' - '+p.taken+'.jpg'
 function describe(p){
   return label(p)+' · '+String(p.heading).padStart(3,'0')+'°'
 }

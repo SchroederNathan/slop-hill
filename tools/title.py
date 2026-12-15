@@ -21,19 +21,20 @@ def set_line(copy, weight, spacing, y, w, h):
     mask.paste(letters.resize((w, h), Image.Resampling.LANCZOS), ((width-w)//2, y))
 
 
-set_line('THE', 654, 213, 33, 549, 114)
-set_line('BELL', 664, 13, 215, 1760, 612)
-set_line('BELOW', 613, 29, 883, 1814, 434)
-# Small ferrules and the two ends of the broken connection.
+set_line('SLOP', 670, 36, 39, 1788, 599)
+set_line('HILL', 637, 62, 771, 1792, 569)
+# A length of twisted line dips between the terminals of the exchange.
 d = ImageDraw.Draw(mask)
-for s in [-1, 1]:
+for side in [-1, 1]:
     def xy(x, y):
-        return width//2 + s*x, y
+        return width//2 + side*x, y
 
-    d.polygon([xy(355, 92), xy(773, 89), xy(885, 92), xy(742, 96), xy(355, 96)], 220)
-    d.polygon([xy(328, 94), xy(349, 82), xy(369, 94), xy(349, 106)], 255)
-    d.line([xy(360, 113), xy(499, 113)], 151, width=2)
-    d.line([xy(361, 78), xy(501, 78)], 159, width=2)
+    for wire in (-1, 1):
+        curve = [xy(x, int(711-36*(x/897)**2+wire*(7+.011*x))) for x in range(42, 901, 6)]
+        d.line(curve, 214 if wire == 1 else 166, width=5 if wire == 1 else 3)
+    d.polygon([xy(18, 710), xy(45, 692), xy(65, 711), xy(45, 730)], 236)
+    d.line([xy(98, 695), xy(99, 723)], 194, width=6)
+    d.line([xy(109, 694), xy(110, 722)], 194, width=5)
 
 
 def oxide(name):
@@ -49,7 +50,7 @@ iron = oxide('iron')
 fibre = oxide('noise')
 fine = r.standard_normal(x.shape, dtype=np.float32)
 warp = gaussian_filter(fine, 2)*6
-a = map_coordinates(letter, [y+2.1*warp+1.48*fine, x+1.46*fine+5.03*(iron-.5)+1.9*warp], order=1)
+a = map_coordinates(letter, [y+2.1*warp+1.71*fine, x+1.46*fine+5.03*(iron-.5)+1.9*warp], order=1)
 a = .92*a+.08*letter
 worn = .59*iron+.41*paper+.19*(fibre-.5)+.091*fine
 a *= np.clip(3.84*(worn-.097)+.139, .047, 1)
@@ -69,7 +70,7 @@ rgba = np.concatenate([tint, np.round(a[:, :, None]*15)*17], axis=2)
 title = Image.fromarray(np.clip(rgba, 0, 255).astype('uint8'))
 title.thumbnail((1450, 1100), Image.Resampling.LANCZOS)
 title.putalpha(title.getchannel('A').point(lambda n: min(255, round(n/17)*17)))
-title.save('public/type/the-bell-below.webp', method=6, quality=88)
+title.save('public/type/slop-hill.webp', method=6, quality=93)
 sample = Image.new('RGB', title.size, '#111413')
 sample.paste(title, (0, 0), title)
 sample.thumbnail((588, 512))

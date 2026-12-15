@@ -1,6 +1,6 @@
 """Make portable, relightable character files from the checked Blender rigs.
 
-Run with the working directory at the root of The Bell Below.
+Run with the working directory at the root of SLOP HILL.
 blender --factory-startup -b --python cast/dressing.py
 """
 from pathlib import Path

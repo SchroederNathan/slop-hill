@@ -7,7 +7,7 @@ import struct
 
 out=Path('exports')
 out.mkdir(exist_ok=True)
-path=out/'The-Bell-Below-Rigs.zip'
+path=out/'SLOP-HILL-Rigs.zip'
 roster={'Clerk':63,'Creel':74,'Toller':71,'Kit':58}
 fields={'Listen','Walk','Reach','Recoil','Recover'}
 operator={'Listen','Run','Reach','Brace','Watch'}
@@ -27,7 +27,7 @@ for name,count in roster.items():
     assert blend.stat().st_size>5e6 and printout.stat().st_size>22000
     assert printout.stat().st_mtime>=blend.stat().st_mtime>=motion.stat().st_mtime
     for asset in [blend,printout,motion]:files[name+'/'+asset.name]=asset
-root='The Bell Below/'
+root='SLOP HILL/'
 sums=[]
 tmp=path.with_suffix('.tmp')
 with ZipFile(tmp,'w',compression=ZIP_DEFLATED,compresslevel=6) as z:
