@@ -140,6 +140,8 @@ def pack():
     from wexler import studio
     public=set(prints)
     studio()
+    from tickets import tickets
+    tickets()
     cards=set(prints)-public
     base=0
     order=sorted(prints.items(),key=lambda pair: (pair[0] in cards,-max(pair[1].size)))

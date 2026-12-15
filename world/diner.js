@@ -1,8 +1,9 @@
+import {settings,pass} from './breakfast.js'
 import {banquette,lunchStool,lunchTable} from './cafe.js'
-import {M,PI,mat,steel,tar,random} from './build.js'
+import {M,PI,mat,steel,random} from './build.js'
 import {saucer} from './tableware.js'
 import {Frame} from './frame.js'
-import {furniture,dirty,cream,frame,dark,grey,green,porcelain,mug,label,bottle,letter,litter,sheet,chart,lamp,board} from './objects.js'
+import {furniture,cream,frame,dark,grey,green,porcelain,mug,bottle,letter,litter,sheet,chart,lamp,board} from './objects.js'
 const vinyl=mat('grime',0xbe2d1c,1.83)
 const nickel=mat('grime',0xc7c9bd,.482)
 const chipboard=mat('boards',0x695845,1.367)
@@ -14,9 +15,7 @@ function booth(w,x,z,k,r){
   lunchTable(f)
   f.detail(32,()=>{
     for(let i=0;i<3;i++) bottle(f,[.071*i-.153,.798,-.714+i*.06],i*2,r(.73,.972))
-    f.box([.134,.901,-.643],[.212,.213,.151],nickel)
-    f.box([.134,.888,-.553],[.151,.054,.02],dark)
-    f.box([.134,.867,-.507],[.122,.068,.071],label)
+    settings(f,k)
     mug(f,[.181,.798,.365],k%2?porcelain:green)
     if(k%2===0){
       saucer(f,[-.147,.798,.017],.982,true)
@@ -57,12 +56,7 @@ export function diner({w,door,depth}){
     w.box([x,.62,-6.302],[.731,.832,.063],i%3?grey:green)
     w.box([x,.886,-6.238],[.389,.047,.076],dark)
   }
-  for(let x of [-6.167,-5.713]){
-    w.tube([x,1.201,-6.44],[x,1.944,-6.44],.185,dirty,18,.185,true)
-    w.tube([x,1.86,-6.44],[x,1.922,-6.44],.213,dark,18,.213,true)
-    w.box([x,1.389,-6.217],[.056,.081,.131],tar)
-    w.tube([x,1.309,-6.165],[x,1.517,-6.165],.023,steel)
-  }
+  pass(w)
   for(const x of [1.004,-1.427,-6.174,-4.616]){
     mug(w,[x,1.233,-4.421],porcelain)
     bottle(w,[x+.171,1.233,-4.679],r()<.58?1:4,.892)
