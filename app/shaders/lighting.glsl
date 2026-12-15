@@ -20,7 +20,11 @@ vec3 brdf(vec3 base,vec3 f0,vec3 n,vec3 v,vec3 l,float r){
     float k=(r+1.)*(r+1.)*.125;
     float vis=.25/(mix(nv,1.,k)*mix(nl,1.,k));
     vec3 F=f0+(1.-f0)*pow5(1.-vh);
-    return nl*((1.-F)*base+D*F*vis);
+    vec3 result=nl*((1.-F)*base+D*F*vis);
+    #ifdef FIGURE
+      result+=diffuseWrap(base,n,v,l);
+    #endif
+    return result;
 }
 vec3 torchBounce(vec3 p,vec3 n){
     vec3 c=vec3(0.);

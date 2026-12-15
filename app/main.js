@@ -1,4 +1,6 @@
 import {WebGLRenderer} from 'three'
+import {wardrobe} from './cast/wardrobe.js'
+import {Company} from './cast/company.js'
 import {loadProps,populate} from './salvage.js'
 import {build} from '../world/index.js'
 import {images} from '../world/catalogue.js'
@@ -74,16 +76,17 @@ async function main(){
   progress(.03)
   await next()
   const world=build()
-  let surfaces=0,props=0
-  const update=()=>progress(.067+.508*surfaces+.32*props/(2*images))
-  const [sim,tex,pack,survey]=await Promise.all([loadGame(world),
+  let surfaces=0,props=0,skins=0
+  const update=()=>progress(.067+.417*surfaces+.264*props/(2*images)+.161*skins)
+  const [sim,tex,pack,survey,dress]=await Promise.all([loadGame(world),
     materials(world,mobile,n=>{surfaces=n;update()}),
     loadProps(mobile,()=>{props++;update()}),
-    fetch('/trails.bin').then(r=>r.arrayBuffer())])
+    fetch('/trails.bin').then(r=>r.arrayBuffer()),wardrobe(mobile,n=>{skins=n;update()})])
   world.harbour=new Harbour(survey)
   const frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile)
   populate(view,world,pack)
+  view.cast=new Company(view,dress)
   progress(.93)
   await next()
   journey=new Journey(sim,world,view,settings,frame)

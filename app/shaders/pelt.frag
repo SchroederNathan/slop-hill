@@ -1,0 +1,162 @@
+precision highp sampler2DArray;
+uniform sampler2DArray diffuseMaps;
+uniform sampler2DArray swatches;
+uniform sampler2DArray nap;
+uniform vec4 tension;
+uniform vec3 variation;
+uniform float mirrorPlane;
+varying vec3 ws;
+varying vec3 norm;
+varying vec3 rest;
+varying vec3 painted;
+varying vec4 tissue;
+varying mat3 warp;
+vec4 irradiance(vec3 p,vec3 ng,vec3 n){
+    return probeLight(p,ng,n);
+}
+vec3 soft;
+float plush;
+vec3 diffuseWrap(vec3 base,vec3 n,vec3 v,vec3 l){
+    float facing=dot(n,l);
+    float span=saturate((facing+.374)*.728);
+    float edge=pow5(1.-saturate(dot(n,v)));
+    float light=pow(saturate(dot(-v,l+n*.27)),3.)*1.27;
+    // A small forward lobe at the rim of the gill and through fingertips.
+    vec3 scatter=soft*(.071*span+.122*light+.28*light*edge);
+    float grazing=pow(1.-saturate(dot(v,normalize(v+l))),2.);
+    vec3 satin=mix(vec3(.036),sqrt(base),.761)*plush*span;
+    return scatter+satin*(.044*grazing+.039*edge);
+}
+// direct lighting
+
+// Stay in the reference pose for all three projections. Apply the
+// derivative in the deformed tangent frame after blending the projections.
+void sampleCover(float layer,vec3 coords,vec3 normal,out vec3 pigment,out vec3 offset,out float rough){
+    vec3 a=normal*normal;
+    a=a*a*a;
+    a/=max(.00001,dot(a,vec3(1.)));
+    vec3 x=texture(swatches,vec3(coords.zy,layer)).rgb;
+    vec3 y=texture(swatches,vec3(coords.xz,layer)).rgb;
+    vec3 z=texture(swatches,vec3(coords.xy,layer)).rgb;
+    pigment=x*a.x+y*a.y+z*a.z;
+    vec3 i=texture(nap,vec3(coords.zy,layer)).rgb;
+    vec3 j=texture(nap,vec3(coords.xz,layer)).rgb;
+    vec3 k=texture(nap,vec3(coords.xy,layer)).rgb;
+    rough=dot(a,vec3(i.z,j.z,k.z));
+    offset=vec3(0.,i.yx-.5)*a.x+vec3(j.x-.5,0.,j.y-.5)*a.y+vec3(k.xy-.5,0.)*a.z;
+    offset-=normal*dot(normal,offset);
+}
+void main(){
+    if(mirrorPass>.5){
+        if(mirrorPass>2.5){if(ws.y<mirrorPlane-.21)discard;}
+        else if(mirrorPass>1.5?ws.y>mirrorPlane-.016:ws.y<mirrorPlane+.016)discard;
+    }
+    int mat=int(tissue.r*255.+.5);
+    bool skin=mat<=1;
+    bool cloth=mat==3||mat==4||mat==8||mat==13;
+    bool iron=mat==7;
+    bool hide=mat==5||mat==6;
+    bool lens=mat==11;
+    bool hair=mat==9;
+    bool plate=mat==12;
+    float layer=skin?0.:cloth?((mat==3||mat==8)?1.:2.):hide?3.:iron?4.:5.;
+    vec3 v=normalize(cameraPosition-ws);
+    vec3 raw=normalize(norm);
+    vec3 ng=normalize(warp*raw);
+    if(dot(ng,v)<0.)ng=-ng;
+    vec3 tone,bump;
+    float rough;
+    float repeatRate=skin?2.61:iron?3.91:plate?2.02:hide?3.19:2.84;
+    vec3 coords=rest*repeatRate+vec3(variation.z,variation.x,variation.y);
+    sampleCover(layer,coords,raw,tone,bump,rough);
+    // Break the tiling at coat scale. Running stains follow gravity in
+    // the bind pose, even after a sleeve is raised above the shoulder.
+    vec2 lay=vec2(rest.x+rest.z*.613,rest.y-.277*rest.z);
+    vec3 salt=texture(grainMap,lay*1.38+variation.zy).rgb;
+    vec3 scab=texture(grainMap,lay*8.19+salt.bg*.107).rgb;
+    vec3 run=texture(grainMap,lay*vec2(6.751,1.576)+salt.rg*.0926).rgb;
+    float edge=saturate((tissue.g-.113)*1.18);
+    float rot=smoothstep(.553,.779,.472*salt.x+.212*run.y+.316*scab.b);
+    float saltCrust=smoothstep(.51,.721,.38*salt.b+.27*scab.r+.35*run.b);
+    float freckle=tone.r-.5;
+    float burnish=clamp(tone.b,0.,1.);
+    float wet=.214+rain*.764;
+    float speckle=(salt.r-.5)*.942+(scab.g-.5)*.513;
+    float stain=clamp(.146+.621*rot+.381*(1.-tissue.g),0.,.784);
+    float occ=clamp(.088+.94*tissue.g,.08,1.);
+    vec3 base=painted;
+    float metal=0.;
+    soft=vec3(0.);
+    plush=0.;
+    float bumpPower=1.17;
+    float glisten=.04;
+    if(skin){
+        float vein=saturate(tone.b*1.383-.08);
+        float swell=saturate((tone.g-.26)*1.92-.33*vein+.171*rot);
+        base*=vec3(1.,1.-.357*swell,1.-.352*swell);
+        base*=mix(vec3(1.),vec3(.54,.551,.786),vein);
+        base*=vec3(.87,.914,.94)*clamp(1.04+1.261*freckle+speckle,.34,1.63);
+        base=mix(base,vec3(.053,.017,.011),rot*.52);
+        base*=1.-.363*stain;
+        float gum=float(mat==1);
+        rough=clamp(rough*.614+.13+.147*salt.g-wet*.09-.13*gum,.137,.57);
+        bumpPower=mix(.974,.513,gum);
+        soft=sqrt(base)*vec3(.894,.288,.167)*(.262+.827*tissue.b);
+        glisten=.022+.021*gum;
+    }else if(cloth){
+        plush=mat==8?.184:.927;
+        base*=variation;
+        base*=clamp(1.169+freckle*1.764+speckle,.314,1.88);
+        base*=mix(vec3(.913,.988,1.046),vec3(.314,.148,.09),rot*.829);
+        base=mix(base,vec3(.169,.127,.082),saltCrust*(.11+.197*burnish));
+        base*=1.-.481*tissue.a;
+        rough=clamp(rough-.13*wet-.21*tissue.a+.086*speckle,.38,.893);
+        bumpPower=1.426;
+        glisten=.022;
+    }else if(hide){
+        base*=clamp(1.+freckle*2.076+speckle,.331,1.817);
+        base=mix(base,vec3(.138,.088,.042),saturate(burnish*rot*.83+saltCrust*.181));
+        rough=clamp(rough+.086*speckle-.126*wet+.131*(1.-edge),.24,.86);
+        bumpPower=1.54;
+    }else if(iron){
+        float oxide=smoothstep(.323,.741,tone.g+.317*speckle+.184*rot);
+        base*=.961+freckle*1.37;
+        base=mix(base,vec3(.036,.071,.061),.751*oxide);
+        metal=.919-.682*oxide;
+        rough=clamp(rough+.073*speckle,.213,.862);
+        bumpPower=1.193;
+    }else if(lens||hair||mat==10){
+        rough=lens?.111:hair?.187:.61;
+        bumpPower=lens?.184:.681;
+        glisten=lens?.086:.024;
+        base*=.986+speckle;
+    }else{
+        base*=clamp(1.+freckle*1.668+speckle*.631,.29,1.86);
+        base*=mix(vec3(.976,1.,1.052),vec3(.26,.153,.086),clamp(rot*.683+.551*burnish+.166*stain,0.,.87));
+        rough=clamp(rough+.186*rot+.113*salt.g-.08*wet,.218,.691);
+        soft=sqrt(base)*tissue.b*vec3(.273,.18,.113);
+        bumpPower=plate?1.161:.74;
+    }
+    float grit=saturate(.451+speckle+.064*scab.r);
+    vec3 n=normalize(ng+(warp*bump)*bumpPower);
+    // Keep the specular lobe stable below a single pixel.
+    vec3 dx=dFdx(n),dy=dFdy(n);
+    float filterWidth=min(.112,.183*(dot(dx,dx)+dot(dy,dy)));
+    rough=min(.96,sqrt(rough*rough+filterWidth));
+    vec3 f0=mix(vec3(glisten),base,metal);
+    vec3 body=base*(1.-.83*metal);
+    vec3 c=litSurface(body,f0,rough,ng,n,v,ws,vec3(1.));
+    vec4 env=probeLight(ws,ng,reflect(-v,n));
+    float grazing=pow5(1.-saturate(dot(n,v)));
+    vec3 R=reflect(-v,n);
+    vec3 sky=min(skyLight(R),vec3(.83))*(.038+.297*env.a*env.a);
+    vec3 image=sky+min(env.rgb,vec3(.28))*.72+vec3(.0013,.0017,.0021);
+    c+=image*mix(f0,vec3(.73),grazing)*(1.-rough*.76);
+    c+=plush*image*pow(1.-saturate(dot(ng,v)),2.1)*.147;
+    c*=occ*(.917+.116*grit);
+    c+=vec3(.0021,.0031,.0037)*sqrt(base)*(.5+.5*edge);
+    if(iron&&tissue.a>.5)c+=vec3(.877,.159,.048)*(.026+1.69*tension.y);
+    if(mat==1)c+=vec3(.081,.011,.008)*(.31*tension.x+.46*tension.z)*occ;
+    c=mix(c,c*vec3(1.64,.651,.496),tension.z*.484);
+    gl_FragColor=vec4(max(c,vec3(.0)),1.);
+}

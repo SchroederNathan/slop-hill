@@ -316,6 +316,7 @@ export class View {
       while(k>0&&limit>grades[k])k--
       mesh.geometry.setDrawRange(0,counts[k])
     }
+    this.cast?.prepare(camera,pass)
     this.arrangeCars(camera,pass)
     this.arrange?.(camera,pass,clip)
   }
@@ -377,6 +378,7 @@ export class View {
     this.updateFlight(time)
     this.updateFlock(frame,time,p)
     this.updateCetaceans(frame,time,p)
+    this.cast?.refresh(p)
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff

@@ -60,7 +60,11 @@ export function movingShadows(view,world,shadow){
     // The square is well outside the range of the market machinery.
     // Reuse that tile for the length of the flight and the long shadow
     // down on Quay Street. Keep enough depth to reach the road.
-    if(view.inFlight&&p.distanceToSquared(view.tallyCentre)>47*47){
+    if(view.cast?.near){
+      camera.layers.enable(7)
+      draw(3,p,14.55,32,1,p,time+view.cast.revision*.000001)
+      camera.layers.disable(7)
+    }else if(view.inFlight&&p.distanceToSquared(view.tallyCentre)>47*47){
       draw(3,view.aircraftCentre,11.732,124,169,p,time)
     }else if(view.nearFlock&&p.distanceToSquared(view.tallyCentre)>47*47){
       // No moving machinery here. Give the spare tile to the birds and

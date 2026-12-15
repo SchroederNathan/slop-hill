@@ -1,0 +1,65 @@
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {clone} from 'three/addons/utils/SkeletonUtils.js'
+import {MeshoptDecoder} from 'meshoptimizer/decoder'
+import {lightDefines} from '../lights.js'
+import {stack} from '../assets.js'
+import common from '../shaders/common.glsl?raw'
+import fixtures from '../shaders/fixtures.glsl?raw'
+import probes from '../shaders/probes.glsl?raw'
+import lighting from '../shaders/lighting.glsl?raw'
+import vertexShader from '../shaders/pelt.vert?raw'
+import surface from '../shaders/pelt.frag?raw'
+import {Pose} from './rig.js'
+
+const layers=['tissue','duck','serge','hide','oxide','nacre']
+const fragmentShader=[
+  '#define FIGURE',common,...lightDefines(),fixtures,probes,surface.replace('// direct lighting',lighting),
+].join('\n')
+
+async function skin(loader,name){
+  let failure
+  for(let i=0;i<3;i++)try{
+    const url='/cast/'+name+'.glb'
+    const r=await fetch(url,i?{cache:'reload'}:undefined)
+    if(!r.ok)throw Error('The '+name+' skin is missing')
+    const data=await r.arrayBuffer()
+    if(new DataView(data).getUint32(8,true)!==data.byteLength)throw Error('Interrupted '+name+' download')
+    const model=await loader.parseAsync(data,'')
+    const levels=await model.parser.getDependencies('mesh')
+    if(levels.length!==4)throw Error('Incomplete detail levels in '+name)
+    return [name,{master:model.scene,levels:levels.map(m=>m.geometry)}]
+  }catch(e){
+    failure=e
+    if(i<2)await new Promise(done=>setTimeout(done,320*(i+1)))
+  }
+  throw failure
+}
+
+export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','Toller']){
+  const size=mobile?512:1024
+  const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
+  let n=0
+  const tick=()=>progress(++n/(2*layers.length+names.length))
+  const [swatches,nap,...packed]=await Promise.all([
+    stack(size,'',tick,layers,'cast'),stack(size,'-n',tick,layers,'cast'),
+    ...names.map(name=>skin(loader,name).then(asset=>{tick();return asset})),
+  ])
+  const models=new Map(packed)
+  return (view,name,seed=0)=>{
+    const {master,levels}=models.get(name)
+    const root=clone(master)
+    const mesh=root.children.find(o=>o.isSkinnedMesh)
+    const tension=new T.Vector4()
+    const tint=new T.Vector3(1+.134*Math.sin(seed*17.561),.964+.113*Math.sin(seed*6.183),.982+.142*Math.sin(seed*1.894))
+    const uniforms={...view.u,swatches:{value:swatches},nap:{value:nap},
+      tension:{value:tension},variation:{value:tint}}
+    mesh.material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,vertexColors:true,side:T.DoubleSide})
+    mesh.name=name
+    mesh.geometry=levels[0]
+    mesh.layers.enable(7)
+    mesh.boundingSphere=new T.Sphere(new T.Vector3(0,name==='Creel'?.61:1.27,.21),2.16)
+    const pose=new Pose(mesh)
+    return {mesh,root,levels,pose,tension,tint}
+  }
+}
