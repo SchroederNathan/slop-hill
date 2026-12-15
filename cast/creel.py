@@ -273,10 +273,112 @@ def barbels(m):
                        mix('724a36','b2a379',.49+.47*np.cos(i*3.71)),SHELL,'Maw',9,8)
 
 
+def limb(m, number, side, letter):
+    key = str(number)+letter
+    proximal, distal, foot = ('Arm'+key,'Crook'+key,'Pad'+key)
+    a, b, c = (m.rig[k] for k in (proximal, distal, foot))
+    rng = np.random.default_rng(671+number*571+side*76)
+    axis = unit((b-a)*[1,0,1])
+    cross = np.cross(axis,Y)
+    bulge = .45*axis+.56*Y
+    scale = [1.,.89,.826][number]
+    # The elbow pad joins two lobed shells. Short, irregular chitin
+    # spurs point against the direction of the stroke.
+    m.ellipsoid(a, np.array([.103,.094,.117])*scale, '694335', SKIN,
+                blend('Keel',proximal,.29), 24, 16)
+    m.ellipsoid(b, np.array([.068,.084,.076])*scale, '684832', SHELL,
+                blend(proximal,distal,.44), 24, 17)
+    cap = [b-.038*Y,b+.043*bulge,b+.115*bulge,b+.139*bulge+.022*axis]
+    width = np.array([.058,.061,.033,.0013])*scale
+    m.tube(cap,width,'a99576',SHELL,blend(proximal,distal,.45),15,15)
+    def joint(segment):
+        root, tip = (a, b) if segment==0 else (b, c)
+        def weights(t, u, v):
+            if segment==0:
+                return chain(t, [(0.,'Keel'),(.19,proximal),(.859,proximal),(1.149,distal)])
+            return chain(t, [(-.122,proximal),(.141,distal),(.894,distal),(1.106,foot)])
+        path = root+np.linspace(0,1,8)[:,None]*(tip-root)
+        width = np.array([.081,.092,.075,.057,.05,.055,.056,.048] if not segment else
+                         [.055,.067,.054,.042,.037,.028,.033,.037])*scale
+        arch = np.sin(np.linspace(0.,pi,len(path)))[:,None]
+        if not segment:
+            path += (.037*Y-.011*axis+.006*cross)*arch
+        else:
+            path += (.052*axis-.021*cross)*arch
+        def deform(v,t,u,radial):
+            offset = np.sin(7.*u+4.83*t+side+.529*np.cos(11.*u-11.23*t))
+            strip = np.sin(t*67.7+u*4.+.718*np.cos(u*5.+11.*t))
+            change = .0048*offset+.0036*strip*(.28+gauss((t-.194)*10.)+gauss((t-.83)*8.))
+            return v+radial*change[...,None]
+        def dye(t,u,v):
+            ring = np.cos(6.*u+t*7.25)
+            hue = mix('472a21','b3a07f',.38+.273*ring+.193*np.sin(22.*t+u*6.))
+            mark = gauss((t-.277)*28.)+.81*gauss((t-.755)*33.)
+            color = mix(hue,'dcc097',mark*.66)
+            if segment:
+                color = mix(color,'271d1c',smooth(.643,.962,t)*.74)
+            return color
+        q = m.tube(path,width,dye,SHELL,weights,25,51,axis=cross,flatten=.91,deform=deform)
+        if m.lod<2:
+            for k in range(2):
+                f = .202 if k==0 else .744
+                v = q[int(f*(len(q)-1))]
+                m.tube(v,.00307,'3e3024',CORD,weights(f,0,0),5,closed=True)
+            for j in range(5 if not segment else 8):
+                k = round((.151+j*.09)*len(q))
+                rank = q[k]@axis
+                start = q[k, rank.argmax()]
+                w = rng.uniform(.0038,.0114)
+                dist = rng.uniform(.021,.07)
+                sign = 1 if not segment else -1
+                path = [start-.008*axis,start+dist*.49*axis,start+dist*(axis+Y*.68*sign)]
+                m.tube(path,[w,.76*w,.00051],'ccb58a',ENAMEL,
+                       weights(k/(len(q)-1),0,0),7,7)
+            if not m.lod:
+                for i in range(3):
+                    start = int(rng.uniform(.052, .12)*len(q))
+                    stop = int(rng.uniform(.82, .96)*len(q))
+                    segment_id = rng.integers(0,q.shape[1])
+                    path = q[start:stop,segment_id]
+                    t_values = np.arange(start,stop)[:,None]/(len(q)-1)
+                    m.tube(path,.00221,'805234',CORD,weights(t_values,0,0),6)
+    joint(0)
+    joint(1)
+    frame = basis(number,side)
+    # A wrist and three long inverted fingers spread on contact. Both
+    # outer digits can peel independently as the foot comes up.
+    m.ellipsoid(c+[0.,-.033,.022]@frame,[.063,.042,.071],
+                '453931',SKIN,foot,24,17,axes=frame)
+    for k in range(3):
+        first, last = 'Digit'+key+str(k),'Tip'+key+str(k)
+        start, mid = m.rig[first],m.rig[last]
+        spread = k-1
+        end = mid+np.array([spread*.016,-.028,.045-.017*abs(spread)])@frame
+        path = [c+np.array([spread*.021,-.023,.011])@frame,start,(start+mid)*.5+.0042*Y,mid,end]
+        def flex(t,u,v):
+            return chain(t,[(.162,foot),(.414,first),(.57,first),(.829,last)])
+        dye = lambda t,u,v:mix('534139','87684c',.436+.213*np.sin(t*31.72+2*u))
+        m.tube(path,[.028,.022,.014,.018,.0129],dye,SKIN,flex,13,21,flatten=.871)
+        if m.lod<3:
+            hook = [mid+Y*.009,end+Y*.009,end+np.array([0.,-.009,.014])@frame]
+            m.tube(hook,[.012,.0093,.00057],'a68a62',ENAMEL,last,9,10,flatten=.66)
+        if m.lod<2:
+            m.ellipsoid(start,[.021,.023,.022],'78563c',SHELL,first,10,8)
+            row = np.array([start,mid,end])+Y*.014
+            m.tube(row,[.0047,.0034,.0016],'a79977',CORD,
+                   lambda t,u,v:blend(first,last,smooth(.349,.633,t)),7,11)
+    if m.lod<3:
+        m.ellipsoid(c+[0.,-.061,.022]@frame,[.042,.031,.044],
+                    '211e1a',SKIN,foot,12,8,axes=frame)
+
+
 def sculpt(m):
     hide(m)
     mouth(m)
     barbels(m)
+    for side, letter in sides:
+        for k in range(3):
+            limb(m,k,side,letter)
 
 
 if __name__ == '__main__':
