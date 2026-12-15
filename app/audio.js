@@ -77,6 +77,9 @@ export class QuayAudio {
         this.bus=gain(ctx,this.water.input,1)
         this.water.input.connect(this.tail)
         this.air=filter(ctx,this.bus,8300)
+        // The wind, rain and fire loops arrive asynchronously. Keep
+        // both filter channels alive as individual voices come and go.
+        this.air.channelCountMode='explicit'
         this.motor=this.oscillator(58,this.bus)
         this.gears=[49,99.7,203].map(n=>this.oscillator(n,this.bus))
         this.notch=detents(ctx,this.master)

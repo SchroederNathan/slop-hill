@@ -15,6 +15,9 @@ try{
     lab.freeze(true)
     src.start(.003)
     await src.ready
+    for(const filter of [src.water.input,src.air]){
+      if(filter.channelCountMode!=='explicit'||filter.channelCount!==2)throw Error('Unstable stereo bus')
+    }
     const rms=[]
     for(const [id,buffer] of Object.entries(src.buffers)){
       const values=buffer.getChannelData(0)

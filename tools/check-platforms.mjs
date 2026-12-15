@@ -30,7 +30,9 @@ try{
     })
     page.on('response',r=>{if(r.status()>=400)console.log('HTTP',r.url(),r.status())})
     const name=base+driver+'-'+game
-    const origin='https://'+game+'.pages.dev/'
+    const local=!!process.env.LOCAL
+    const port=game==='low-water'?5173:5174
+    const origin=local?'http://127.0.0.1:'+port+'/':'https://'+game+'.pages.dev/'
     const slot=game+'/1'
     try{
       await page.goto(origin,{timeout:78000,waitUntil:'domcontentloaded'})
@@ -42,7 +44,7 @@ try{
       })
       console.log(game,driver,browser.version(),state)
       await page.screenshot({path:name+'-menu.png'})
-      assert(state.ready&&state.public&&state.error===0)
+      assert(state.ready&&state.public===!local&&state.error===0)
       await page.click('#enter')
       await page.waitForFunction(()=>document.documentElement.dataset.mode==='play')
       const saved=()=>page.evaluate(slot=>JSON.parse(localStorage.getItem(slot))?.pose,slot)

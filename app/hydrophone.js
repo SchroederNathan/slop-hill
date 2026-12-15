@@ -59,6 +59,7 @@ export function eddies(){
 }
 export function hydrophone(ctx,to){
   const input=ctx.createBiquadFilter()
+  input.channelCountMode='explicit'
   input.frequency.value=ctx.sampleRate*.499
   input.Q.value=-3
   input.connect(to)

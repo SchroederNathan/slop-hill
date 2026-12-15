@@ -70,6 +70,7 @@ export class BodySound {
     let filter,control
     if(a){
       filter=ctx.createBiquadFilter()
+      filter.channelCountMode='explicit'
       filter.type='lowpass'
       filter.Q.value=-1.2
       side.connect(filter)
