@@ -146,7 +146,7 @@ impl kinematic::Limits for Streets {
 pub struct BellBelow;
 
 fn flashlight() -> Spot {
-    Spot::new([1., 0.937, 0.815], 14500., 32., 0.135, 0.44)
+    Spot::new([1., 0.937, 0.815], 64400., 32., 0.135, 0.44)
 }
 
 fn camera_rotation(s: &Walker) -> Quat {

@@ -135,7 +135,7 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 
         if(alignment>flashCone.x&&d2<flashCone.z*flashCone.z){
             float cone=smoothstep(flashCone.x,flashCone.y,alignment);
             float hotspot=.48+.52*smoothstep(.984,.9997,alignment);
-            float beam=attenuation(max(.28,d2),flashCone.z)*cone*hotspot;
+            float beam=attenuation(.36+d2,flashCone.z)*cone*hotspot;
             result+=brdf(base,f0,n,v,l,rough)*flashColour*beam*relief.y*torchShadow(p+ng*.012);
         }
         result+=gi*base*torchBounce(p,n);
