@@ -1,3 +1,4 @@
+import {crownLight} from './branch-shadow.mjs'
 import {writeBundles} from './bundles.mjs'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {MeshoptEncoder as encoder,MeshoptSimplifier as simplify} from 'meshoptimizer'
@@ -18,24 +19,41 @@ function packageData(bytes){
   cursor+=bytes.length
   return section
 }
+// Repeated cards all through a crown read as planes when viewed edge-on.
+// Curl each near shoot back around its midrib. Retain the primary spray,
+// angle and origin when simplifying the same cluster farther from the eye.
 function crown(k,lod,indices,vertices){
   const centres=read(k+'.centres',Float32Array)
   const big=k==='jacaranda_tree',r=random(big?3287:2487)
-  const layers=[2,1,1][lod],step=[1,1,4][lod]
-  for(let i=0;i<centres.length;i+=3*step){
+  const layerBias=big?.774:k==='tree_small_02'?.383:k==='island_tree_01'?.87:.147
+  for(let i=0;i<centres.length;i+=3){
     const p=[centres[i],centres[i+1],centres[i+2]]
-    const direction=unit(sub(p,big?[0,8,0]:[0,2.04,.2]))
-    const normal=unit(add(direction,[r(-.5,.5),r(.15,.84),r(-.5,.5)],.92))
-    for(let j=0;j<layers;j++){
-      const a=r(0,TAU),tilt=r(-.93,.83)
-      const radius=(big?.585:.158)*[1,1.29,1.99][lod]*r(.79,1.35)
-      const u=[Math.cos(a),r(-.58,.58),Math.sin(a)],v=[-Math.sin(a)*Math.sin(tilt),Math.cos(tilt),Math.cos(a)*Math.sin(tilt)]
+    const direction=unit(sub(p,big?[0,9,0]:[0,2.18,.173]))
+    const normal=unit(add(direction,[r(-.58,.58),r(.035,.923),r(-.58,.58)],.92))
+    const angle=r(0,TAU)
+    for(let j=0;j<2;j++){
+      const a=angle+j*r(1.08,1.85),tilt=r(-1.12,1.16)
+      const radius=(big?.589:.167)*[1,1.284,2.01][lod]*r(.794,1.293)
+      const layer=r()<layerBias?33:34
+      const u=unit([Math.cos(a),r(-.427,.483),Math.sin(a)])
+      const axis=[-Math.sin(a)*Math.sin(tilt),Math.cos(tilt),Math.cos(a)*Math.sin(tilt)]
+      const n=unit(cross(u,axis)),v=cross(n,u)
+      const curl=r(-.531,.531),sag=r(-.241,.232)
+      if((lod&&j)||(lod===2&&(i/3)%4))continue
       const base=vertices.length/9
-      for(const [x,y] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
-        const q=add(add(p,u,x*radius),v,y*radius)
-        vertices.push(...q,...normal,x*.5+.5,.5-y*.5,j===0?33:34)
+      const place=(x,y,t)=>{
+        const q=add(add(add(p,u,radius*x),v,radius*y),n,radius*t)
+        const outward=unit(add(add(normal,u,.347*x),v,.276*y))
+        vertices.push(...q,...outward,x*.5+.5,.5-y*.5,layer)
       }
-      indices.push(base,base+1,base+2,base,base+2,base+3)
+      place(-1,-1,-sag)
+      place(1,-1,sag)
+      place(1,1,-sag)
+      place(-1,1,sag)
+      if(lod===0){
+        place(0,0,curl)
+        for(let s=0;s<4;s++)indices.push(base+s,base+(s+1)%4,base+4)
+      }else indices.push(base,base+1,base+2,base,base+2,base+3)
     }
   }
 }
@@ -75,6 +93,9 @@ function boughs(k,lod,indices,vertices){
 const log={}
 for(const [k,{parts,size}] of Object.entries(data)){
   const tree=k==='jacaranda_tree'||k==='tree_small_02'||k.startsWith('island_tree_')
+  const needle=k==='fir_tree_01'||k==='pine_tree_01'
+  const openness=tree||needle?crownLight(read(k+'.centres',Float32Array),
+    needle?.523:k==='jacaranda_tree'?.589:.167):null
   const mesh=parts.map(([name,layer])=>({v:read(name+'.v',Float32Array),i:read(name+'.i',Uint32Array),layer}))
   const original=mesh.reduce((n,p)=>n+p.i.length/3,0)
   const budget=['grass_bermuda_01','flower_gazania','bark_debris_01','wild_rooibos_bush'].includes(k)?[1536,280,72]:tree?[17500,4060,800]:k==='fern_02'?[1280,340,70]:
@@ -98,7 +119,7 @@ for(const [k,{parts,size}] of Object.entries(data)){
       }
     }
     if(tree)crown(k,lod,indices,vertices)
-    if(k==='fir_tree_01'||k==='pine_tree_01')boughs(k,lod,indices,vertices)
+    if(needle)boughs(k,lod,indices,vertices)
     const idx=Uint32Array.from(indices)
     const [remap,count]=encoder.reorderMesh(idx,true,true)
     const encoded=new ArrayBuffer(16*count),pack=new DataView(encoded)
@@ -112,6 +133,13 @@ for(const [k,{parts,size}] of Object.entries(data)){
         pack.setInt8(i+6+a,Math.round(vertices[j+3+a]*127))
       }
       pack.setUint8(i+9,vertices[j+8])
+      if(openness){
+        // The last two bytes of the existing stride also travel in meshopt.
+        // Avoid a zero tag even on a branch completely buried in the crown.
+        const sky=clamp(openness(vertices[j],vertices[j+1],vertices[j+2]))
+        pack.setUint8(i+14,Math.max(1,Math.round(255*sky)))
+        pack.setUint8(i+15,Math.round(255*clamp(vertices[j+1]/size[1])))
+      }
       for(let a=0;a<2;a++){
         const uv=vertices[j+6+a]
         pack.setInt16(i+10+a*2,Math.round((Math.abs(uv)>7.9?uv%1:uv)*4096),true)

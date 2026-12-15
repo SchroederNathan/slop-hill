@@ -19,7 +19,8 @@ for(let i=0;i<images;i++)for(const suffix of ['','-n']){
   const data=readFileSync('public/salvage/'+i+suffix+'.webp')
   assert.equal(data.toString('ascii',8,12),'WEBP')
 }
-for(const {lods} of Object.values(catalogue)){
+for(const [model,{lods}] of Object.entries(catalogue)){
+  const tree=/^(jacaranda_tree|tree_small_02|island_tree_0[12]|fir_tree_01|pine_tree_01)$/.test(model)
   assert(lods.length===3)
   let max=Infinity
   for(const lod of lods){
@@ -29,7 +30,20 @@ for(const {lods} of Object.values(catalogue)){
     MeshoptDecoder.decodeVertexBuffer(attributes,lod.n,16,range(lod.v))
     MeshoptDecoder.decodeIndexBuffer(new Uint8Array(indices.buffer),lod.count,4,range(lod.i))
     assert(indices.every(i=>i<lod.n))
-    for(let j=9;j<attributes.length;j+=16)assert(attributes[j]<images)
+    let open=0,shade=255,tip=0,root=255
+    for(let j=9;j<attributes.length;j+=16){
+      assert(attributes[j]<images)
+      const sky=attributes[j+5],height=attributes[j+6]
+      if(!tree)assert(!sky&&!height,model)
+      else{
+        open=Math.max(open,sky);shade=Math.min(shade,sky)
+        tip=Math.max(tip,height);root=Math.min(root,height)
+      }
+    }
+    if(tree){
+      assert(shade>0&&shade<96&&open>207,model+' canopy transmittance')
+      assert(root<12&&tip>237,model+' tree height')
+    }
   }
 }
 console.log(Object.keys(catalogue).length,'models with three valid detail levels')

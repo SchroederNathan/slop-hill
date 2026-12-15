@@ -6,33 +6,38 @@ export default [
     "size": 1572864
   },
   {
-    "file": "mesh-a8ef443a5aa216.bin",
+    "file": "mesh-0193beaaf65b73.bin",
     "offset": 1572864,
     "size": 1572864
   },
   {
-    "file": "mesh-929d9df375f71b.bin",
+    "file": "mesh-23eb26dda90852.bin",
     "offset": 3145728,
     "size": 1572864
   },
   {
-    "file": "mesh-45514bf3d28d84.bin",
+    "file": "mesh-689761fd4e500e.bin",
     "offset": 4718592,
     "size": 1572864
   },
   {
-    "file": "mesh-452ccfb53c13c8.bin",
+    "file": "mesh-a739c14e4eafb8.bin",
     "offset": 6291456,
     "size": 1572864
   },
   {
-    "file": "mesh-1577b4cfe0580c.bin",
+    "file": "mesh-bbe3e357387e77.bin",
     "offset": 7864320,
     "size": 1572864
   },
   {
-    "file": "mesh-d414e2259eda70.bin",
+    "file": "mesh-4a35c9f4848e16.bin",
     "offset": 9437184,
-    "size": 1506045
+    "size": 1572864
+  },
+  {
+    "file": "mesh-aa64d4e93723d7.bin",
+    "offset": 11010048,
+    "size": 624699
   }
 ]
