@@ -48,11 +48,10 @@ export function earlyDepth(){
 }
 
 // Use the colour pass's wind, geometry, UV gradients and instance order.
-// Leave a small margin above the .365 colour cutoff at antialiased edges.
-export function cutoutDepth(cutout,vertexShader,uniforms){
+// Identical alpha and depth let the colour pass reject all other layers.
+export function cutoutDepth(cutout,vertexShader,uniforms,defines){
   const material=new T.ShaderMaterial({
-    vertexShader,uniforms,defines:{SALVAGE:1},side:T.DoubleSide,colorWrite:false,
-    polygonOffset:true,polygonOffsetUnits:3,
+    vertexShader,uniforms,defines,side:T.DoubleSide,colorWrite:false,
     fragmentShader:`
       precision highp sampler2DArray;
       uniform sampler2DArray diffuseMaps;
@@ -60,7 +59,7 @@ export function cutoutDepth(cutout,vertexShader,uniforms){
       varying vec4 paint;
       void main(){
         vec3 uv=vec3(st,floor(paint.a+.5));
-        if(textureGrad(diffuseMaps,uv,dFdx(st),dFdy(st)).a<.37)discard;
+        if(textureGrad(diffuseMaps,uv,dFdx(st),dFdy(st)).a<CUTOUT_ALPHA)discard;
         gl_FragColor=vec4(0.);
       }`,
   })

@@ -44,7 +44,13 @@ export function populate(view,world,pack){
   view.u.passage={value:trail.points}
   view.pressGrass=trail.update
   const u={...view.u,diffuseMaps:{value:diffuse},normalMaps:{value:normal},rockMaps:view.u.diffuseMaps,rockNormals:view.u.normalMaps}
-  const props=view.fireReceivers.material({vertexShader:worldV,fragmentShader:common+worldF,defines:{SALVAGE:1},uniforms:u,side:T.DoubleSide})
+  const defines={SALVAGE:1,CUTOUT_ALPHA:.365}
+  const params={vertexShader:worldV,fragmentShader:common+worldF,defines,uniforms:u,side:T.DoubleSide}
+  // Freestanding blades have no depth prepass. Keep their depth test
+  // independent of the instanced trees, shrubs and scanned props.
+  const blades=view.fireReceivers.material(params)
+  const props=view.fireReceivers.material(params)
+  view.coveredProps=view.fireReceivers.pairs.get(props)
   const depth=new T.ShaderMaterial({vertexShader:worldV,fragmentShader:`
     precision highp sampler2DArray;
     uniform sampler2DArray diffuseMaps;
@@ -57,7 +63,7 @@ export function populate(view,world,pack){
   depth.allowOverride=false
   for(const mesh of view.leafMeshes){
     anchorBlades(mesh.geometry)
-    mesh.material=props
+    mesh.material=blades
     view.cutout.push({mesh,depth})
   }
   const sets=new Map(),groups=[]
@@ -101,7 +107,7 @@ export function populate(view,world,pack){
   view.u.fireTree.value=view.rays.source=view.rays.finish()
   view.traceIncident=flamePlanes(view,view.u.fireTree.value)
   view.fireReceivers.index(groups,view.fires)
-  view.cutoutCovers=cutoutDepth(view.cutout,worldV,u)
+  view.cutoutCovers=cutoutDepth(view.cutout,worldV,u,defines)
   view.arrange=culler(groups,view.occlusion,view.mobile,view.fireReceivers)
   return {props,depth}
 }

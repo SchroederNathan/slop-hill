@@ -2,6 +2,7 @@
 // clipping errors before fog, exposure, motion history or tone mapping.
 import assert from 'node:assert/strict'
 import {chromium} from 'playwright'
+import {LessEqualDepth,EqualDepth} from 'three'
 
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 try{
@@ -13,7 +14,7 @@ try{
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1024))})
     await page.goto(process.env.BASE||'http://127.0.0.1:5174/')
     await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:60000})
-    const stats=await page.evaluate(portrait=>{
+    const stats=await page.evaluate(({portrait,LessEqualDepth,EqualDepth})=>{
       lab.freeze(true)
       const {view:v}=lab,{r}=v
       const result={main:0,mirror:0,masks:0,cutouts:0,pixels:0,changed:0,peak:0}
@@ -42,10 +43,15 @@ try{
           r.readRenderTargetPixels(target,0,0,w,h,data)
           return new Float16Array(data.buffer)
         }
+        const {full,cached}=v.coveredProps
+        const func=target===v.image&&v.width*v.height>=900000?EqualDepth:LessEqualDepth
+        if(full.depthFunc!==func||cached.depthFunc!==func)throw Error('Wrong prop depth comparison')
         const fast=read()
+        full.depthFunc=cached.depthFunc=LessEqualDepth
         for(const mask of masks)mask.visible=false
         render(scene,camera)
         const reference=read()
+        full.depthFunc=cached.depthFunc=func
         for(const mask of masks)mask.visible=true
         result[target===v.image?'main':'mirror']++
         result.masks+=masks.length
@@ -73,8 +79,16 @@ try{
           lab.shot(...pose,5.17+i*.123)
         }
       }
+      // Move across the forest canopy with fractional camera jitter,
+      // changing wind, focal length and the position of fine cutout edges.
+      for(let i=0;i<12;i++){
+        v.camera.fov=36+4*i
+        v.camera.updateProjectionMatrix()
+        v.options.rain=i/12
+        lab.shot(-109.6+.03*i,4.49,90.98-.101*i,.041+.13*i,.058-.012*i,5.132+i/60)
+      }
       return {...result,gl:r.getContext().getError()}
-    },portrait)
+    },{portrait,LessEqualDepth,EqualDepth})
     console.log(portrait?'portrait':'landscape',stats)
     assert.deepEqual(errors,[])
     assert.equal(stats.gl,0)

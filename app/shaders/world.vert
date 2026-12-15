@@ -1,3 +1,6 @@
+#if defined(SALVAGE) && defined(USE_INSTANCING)
+invariant gl_Position;
+#endif
 #if defined(SALVAGE) && !defined(USE_INSTANCING)
     attribute vec3 bladeRoot;
     const vec2 chart=vec2(0.);

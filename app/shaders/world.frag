@@ -186,7 +186,7 @@ void main(){
     #endif
     vec4 texel=textureGrad(diffuseMaps,vec3(uvMaterial,layer),screenX,screenY);
     #ifdef SALVAGE
-      if(texel.a<.365)discard;
+      if(texel.a<CUTOUT_ALPHA)discard;
       texel.rgb=clamp(texel.rgb/texel.a,0.,1.);
     #endif
     vec3 d=texel.rgb;

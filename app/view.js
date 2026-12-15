@@ -390,6 +390,10 @@ export class View {
       // On small targets the extra vertices cost more than shading
       // the overdraw. All resolutions retain the same colour pass.
       const cover=!mirror&&this.width*this.height>=900000
+      if(this.coveredProps){
+        const {full,cached}=this.coveredProps
+        full.depthFunc=cached.depthFunc=cover?T.EqualDepth:T.LessEqualDepth
+      }
       for(const {mesh,mask} of this.cutoutCovers){
         mask.visible=cover&&mesh.visible
         if(mask.visible)mask.count=mesh.count
