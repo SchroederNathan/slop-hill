@@ -1,5 +1,6 @@
 // Exercise the same page a player receives. No dev-only hooks.
 import {chromium} from 'playwright'
+import {start} from '../app/simulation.js'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
@@ -45,7 +46,7 @@ async function menu(prefix,width,height,touch){
     }
     await mode('journal')
     await shot('Chart')
-    await click('#targets button:nth-child(2)')
+    await click('#targets [data-goal="35"]')
     await mode('play')
     if(touch)await click('[data-action="pause"]')
     else await key('Escape')
@@ -57,7 +58,8 @@ async function menu(prefix,width,height,touch){
     const state=await page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
     console.log(prefix,'checkpoint',state)
     assert(state.lamp)
-    if(!touch)assert(state.pose[2]<31.4)
+    assert.equal(state.picked,35)
+    if(!touch)assert(Math.hypot(state.pose[2]-start[2],state.pose[0]-start[0])>.32)
     await page.reload({timeout:90000})
     await page.waitForSelector('#enter',{timeout:60000})
     await click('#enter')
@@ -71,7 +73,8 @@ async function menu(prefix,width,height,touch){
     await click('#reset')
     await mode('play')
     const empty=await page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')))
-    assert(!empty.progress&&!empty.lamp&&empty.pose[2]>31.7)
+    assert(!empty.progress&&!empty.lamp)
+    assert(Math.hypot(empty.pose[2]-start[2],empty.pose[0]-start[0])<.01)
   }finally{
     if(!page.isClosed()){
       console.log(prefix,'at',await page.evaluate(()=>document.documentElement.dataset.mode))
