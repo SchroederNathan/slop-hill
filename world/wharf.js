@@ -176,7 +176,10 @@ function causeway(w,x,z1,z2){
     for(let side of [-1,1])w.box([x+side*3.815,-.837,z],[.451,1.964,.675],M.wood)
   }
   const outside=x<0?-1:1,edge=3.764*outside
-  guard(w,[x+edge,.126,z1],[x+edge,.126,z2])
+  if(x===westPath){
+    guard(w,[x+edge,.126,z1],[x+edge,.126,wallZ-1.584])
+    guard(w,[x+edge,.126,wallZ+1.584],[x+edge,.126,z2])
+  }else guard(w,[x+edge,.126,z1],[x+edge,.126,z2])
   guard(w,[x-edge,.126,wallZ+3.735],[x-edge,.126,z2])
   if(x===westPath)guard(w,[x-3.773,.129,z1],[x+3.921,.129,z1])
   else{
