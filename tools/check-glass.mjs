@@ -26,7 +26,8 @@ try{
         if(!wet)u.gatherRain.value=0
       }
       v.options.temporal=false
-      v.options.weather='squall'
+      v.options.weather='nightRain'
+      v.options.rain=1
       const time=4.33
       function image(){
         captures=0
@@ -62,12 +63,14 @@ try{
         studio:inspect([20.16,.22,91.88,-3.1113,-.0605]),
         cabinet:inspect([23.773,-.612,95.98,-2.6316,-.0621])
       }
-      v.options.weather='nightRain'
+      v.options.rain=null
       v.resize(408,614,'eco')
+      // Resize reapplies the preset, including temporal jitter.
+      v.options.temporal=false
       results.night=inspect(car)
-      v.options.weather='sunbreak'
+      v.options.weather='still'
       results.clear=inspect(car)
-      v.options.weather='squall'
+      v.options.weather='nightRain'
       v.highWater=true
       results.flood=inspect(car)
       return {results,gl:r.getContext().getError()}
