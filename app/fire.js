@@ -10,7 +10,7 @@ void main(){
     local=position;
     gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
 }`
-function turbulence(){
+export function turbulence(){
   const seed=random(612)
   const data=new Uint8Array(64**3)
   for(let i=0;i<data.length;i++)data[i]=seed()*256
