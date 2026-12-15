@@ -134,7 +134,7 @@ export class View {
     this.rooms=world.rooms
     this.adaption=1
     this.fires=world.fires
-    this.options={weather:'passing',rain:null,temporal:true,mist:1,exposure:2.67,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.095}
+    this.options={weather:'tide',rain:null,temporal:true,mist:1,exposure:1.85,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.111}
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
       lookouts:Array.from({length:maxLookouts},(_,i)=>{

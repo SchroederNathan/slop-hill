@@ -4,16 +4,17 @@ import {forecasts,forecast} from '../app/climate.js'
 for(const choice of forecasts){
   let prev=0,lo=1,hi=0
   for(let i=0;i<36000;i++){
-    const {rain,cloud,night}=forecast(i*.1,choice)
+    const {rain,cloud,night,density}=forecast(i*.1,choice)
+    assert(density>.61&&density<1.03&&night===1)
     for(const k of [rain,cloud,night])assert(k>=0&&k<=1)
     if(i)assert(Math.abs(rain-prev)<.031)
     prev=rain
     lo=Math.min(lo,rain)
     hi=Math.max(hi,rain)
   }
-  if(choice==='passing')assert(lo===0&&hi>.995)
-  if(choice==='sunbreak'||choice==='moonlight')assert(hi===0)
-  if(choice==='squall'||choice==='nightRain')assert(lo>.785)
+  if(choice==='tide')assert(lo===0&&hi>.995)
+  if(choice==='still')assert(hi===0)
+  if(choice==='nightRain')assert(lo>.785)
 }
 
 const base=process.env.BASE||'http://127.0.0.1:5174/'
@@ -27,7 +28,7 @@ try{
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1460))})
     const click=selector=>mobile?page.tap(selector):page.click(selector)
     const menu=()=>click('#title-actions [data-open=settings]')
-    const expectation=mobile?'sunbreak':'passing'
+    const expectation=mobile?'still':'tide'
     await page.goto(base,{timeout:90000})
     await page.waitForSelector('#enter',{timeout:90000})
     await menu()
@@ -44,9 +45,9 @@ try{
           const v=window.lab.view
           return [v.u.night.value,v.u.rain.value,v.u.sunTint.value.x,v.rain.visible]
         })
-        if(choice==='nightRain'||choice==='moonlight')assert.equal(light[0],1)
-        if(choice==='nightRain'||choice==='squall')assert(light[1]>.789&&light[3]&&light[2]<.109)
-        if(choice==='sunbreak')assert(light[1]===0&&!light[3]&&light[2]>.99)
+        assert.equal(light[0],1)
+        if(choice==='nightRain')assert(light[1]>.789&&light[3]&&light[2]<.109)
+        if(choice==='still')assert(light[1]===0&&!light[3]&&light[2]>.112)
       }
     }
     await page.reload({timeout:90000})

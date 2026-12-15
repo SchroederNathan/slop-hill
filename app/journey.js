@@ -71,7 +71,7 @@ export class Journey {
       this.flash=null
       this.view.u.lightning.value=0
     }
-    o.exposure=2.67*s.brightness/100
+    o.exposure=1.85*s.brightness/100
     o.bounce=s.gi
     o.water=s.reflection
     o.rays=s.fireShadows
