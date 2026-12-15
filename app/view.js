@@ -1,4 +1,5 @@
 import {magnification} from './projection.js'
+import {channelWatch} from './channel-watch.js'
 import {wildlife} from './wildlife.js'
 import {recorder} from './recorder.js'
 import {receivers} from './receivers.js'
@@ -218,6 +219,7 @@ export class View {
     wildlife(this)
     movingShadows(this,world,shadow)
     ocean(this,world.blocks)
+    channelWatch(this)
     this.underwater=below(this)
     messenger(this,world,makeGeometry)
     firelight(this)
@@ -365,6 +367,7 @@ export class View {
     this.updatePost(frame,time,p)
     this.updateFlight(time)
     this.updateFlock(frame,time,p)
+    this.updateCetaceans(frame,time,p)
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff
@@ -427,6 +430,7 @@ export class View {
     if(this.highWater)this.paperBoats??=vigil(this)
     this.paperBoats?.(p,time,!!this.highWater)
     this.underwater(p,time)
+    this.captureBodies()
     if(o.water)this.reflection(dir)
     this.rain.visible=rain>.001&&!u.immersed.value
     this.prepare(camera,'colour')

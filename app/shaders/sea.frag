@@ -15,6 +15,86 @@ varying vec3 positionWS;
 varying vec3 waveNormal;
 varying vec2 samplePoint;
 varying float breaker;
+uniform vec4 whaleChart;
+uniform vec4 surfacing[2];
+uniform vec4 flukes[2];
+uniform sampler2D sounding;
+
+// The dynamic bathymetry holds linear radiance and the height of the
+// nearest dorsal surface. Follow the refracted ray through a few metres
+// of water without a readback or a screen-space silhouette restriction.
+vec4 underwaterAnimal(vec3 p,vec3 dir,vec2 uv){
+    float last=0.,t=.024;
+    vec4 colour=vec4(0.);
+    for(int k=0;k<11;k++){
+        vec3 q=p+dir*t;
+        vec2 loc=uv+dir.xz*vec2(1.,-1.)*(t*whaleChart.z);
+        vec4 body=textureLod(sounding,loc,0.);
+        float delta=body.a*10.-5.+tide-q.y;
+        if(delta>0.&&body.a>.054){
+            float near=last,far=t;
+            for(int j=0;j<3;j++){
+                float mid=.5*(near+far);
+                vec2 tap=uv+dir.xz*vec2(1.,-1.)*(mid*whaleChart.z);
+                vec4 value=textureLod(sounding,tap,0.);
+                if(value.a*10.-5.+tide>p.y+dir.y*mid){
+                    far=mid;
+                    body=value;
+                }else near=mid;
+            }
+            vec3 lit=body.rgb*body.rgb/3.21;
+            vec3 loss=exp(-vec3(1.3,.62,.551)*far);
+            vec3 haze=vec3(.007,.039,.037)*skyGain;
+            colour=vec4(lit*loss+haze*(1.-loss),1.-smoothstep(1.33,3.96,far));
+            break;
+        }
+        last=t;
+        t=t*1.342+.069;
+    }
+    return colour;
+}
+
+// The bow wave follows the breathing animal. As it sounds, the pressure
+// ridge folds back into the pool of bubbles left by the trailing flukes.
+vec3 wakes(vec2 p,float grit,float rough){
+    vec3 outflow=vec3(0.);
+    for(int i=0;i<2;i++){
+        float size=i==0?1.:.461;
+        vec4 row=surfacing[i],tail=flukes[i];
+        float age=row.w;
+        vec2 nose=vec2(cos(row.z),-sin(row.z));
+        vec2 right=vec2(-nose.y,nose.x);
+        vec2 q=(p-row.xy)/size;
+        float x=dot(nose,q),y=dot(right,q);
+        float side=abs(y);
+        float sweep=smoothstep(2.2,4.7,age);
+        float diving=smoothstep(6.82,10.74,age);
+        float swell=smoothstep(.739,2.347,age)*(1.-smoothstep(9.24,10.851,age));
+        float front=4.53-.967*sweep-6.287*diving;
+        float aft=front-x;
+        float beam=1.183+.829*smoothstep(.3,5.123,aft)+max(0.,aft-5.413)*.228;
+        float band=side-beam+.407*sin(aft*1.053+time*.541)+.62*(grit-.5);
+        float arch=length(vec2(min(aft,0.),y))-1.30;
+        float arc=aft<0.?arch:band;
+        float roll=1.-smoothstep(.041,.612+.042*max(0.,aft),abs(arc+1.138*(rough-.5)));
+        float bow=roll*swell*(1.-smoothstep(5.184,13.747,aft));
+        float wash=smoothstep(1.174,5.,aft)*(1.-smoothstep(10.,18.,aft));
+        wash*=1.-smoothstep(.737,3.477,side);
+        wash*=smoothstep(1.431,4.46,age)*(1.-smoothstep(8.141,11.41,age));
+        float radius=length((p-tail.xy)/size);
+        float reach=min(5.42,1.32+1.18*max(0.,age-9.23));
+        float breach=smoothstep(8.51,9.82,age)*(1.-smoothstep(12.74,15.917,age));
+        float ring=radius-reach+.683*(grit-.5);
+        float pool=(1.-smoothstep(0.,1.44,ring))*breach;
+        float ridge=.61+.41*cos(ring*6.21+time*1.219+3.*rough);
+        float flux=.722*bow+.36*wash+pool*(.321+.438*ridge);
+        vec2 slope=right*sign(y)*(bow*sin(arc*7.74)*.174)+nose*wash*.041;
+        slope+=(p-tail.xy)*pool*sin(ring*7.64+grit*1.46)*.073/max(.7,length(p-tail.xy));
+        outflow+=vec3(slope,flux);
+    }
+    return outflow;
+}
+
 float box(vec2 p,vec2 halfSide){
     vec2 d=abs(p)-halfSide;
     return length(max(d,0.))+min(max(d.x,d.y),0.);
@@ -123,6 +203,17 @@ void main(){
         normalOffset+=.019*card.b*vec2(cos(row*63.+time),sin(row*43.+time));
     }
     if(rain>.001)normalOffset+=.154*ringsAt(p);
+    vec2 bodyUV=(p.xz-whaleChart.xy)*vec2(1.,-1.)*whaleChart.z+.5;
+    bool tracked=whaleChart.z>0.&&max(abs(bodyUV.x-.5),abs(bodyUV.y-.5))<.495;
+    float fringe=0.,chopFoam=0.;
+    if(tracked){
+        vec3 waves=wakes(p.xz,small.g,lumps.b);
+        normalOffset+=waves.xy;
+        chopFoam=waves.z;
+        float level=textureLod(sounding,bodyUV,0.).a*10.-5.+tide-p.y;
+        fringe=1.-smoothstep(.014,.149+.257*small.r,abs(level));
+        normalOffset+=.516*(small.rb-.5)*min(1.,chopFoam+.63*fringe);
+    }
     vec3 n=normalize(waveNormal-vec3(normalOffset.x,0.,normalOffset.y));
     vec3 ray=reflect(-v,n);
     vec3 light=skyLight(vec3(ray.x,max(.026,ray.y),ray.z));
@@ -163,6 +254,11 @@ void main(){
     water*=.98-.377*bank-.32*vessel;
     water*=skyGain;
     float f=fresnel(n,v);
+    if(tracked){
+        vec4 below=underwaterAnimal(p,refract(-v,n,.7502),bodyUV);
+        water=mix(water,below.rgb,below.a);
+        f*=1.-.473*below.a;
+    }
     vec3 c=mix(water,reflected*vec3(.83,.814,.747),(.019+.968*f)*(.916-.268*bank));
     c*=.77+.233*shadow;
     vec3 h=normalize(v+sunDir);
@@ -174,6 +270,15 @@ void main(){
     float ripple=.083*sin(6.68*crest+2.8*along-7.6*time+small.g*5.7);
     float foam=smoothstep(.824,1.171,turbulence+.39*wash+.246*waterLine+.379*peak+(.42+ripple)*kettle+.411*churn);
     foam+=.106*bank*small.r;
+    if(tracked){
+        vec3 rip=texture(grainMap,flow*4.37+small.rb*.213+normalOffset*.271).rgb;
+        float bubbles=.437*micro.g+.271*small.g+.292*rip.r;
+        float growth=.762+.476*lumps.g;
+        float air=min(1.,growth*(.628*fringe+.572*chopFoam));
+        float line=smoothstep(.834,1.194,bubbles+air+.24*(micro.b-.5));
+        foam=max(foam,min(1.,.946*line));
+        c+=vec3(.021,.036,.031)*skyGain*(.277+small.g)*air*(.41+.57*shadow);
+    }
     float lace=smoothstep(.36,.51,micro.g)*(.493+.495*small.g);
     vec3 white=vec3(.131,.172,.165)*skyGain+sunTint*shadow*.493;
     c=mix(c,white,foam*(.391+.609*lace)*(.39+.61*calm));

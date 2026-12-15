@@ -54,7 +54,9 @@ export function movingShadows(view,world,shadow){
     if(p.distanceToSquared(view.deckCentre)<19*19){
       draw(1,view.deckCentre,1.02,2.51,19,p,view.deckStamp)
     }else draw(1,bell,5.1,11,78,p,time-view.bellAt<26||view.nearFlock?time:-1)
-    draw(2,goods,12,22,63,p,view.bagStamp)
+    if(view.observing&&p.distanceToSquared(view.blowCentre)<67*67){
+      draw(2,view.blowCentre,14.5,29,67,p,time)
+    }else draw(2,goods,12,22,63,p,view.bagStamp)
     // The square is well outside the range of the market machinery.
     // Reuse that tile for the length of the flight and the long shadow
     // down on Quay Street. Keep enough depth to reach the road.
