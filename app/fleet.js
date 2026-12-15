@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {carModel} from '../world/motor.js'
+import {address} from '../world/addresses.js'
 import {positions} from '../world/reflections.js'
 import {placement} from './scans.js'
 
@@ -13,7 +14,7 @@ export function fleet(view,vehicles,glass,geometry){
     const matrix=placement({p,yaw,s:1})
     const center=new T.Vector3(p[0],p[1]+.727,p[2])
     const colour=new T.Color().fromArray(tint).multiplyScalar(1/255)
-    const cell=positions[p.join(',')]??-1
+    const cell=positions[address(p)]??-1
     classes.get(style).push({matrix,colour,sphere:new T.Sphere(center,2.689),cell,id})
   }
   const groups=[]

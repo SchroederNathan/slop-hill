@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {execFileSync} from 'node:child_process'
+import {address} from '../world/addresses.js'
 import {maps,positions} from '../world/reflections.js'
 import {build} from '../world/index.js'
 
@@ -17,7 +18,9 @@ const pages=maps.map(name=>execFileSync('.work/py/bin/python',['-c',[
 ].join('\n'),'public/surface/'+name+'.webp'],{maxBuffer:5<<20}))
 
 for(const {p,style} of points){
-  const slot=positions[p.join(',')]
+  const slot=positions[address(p)]
+  assert.equal(slot,positions[address(p.map(x=>x+1e-12))])
+  assert.equal(slot,positions[address(p.map(x=>x-1e-12))])
   assert(Number.isInteger(slot)&&slot<points.length&&slot>=0&&!slots.has(slot))
   slots.add(slot)
   const data=pages[slot>>4]

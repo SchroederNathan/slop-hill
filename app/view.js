@@ -4,6 +4,7 @@ import {goodsLine} from './luggage.js'
 import {flypast} from './flypast.js'
 import {fleet} from './fleet.js'
 import {deliveries} from './deliveries.js'
+import {address} from '../world/addresses.js'
 import {positions} from '../world/reflections.js'
 import {tally} from './tally.js'
 import {movingShadows} from './moving-shadows.js'
@@ -120,7 +121,7 @@ export class View {
     this.u=uniforms({
       lookouts:Array.from({length:48},(_,i)=>{
         const p=world.lookouts[i]?.p
-        return p?new T.Vector4(...p,positions[p.join(',')]??-1):new T.Vector4(0,0,0,-1)
+        return p?new T.Vector4(...p,positions[address(p)]??-1):new T.Vector4(0,0,0,-1)
       }),
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),

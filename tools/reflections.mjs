@@ -3,6 +3,7 @@
 import {writeFileSync} from 'node:fs'
 import {execFileSync} from 'node:child_process'
 import assert from 'node:assert/strict'
+import {address} from '../world/addresses.js'
 import {chromium} from 'playwright'
 
 const resolution=+(process.argv[2]||320)
@@ -31,7 +32,8 @@ try{
     const dest=pages[n]??=Buffer.alloc(1024*1024*4)
     const x=i%4*256,y=((i>>2)%4)*256
     for(let j=0;j<256;j++)bytes.copy(dest,4*((y+j)*1024+x),j*1024,(j+1)*1024)
-    positions[p.join(',')]=i
+    assert(!(address(p) in positions),'Coincident probes at '+p)
+    positions[address(p)]=i
     if(i%8===7)console.log(i+1,'of',vehicles.length)
   }
 }finally{await browser.close()}
