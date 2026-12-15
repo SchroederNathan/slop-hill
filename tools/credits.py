@@ -14,8 +14,12 @@ and transmissions are fictional.
 
 Voices
   Anthea            af_sarah
-  Clinic roof       am_michael
+  Irene             am_michael
   Tram operator     bm_george
+  Tess              bf_emma
+  Arthur            bm_daniel
+  Nell              af_heart
+  Mae               bf_isabella
 
 Original dialogue synthesized offline with Kokoro-82M and kokoro-onnx.
 https://huggingface.co/hexgrad/Kokoro-82M
@@ -23,6 +27,8 @@ https://github.com/thewh1teagle/kokoro-onnx
 
 Harbour sound
   Original fog signals, receiver electronics and synthesizer score.
+  The humpback calls, breaths, underwater bubbles and reel transport
+  are synthetic. The Echo Rock animal and skeleton models are original.
   The Last Ferry is an original silent short with a synthesized piano waltz.
   Additional field recordings and effects adapted from CC0 contributors
   on OpenGameArt. Tremendous thanks to the original recordists.
