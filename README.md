@@ -148,6 +148,10 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-attack-input.mjs
     node tools/check-graphics.mjs
     node tools/check-branch-shadow.mjs
+    node tools/check-visibility.mjs
+    node tools/check-occlusion.mjs
+    node tools/check-early-depth.mjs
+    node tools/check-fire-receivers.mjs
     node tools/check-display.mjs
     node tools/check-textures.mjs
     node tools/check-cast-detail.mjs
@@ -166,6 +170,30 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     W=1920 H=1080 QUALITY=eco node tools/profile-night.mjs
 
 The browser playthrough builds an instrumented copy in `.work/rehearsal` for steering feedback. Publish only `dist/`. The production build splits lighting and geometry into checked pieces. It also packs the WebP textures into separate downloads for each size. Full keeps the original files. Reduced uses smaller maps made at build time, so the browser only requests the size it needs. The material channels retain their independent values to keep normal maps sharp. `node tools/check-texture-pages.mjs` verifies the images, channels and alpha masks. `node tools/check-asset-pages.mjs` simulates truncated and corrupt downloads in both sizes. After publishing to Pages, run `node tools/pages.mjs` and `node tools/check-release.mjs` to compare each public response with the local build.
+
+### Measuring renderer changes
+
+Run the dev server on port 5174. The commands below compare two minified renderers with the same local world assets, WebAssembly simulation and dependencies. Select an older revision that uses compatible assets. The example uses the last release before the visibility and shader optimizations.
+
+```sh
+before=$(node tools/profile-bundle.mjs bc6e45a)
+after=$(node tools/profile-bundle.mjs)
+for bundle in "$before" "$after" "$after" "$before"; do
+  W=1920 H=1080 QUALITY=native BUNDLE="$bundle" node tools/profile-night.mjs Traverse
+done
+```
+
+`Traverse` runs 840 fixed simulation steps from the square through the market. It switches on the torch, passes the fires and swings during an encounter. The report includes the actual drawing buffer size, distance, shadow cascade changes, browser frame intervals and the number of intervals over 50 ms. Adaptive resolution stays off. Use the same browser and device and run one test at a time.
+
+```sh
+CHECK_WARMUP=1 W=1920 H=1080 QUALITY=native BUNDLE="$after" node tools/profile-night.mjs Traverse
+for bundle in "$before" "$after"; do
+  name=$(basename "$bundle" .js)
+  W=1920 H=1080 QUALITY=native BUNDLE="$bundle" N=120 BATCH=30 CANVAS="$name-" node tools/profile-night.mjs
+done
+```
+
+The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. Compare the matching PNGs in `.work/shots/` from the same run order. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
 
 ### Trailer
 
