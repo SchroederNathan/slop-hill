@@ -115,7 +115,13 @@ export class View {
     r.info.autoReset=false
     const fp=r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
     this.fp=fp===T.HalfFloatType
+    // Pose once before rendering. Every shadow tile, reflection and the
+    // colour pass sees the same transforms. Both roots stay at identity.
     this.scene=new T.Scene()
+    this.actors=new T.Scene()
+    this.scene.matrixAutoUpdate=this.scene.matrixWorldAutoUpdate=false
+    this.actors.matrixAutoUpdate=this.actors.matrixWorldAutoUpdate=false
+    this.scene.add(this.actors)
     this.camera=new T.PerspectiveCamera(61,1,.05,994)
     this.reflected=this.camera.clone()
     this.mirrorEye=vec()
@@ -200,6 +206,7 @@ export class View {
     const depth=earlyDepth()
     for(const g of world.groups.values()){
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
+      mesh.matrixAutoUpdate=false // The district vertices are in world space.
       if(g.pass==='solid')this.rays.add(mesh.geometry)
       if(g.pass==='glass')mesh.layers.enable(3)
       if(g.pass==='leaf')this.leafMeshes.push(mesh)
@@ -209,7 +216,7 @@ export class View {
       mesh.fireBounds=hull
       const cover=g.pass==='solid'?depth(mesh,g):null
       this.buildings.push({mesh,bounds,hull,range:g.range,counts:g.counts,cover})
-      this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
+      this.add(mesh,0,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
     }
     this.updateGlass=glazing(this,window,world.vehicles)
     this.fireReceivers.pairs.get(window).full.onBeforeRender=window.onBeforeRender
@@ -508,6 +515,7 @@ export class View {
       u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
+    this.scene.updateMatrixWorld()
     this.updateShadows(p,time)
     this.traceIncident?.(camera,time,nearFires[0])
     const zoom=magnification(camera)

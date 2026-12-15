@@ -58,6 +58,8 @@ export function observationWheel(view,geometry,shadow){
     c.lookAt(centre)
     c.updateMatrixWorld()
     vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse)
+    // This independent map is drawn before the global pose update.
+    wheel.updateMatrixWorld()
     scene.overrideMaterial=view.depthMaterial
     r.setRenderTarget(depth)
     r.render(scene,c)

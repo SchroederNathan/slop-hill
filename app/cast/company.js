@@ -33,7 +33,7 @@ export class Company {
     const motion=new species[kind](item.pose,scale)
     Object.assign(item,{id,kind,motion,seed,scale,span:spans[kind]*scale,lod:-1,active:true})
     item.root.scale.setScalar(scale)
-    this.view.scene.add(item.root)
+    this.view.actors.add(item.root)
     this.members.set(id,item)
     return item
   }

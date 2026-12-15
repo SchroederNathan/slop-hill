@@ -42,7 +42,8 @@ export function pressure(view){
 export function localShadows(view,lights){
   const camera=new T.PerspectiveCamera()
   camera.layers.set(8)
-  const {r,u,scene,motionAtlas:map}=view
+  // Only the rigs cast these tiles. Skip traversal of the district.
+  const {r,u,actors:scene,motionAtlas:map}=view
   const vp=Array.from({length:4},()=>new T.Matrix4())
   const ids=new T.Vector4(-1,-1,-1,-1)
   Object.assign(u,{localVP:{value:vp},localID:{value:ids}})
