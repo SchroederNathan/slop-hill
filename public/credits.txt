@@ -1,17 +1,22 @@
-LOW WATER
-Morrow Quay / Harbour Office
+THE BELL BELOW
+Morrow Quay / Night Exchange
 
-An original interactive radio drama. All place names, characters, stations
-and transmissions are fictional.
+An original ghost story set in the harbour of Low Water. The people,
+stations and transmissions of Morrow Quay are fictional.
+
+The Clerk, Creel, Toller and Kit Vale were sculpted, skinned and animated
+for this game. The animal at Echo Rock and its skeleton are original.
+The Orpheum shows West Shore, an original silent evacuation film.
 
 Voices
-  Anthea            af_sarah
-  Irene             am_michael
-  Tram operator     bm_george
-  Tess              bf_emma
-  Arthur            bm_daniel
-  Nell              af_heart
-  Mae               bf_isabella
+  Nell Vale        af_nicole with af_heart
+  Edie Vale        af_sarah with af_kore
+  West Shore       am_michael
+  Landing Three    bf_lily
+  Heron Row        bf_emma
+  Orchard Lane     bm_daniel
+  Cable Row        af_jessica
+  Flight 715       bf_isabella
 
 Original dialogue synthesized offline with Kokoro-82M and kokoro-onnx.
 https://huggingface.co/hexgrad/Kokoro-82M
@@ -19,9 +24,8 @@ https://github.com/thewh1teagle/kokoro-onnx
 
 Harbour sound
   Original fog signals, receiver electronics and synthesizer score.
-  The humpback calls, breaths, underwater bubbles and reel transport
-  are synthetic. The Echo Rock animal and skeleton models are original.
-  The Last Ferry is an original silent short with a synthesized piano waltz.
+  The voices of the three creatures, breathing, impacts, humpback
+  calls, underwater bubbles and projector transport are synthetic.
   Additional field recordings and effects adapted from CC0 contributors
   on OpenGameArt. Tremendous thanks to the original recordists.
 
@@ -205,12 +209,14 @@ Surface photography, object scans, skies and interior panoramas
   https://polyhaven.com/a/reading_room
 
 Type
-  Barlow Condensed, Caveat, Space Mono, Libre Baskerville, Lobster,
-  Alfa Slab One and Kalam, via Google Fonts. SIL Open Font License.
+  Cormorant Garamond, Barlow Condensed, Caveat, Space Mono, Libre
+  Baskerville, Lobster, Alfa Slab One and Kalam, via Google Fonts.
+  SIL Open Font License.
 
   /licenses/alfaslabone.txt
   /licenses/barlowcondensed.txt
   /licenses/caveat.txt
+  /licenses/cormorantgaramond.txt
   /licenses/kalam.txt
   /licenses/librebaskerville.txt
   /licenses/lobster.txt
