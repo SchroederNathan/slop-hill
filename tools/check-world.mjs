@@ -25,6 +25,7 @@ for(const b of model.blocks)assert(b.length===12 && b.every(Number.isFinite)&&Ma
 let triangles=0
 for(const [id,g] of model.groups){
   for(const a of [g.p,g.n,g.uv,g.lm,g.ink])assert(a.every(Number.isFinite),id)
+  for(const a of [g.p,g.n,g.uv,g.lm,g.ink,g.end,g.idx])if(a)assert.equal(a.byteLength,a.buffer.byteLength,id)
   const n=g.p.length/3
   assert(n===g.n.length/3&&n===g.lm.length/2&&n===g.ink.length/4&&n===g.uv.length/2)
   assert(g.idx.every(i=>i>=0&&i<n))

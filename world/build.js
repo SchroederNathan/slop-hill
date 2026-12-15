@@ -94,12 +94,20 @@ function grade(diameter){
   if(diameter>.041)return 3
   return diameter>.023?4:5
 }
+// Each attribute owns its buffer until finish(). A subarray still retains
+// the last doubling of free space for the lifetime of the WebGL scene.
+function exact(a,n){
+  if(n===a.length)return a
+  if(!a.buffer.transferToFixedLength)return a.slice(0,n)
+  return new a.constructor(a.buffer.transferToFixedLength(n*a.BYTES_PER_ELEMENT))
+}
 function trim(g){
   const n=g.vertices
-  g.p=g.p.subarray(0,n*3);g.n=g.n.subarray(0,n*3)
-  g.ink=g.ink.subarray(0,n*4);g.uv=g.uv.subarray(0,n*2)
-  g.lm=g.lm.subarray(0,n*2)
-  if(g.end)g.end=g.end.subarray(0,n*2)
+  g.p=exact(g.p,n*3);g.n=exact(g.n,n*3)
+  g.ink=exact(g.ink,n*4);g.uv=exact(g.uv,n*2)
+  g.lm=exact(g.lm,n*2)
+  if(g.end)g.end=exact(g.end,n*2)
+  g.capacity=n
   const idx=n<65535?new Uint16Array(g.elements):new Uint32Array(g.elements)
   const ends=new Uint32Array(grades.length)
   for(let i=0;i<g.elements;i+=3)ends[g.lod[i/3]]+=3

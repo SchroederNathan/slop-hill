@@ -13,6 +13,7 @@ const buf=Buffer.concat(bundles.map(({file,offset,size})=>{
   next+=size
   return bytes
 }))
+const {decode}=await import('../app/scans.js')
 const range=([start,size])=>buf.subarray(start,start+size)
 await MeshoptDecoder.ready
 for(let i=0;i<images;i++)for(const suffix of ['','-n']){
@@ -30,6 +31,10 @@ for(const [model,{lods}] of Object.entries(catalogue)){
     MeshoptDecoder.decodeVertexBuffer(attributes,lod.n,16,range(lod.v))
     MeshoptDecoder.decodeIndexBuffer(new Uint8Array(indices.buffer),lod.count,4,range(lod.i))
     assert(indices.every(i=>i<lod.n))
+    const reconstructed=decode(buf,lod)
+    assert.equal(reconstructed.index.array.BYTES_PER_ELEMENT,lod.n<65536?2:4)
+    assert(indices.every((i,j)=>i===reconstructed.index.array[j]))
+    reconstructed.dispose()
     let open=0,shade=255,tip=0,root=255
     for(let j=9;j<attributes.length;j+=16){
       assert(attributes[j]<images)

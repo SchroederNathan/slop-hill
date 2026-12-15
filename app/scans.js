@@ -3,9 +3,9 @@ import {MeshoptDecoder as decoder} from 'meshoptimizer/decoder'
 
 export function decode(bytes,{n,count,factor,v,i}){
   const range=([a,b])=>bytes.subarray(a,a+b)
-  const raw=new Uint8Array(n*16),idx=new Uint32Array(count)
+  const raw=new Uint8Array(n*16),idx=n<65536?new Uint16Array(count):new Uint32Array(count)
   decoder.decodeVertexBuffer(raw,n,16,range(v))
-  decoder.decodeIndexBuffer(new Uint8Array(idx.buffer),count,4,range(i))
+  decoder.decodeIndexBuffer(new Uint8Array(idx.buffer),count,idx.BYTES_PER_ELEMENT,range(i))
   const signed=new Int8Array(raw.buffer),short=new Int16Array(raw.buffer)
   const pos=new Float32Array(n*3),normals=new Int8Array(n*3),st=new Float32Array(n*2)
   const ink=new Uint8Array(n*4),chart=new Int16Array(n*2)
