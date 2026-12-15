@@ -137,8 +137,15 @@ def pack():
     # Place the largest first, then use the gaps for cards and torn notices.
     S=1024
     batches=[]
-    for k,im in sorted(prints.items(),key=lambda x: max(x[1].size),reverse=True):
-        for page in batches:
+    from wexler import studio
+    public=set(prints)
+    studio()
+    cards=set(prints)-public
+    base=0
+    order=sorted(prints.items(),key=lambda pair: (pair[0] in cards,-max(pair[1].size)))
+    for k,im in order:
+        if k in cards and not base:base=len(batches)
+        for page in batches[base:]:
             try:
                 layout({**page,k:im},S)
             except RuntimeError:
@@ -164,7 +171,10 @@ def pack():
             rust=chips*.539+stain*.241+.219*noise(1,0)
             worn=rust>(.48 if k.startswith('ghost') else .98)
             ar[:,:,:3]=np.clip(ar[:,:,:3]*weather[:,:,None],0,255)
-            ar[worn,3]=0
+            if k in cards:
+                ar[...,:3]=np.clip(np.asarray(prints[k])[...,:3]*(.971+.029*stain[:,:,None]),0,255)
+            else:
+                ar[worn,3]=0
             image.paste(Image.fromarray(np.pad(ar,((2,2),(2,2),(0,0)),mode='edge')),(x+gutter-2,y+gutter-2))
             pos[k]=[(x+gutter+.5)/S,(y+gutter+.5)/S,(w-1)/S,(h-1)/S,page]
         name='bills-'+str(page)
