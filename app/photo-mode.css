@@ -12,6 +12,10 @@
 }
 #compose{position:absolute;inset:0;touch-action:none;cursor:grab;overflow:hidden}
 #compose:active{cursor:grabbing}
+#held-photo{position:fixed;inset:0;width:100%;height:var(--h);pointer-events:none}
+#print-area{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);pointer-events:none;
+  box-shadow:0 0 0 120vmax #030606dc}
+#photo.clean #print-area{box-shadow:0 0 0 120vmax #000}
 #thirds{position:absolute;inset:0;pointer-events:none}
 #thirds:before,#thirds:after{content:"";position:absolute;pointer-events:none}
 #thirds:before{inset:0 33.3333%;border-inline:1px solid #fff9e764}
@@ -62,7 +66,15 @@
 .adjust:has(input:disabled){opacity:.48}
 #photo-tools #keep-fog{width:100%;font-size:.95em;border:1px solid #efd2a954;color:var(--gold);background:#efc07d0a}
 #photo-tools #keep-fog:disabled{border-color:#d1c8ad29;background:transparent;color:var(--dim);cursor:default}
-#stock-row select{background:#252c2c;color:var(--gold);padding:0 .53em;min-width:46%;border:1px solid #d4c29f42}
+#stock-row select,#sheet-frame select{background:#252c2c;color:var(--gold);padding:0 .53em;min-width:46%;border:1px solid #d4c29f42}
+#photo-sheets #sheet-frame label,#print-label{display:flex;align-items:center;justify-content:space-between}
+#sheet-frame select{width:58%}
+@media(min-height:581px) and (min-width:681px){
+  #photo-sheets #sheet-frame>*{min-height:3.27em}
+  #print-note{display:flex;align-items:center}
+}
+#print-size{font:400 .79em/1.25 Log,monospace;color:var(--gold)}
+#print-note{font-size:.93em;color:var(--dim);line-height:1.27}
 .photo-actions{border-top:var(--rule);padding:.26em 0 .47em;color:var(--dim)}
 .photo-actions button{font-size:.94em}
 #photo-tools footer{gap:.55em}

@@ -86,8 +86,9 @@ try{
       await gone('#thirds')
       assert.equal(await value('fog'),'100')
       await frame('scene')
-      for(const sheet of ['scene','lens','film']){
+      for(const sheet of ['scene','lens','film','frame']){
         await tab(sheet)
+        if(sheet==='frame')await page.screenshot({path:stem+'-frame.png'})
         const bad=await page.locator('#photo button:visible,#photo select:visible,#photo input:visible').evaluateAll(items=>items.filter(el=>{
           const r=el.getBoundingClientRect()
           const top=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)

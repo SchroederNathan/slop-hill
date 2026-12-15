@@ -68,6 +68,7 @@
       <symbol id="turn" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
     </svg>
     <canvas id="view" aria-label="Explore Morrow Quay in first person. Use WASD to walk, the mouse to look and E to interact."></canvas>
+    <canvas id="held-photo" width="1" height="1" aria-hidden="true" hidden></canvas>
     <div id="shade"></div>
     <div id="intro" class="screen">
       <h1><img src="/type/the-bell-below.webp" alt="The Bell Below" width="1450" height="1097" draggable="false"></h1>
@@ -261,7 +262,7 @@
       </section>
       <section id="photo" aria-labelledby="photo-title" hidden>
         <div id="compose" aria-label="Drag to frame, tap to focus">
-          <div id="thirds" hidden></div>
+          <div id="print-area"><div id="thirds" hidden></div></div>
           <span id="focus-point" hidden></span>
         </div>
         <div id="photo-tools">
@@ -275,6 +276,7 @@
             <button data-sheet="scene" aria-controls="sheet-scene" aria-pressed="true">Scene</button>
             <button data-sheet="lens" aria-controls="sheet-lens" aria-pressed="false">Lens</button>
             <button data-sheet="film" aria-controls="sheet-film" aria-pressed="false">Film</button>
+            <button data-sheet="frame" aria-controls="sheet-frame" aria-pressed="false">Frame</button>
           </div>
           <div id="photo-sheets">
             <div id="sheet-scene">
@@ -294,6 +296,28 @@
               <label class="adjust" for="photo-warmth">Warmth <output aria-hidden="true" for="photo-warmth"></output><input type="range" id="photo-warmth" min="-100" max="100"></label>
               <label class="adjust" for="photo-bloom">Bloom <output aria-hidden="true" for="photo-bloom"></output><input type="range" id="photo-bloom" min="0" max="250"></label>
               <label class="adjust" for="photo-grain">Grain <output aria-hidden="true" for="photo-grain"></output><input type="range" id="photo-grain" min="0" max="250"></label>
+            </div>
+            <div id="sheet-frame" hidden>
+              <label>Aspect ratio
+                <select id="photo-crop">
+                  <option value="screen">Screen</option>
+                  <option value="cinema">Cinema · 20:9</option>
+                  <option value="wide">Wide · 16:9</option>
+                  <option value="classic">Classic · 4:3</option>
+                  <option value="square">Square · 1:1</option>
+                  <option value="portrait">Portrait · 4:5</option>
+                  <option value="tall">Tall · 9:16</option>
+                </select>
+              </label>
+              <label>Resolution
+                <select id="photo-size">
+                  <option value="screen">Screen</option>
+                  <option value="high">High</option>
+                  <option value="ultra">Ultra</option>
+                </select>
+              </label>
+              <div id="print-label">JPEG <output id="print-size" for="photo-size photo-crop"></output></div>
+              <p id="print-note"></p>
             </div>
           </div>
           <div class="photo-actions">

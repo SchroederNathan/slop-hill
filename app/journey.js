@@ -126,6 +126,7 @@ export class Journey {
     this.openField=innerHeight>innerWidth?75:this.showTitle?58:61
     this.optics.projection(this.openField)
     this.view.resize(innerWidth,innerHeight,this.settings.quality)
+    if(this.studio.active)this.studio.print.update()
     this.refresh=6
   }
   bindMenus(){

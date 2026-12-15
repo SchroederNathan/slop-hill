@@ -1,3 +1,4 @@
+import {PrintFrame} from './print-frame.js'
 import {clamp} from '../world/build.js'
 import {mistAt,forecast} from './climate.js'
 import {savePreferences} from './save.js'
@@ -26,6 +27,7 @@ export class PhotoMode {
   constructor(j){
     this.j=j
     this.stage=$('compose')
+    this.print=new PrintFrame(this)
     this.tools=$('photo-tools')
     this.tabs=[...this.tools.querySelectorAll('[data-sheet]')]
     this.sliders=this.tools.querySelectorAll('input[type=range]')
@@ -53,7 +55,7 @@ export class PhotoMode {
       const {lens}=photos
       this.origin={zoom:photos.zoom,wide:lens.wide,stock:lens.stock}
       this.base={...view.options}
-      this.initial={fog:settings.fog,rain:this.base.rain??forecast(t,this.base.weather).rain,ev:0,
+      this.initial={crop:'screen',size:'screen',fog:settings.fog,rain:this.base.rain??forecast(t,this.base.weather).rain,ev:0,
         zoom:aimed?photos.zoom:0,aperture:lens.wide?stops.indexOf(lens.fNumber):0,
         focus:0,roll:0,stock:lens.stock,warmth:0,bloom:100,grain:100}
       // A photograph taken in stopped time cannot complete a live survey.
@@ -137,6 +139,7 @@ export class PhotoMode {
       el.previousElementSibling.value=words
       el.style.setProperty('--mark',100*(+el.value-el.min)/(el.max-el.min)+'%')
     }
+    this.print.update()
     this.stock.value=s.stock
     const saved=s.fog===this.j.settings.fog
     $('keep-fog').disabled=saved
@@ -178,8 +181,10 @@ export class PhotoMode {
     const {photos,view,frame,t}=this.j
     if(photos.working){
       photos.develop()
-      if(!photos.working)this.refresh()
-      return
+      if(photos.working)return
+      // The print may have resized and cleared the drawing buffer. Repaint
+      // the viewfinder before the browser presents this same frame.
+      this.refresh()
     }
     if(!photos.status.hidden&&performance.now()>photos.hideAt)photos.status.hidden=true
     if(performance.now()>this.markUntil)$('focus-point').hidden=true
@@ -206,6 +211,8 @@ export class PhotoMode {
   focus(x,y){
     const {photos,view}=this.j
     if(!view.fp)return
+    const area=this.print.mask.getBoundingClientRect()
+    if(x<area.left||x>area.right||y<area.top||y>area.bottom)return
     const r=this.stage.getBoundingClientRect()
     const m=photos.lens.focusAt(view,(x-r.x)/r.width,1-(y-r.y)/r.height)
     this.value.focus=clamp(m,.25,1024)
@@ -237,6 +244,7 @@ export class PhotoMode {
     }
     for(const b of this.tabs)b.onclick=()=>this.tab(b.dataset.sheet)
     $('keep-fog').onclick=()=>{
+      if(this.busy)return
       j.settings.fog=this.value.fog
       savePreferences(j.settings)
       j.apply()

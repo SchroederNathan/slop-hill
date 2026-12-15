@@ -139,11 +139,12 @@ export class CameraKit {
     if(!this.pending)return
     this.pending=false
     if(frame[126]<0)return
-    this.lens.begin(view)
+    const focal=Math.round(focalLength(view.camera)*1000)
+    this.lens.begin(view,this.j.studio.active?this.j.studio.print:null)
     const given=this.guide?.match?this.guide.p:null
     this.shot=given&&!has(frame[12],given.id)?given:null
     this.info={place:given?.place||neighbourhood(view.camera.position),heading,film:view.highWater?stocks[highStock]:stocks[this.lens.stock],
-      focal:Math.round(focalLength(view.camera)*1000),aperture:this.lens.wide?'f/'+this.lens.fNumber:'Deep',
+      focal,aperture:this.lens.wide?'f/'+this.lens.fNumber:'Deep',
       focus:this.lens.focus,where:view.camera.position.toArray()}
     this.status.hidden=true
     this.working=true
@@ -157,6 +158,7 @@ export class CameraKit {
     if(!this.lens.count)this.develop()
   }
   abort(){
+    this.j.studio.print.restore()
     if(this.working&&this.j.call&&!this.j.studio.active)this.j.audio.pause(false)
     this.shot=null
     this.working=this.pending=this.reviewAfter=false
@@ -166,11 +168,22 @@ export class CameraKit {
   develop(){
     const {lens,j}=this
     if(j.view.width!==lens.width||j.view.height!==lens.height){this.abort();return}
-    if(!lens.sample(j.view,j.frame,j.t)){
-      this.advance.style.setProperty('--fill',lens.index/lens.count)
+    const format=j.studio.print
+    let done=lens.sample(j.view,j.frame,j.t)
+    if(done&&lens.framed&&!format.collect(j.view)){
+      lens.index=0
+      done=false
+    }
+    if(!done){
+      const f=lens.index/lens.count
+      this.advance.style.setProperty('--fill',lens.framed?(format.tile+f)/format.count:f)
       return
     }
     const info=this.info,review=this.reviewAfter,shot=this.shot
+    const canvas=j.view.r.domElement
+    // toBlob must snapshot the high-resolution drawing buffer before we
+    // restore the live canvas, including when the album was queued.
+    const print=expose(j.studio.active?j.studio.print.image(canvas):canvas,info)
     this.abort()
     // A resize or pause can cancel a shutter in mid-exposure. Only the
     // completed optical integration advances the in-world film.
@@ -189,7 +202,7 @@ export class CameraKit {
       j.audio.fx('switch',.36,1.274)
       j.audio.fx('metal2',.036,1.323,0,.083)
     }
-    this.saving=expose(j.view.r.domElement,info)
+    this.saving=print
       .then(parts=>this.roll.keep(...parts))
       .then(saved=>this.notice(taken===3?'Three exposures  ·  Return to the darkroom':
         taken?'Exposure '+taken+' of 3  ·  Check Film on the field map':

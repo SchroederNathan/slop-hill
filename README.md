@@ -58,6 +58,7 @@ Press **X** while exploring or choose **Photo mode** from Pause. On touchscreens
 - **Scene** controls fog, rain and exposure. Fog at 100% follows the original weather. Set it to zero for clear air, or raise it to 250% for a heavy bank. The button below Exposure saves the current fog density for gameplay. The same slider is in Settings.
 - **Lens** controls zoom, aperture, focus distance and roll. Drag the scene to reframe. Click or tap a subject to set the focal plane. The left end of the focus slider restores autofocus. Aperture and manual focus need floating-point render targets.
 - **Film** controls the film stock, warmth, bloom and grain. Press **G** for thirds, **H** to hide controls and **R** to restore the starting composition. Tap the clean view to bring the controls back.
+- **Frame** crops the view to Cinema (20∶9), Wide (16∶9), Classic (4∶3), Square, Portrait (4∶5) or Tall (9∶16). **Screen** keeps the current render resolution. **High** and **Ultra** render the scene again at up to 1,920 and 3,840 pixels on the long edge. They need floating-point render targets, and Ultra requires a compatible desktop. Check the JPEG dimensions before taking the shot. They depend on the aspect ratio.
 - Choose **Take photo** or press **Space**. The shutter integrates the scene through the iris and writes a clean JPEG to **Album**. Use **O** to view or download it. Press **Esc** or select the close button to return.
 
 For Ruth Wexler's three exposures, use the handheld camera with **P** at the brass eyes. Photo mode leaves story progress alone.
@@ -132,6 +133,8 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-tracks.mjs
     node tools/check-fog.mjs
     node tools/check-photo-mode.mjs
+    node tools/check-print-area.mjs
+    node tools/check-print.mjs
     node tools/profile-night.mjs
 
 The browser playthrough builds an instrumented copy in `.work/rehearsal` for steering feedback. Publish only `dist/`. The production build splits large lighting and geometry data into checked pieces. `node tools/check-asset-pages.mjs` simulates truncated and corrupt downloads. After publishing to Pages, run `node tools/pages.mjs` and `node tools/check-release.mjs` to compare each public response with the local build.
