@@ -30,6 +30,9 @@ try{
     const errors=[]
     const before=performance.now()
     const page=await browser.newPage({viewport:{width,height}})
+    // Keep this take independent of the Vite live-reload channel while
+    // editing the trailer page. Each shot opens a fresh development page.
+    await page.routeWebSocket(/^ws:\/\/127\.0\.0\.1:5174\//,()=>{})
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,900))})
     await page.goto('http://127.0.0.1:5174/',{timeout:120000})
