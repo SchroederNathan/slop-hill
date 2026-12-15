@@ -53,8 +53,8 @@ export function pavement(w,x,z,span,depth,yaw=0,surface=paving){
   return u
 }
 function buildings(w){
-  for(const [x,z,width,depth,h,k,yaw] of rows){
-    const f=block(w,x,z,width,depth,h,k,yaw)
+  for(const [lot,[x,z,width,depth,h,k,yaw]] of rows.entries()){
+    const f=block(w,x,z,width,depth,h,k,yaw,lot)
     const d=1.874+.137*(k%4)
     const p=f.at([0,0,depth*.5+d*.5-.051])
     const walkway=pavement(w,p[0],p[2],width+.703,d,yaw,(k===3||k===8)?M.cobbles:paving)

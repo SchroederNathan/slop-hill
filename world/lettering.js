@@ -1,5 +1,6 @@
 import {add,scale,rot,sub,plus,X,Y,Z,PI,mat,finishes,M,steel,tar,random} from './build.js'
 import ink from './print.js'
+import {bills} from './bills.js'
 
 // A mask can also follow a pressed or tapering skin. Positions run left
 // to right and bottom to top as in the flat enamel-sign pass.
@@ -18,11 +19,16 @@ export function stencil(w,id,n,m,surface){
 export function lettering(w){
   if(w.baking)return
   for(const {id,p,w:width,h,yaw,kind,tilt,roll} of w.words){
-    if(!ink[id])throw Error('Unpacked sign '+id)
-    const [x,y,s,t]=ink[id]
+    const label=ink[id]||bills[id]
+    if(!label)throw Error('Unpacked sign '+id)
+    const [x,y,s,t,page]=label
     const u=rot([Math.cos(roll),Math.sin(roll)*Math.cos(tilt),Math.sin(roll)*Math.sin(tilt)],yaw)
     const v=rot([-Math.sin(roll),Math.cos(roll)*Math.cos(tilt),Math.cos(roll)*Math.sin(tilt)],yaw)
     const m={...M.grime,layer:kind==='stop'?finishes.STOP:kind==='paint'?44:kind==='paper'?45:46,pass:'letters'}
+    if(page!==undefined){
+      m.layer=finishes.BILL
+      m.t=[page,kind==='paint'?0:kind==='paper'?1:2,0]
+    }
     const a=add(add(p,u,-width*.5),v,-h*.5)
     w.detail(Math.max(width,h)>.88?110:28,()=>{
       w.rect(a,scale(u,width),scale(v,h),m,0,[[x,y+t],[x+s,y+t],[x+s,y],[x,y]])
@@ -30,7 +36,7 @@ export function lettering(w){
   }
 }
 const iron=mat('plate',0x56514b)
-function shingle(f,id,x,y,width,height){
+export function shingle(f,id,x,y,width,height){
   for(let j of [-1,1]){
     f.box([x,y+j*.39*height,1.42],[.127,.113,2.95],iron)
     f.box([x,y+j*.39*height,.284],[.305,.428,.091],steel)

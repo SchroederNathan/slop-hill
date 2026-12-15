@@ -10,7 +10,7 @@ vec3 roomLight(vec2 at,float hit,float depth,float index,float seed){
     float lod=clamp(log2(max(.001,length(fwidth(st))*float(textureSize(diffuseMaps,0).x)*.089)),0.,4.);
     float guard=exp2(lod)*3./float(textureSize(diffuseMaps,0).x);
     vec2 uv=vec2(u+.126*(seed-.5),.5*(mod(index,2.)+clamp(t,guard,1.-guard)));
-    vec3 rad=textureLod(diffuseMaps,vec3(uv,siltIndex+1.+floor(index*.5)),lod).rgb;
+    vec3 rad=textureLod(diffuseMaps,vec3(uv,roomIndex+floor(index*.5)),lod).rgb;
     return rad*rad;
 }
 
@@ -83,7 +83,7 @@ vec3 lodging(vec3 p,vec3 v,vec3 ng,vec3 n,vec3 c,vec3 wear,float dry){
     vec2 tile=vec2(mod(choice,4.),floor(choice*.25));
     vec2 chip=fract(st*2.);
     float level=clamp(log2(max(.001,length(fwidth(st))*float(textureSize(diffuseMaps,0).x)*.31)),0.,3.);
-    vec3 fragment=textureLod(diffuseMaps,vec3((tile+chip)*.25,siltIndex+7.),level).rgb;
+    vec3 fragment=textureLod(diffuseMaps,vec3((tile+chip)*.25,roomIndex+6.),level).rgb;
     pane=mix(pane,roomBehind*.851,crack*(1.-fragment.r));
     pane+=crack*fragment.g*(.009+ref*.211);
     vec2 lattice=abs(delta);

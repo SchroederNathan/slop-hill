@@ -2,6 +2,7 @@
 // shops. Far apartment windows use a single recessed glazing quad per bay.
 import {mat,M,random,steel,tar,PI,TAU,X,Y,Z,rot,add,plus,scale} from './build.js'
 import {Frame} from './frame.js'
+import {trade,shade} from './trades.js'
 import {dirty,frame,green,red,cream,wallLamp,furniture} from './objects.js'
 import {drape,turf,bed} from './reclamation.js'
 import {lens} from './receivers.js'
@@ -70,7 +71,7 @@ function balcony(w,x,y,span,n){
     const a=x+side*(span*.5-.052)
     w.box([a,y+1.081,.701],[.054,.065,1.411],tar)
     w.box([a,y+.486,1.382],[.086,1.173,.09],steel)
-    w.beam([a,y-1.37,.08],[a,y-.146,1.38],.092,.082,tar,X)
+    w.beam([a,y-(y<5?.731:1.37),.08],[a,y-.146,1.38],.092,.082,tar,X)
   }
   w.detail(85,()=>{
     for(let i=0;i<n;i++)w.box([x+span*(i/n-.5),y+.594,1.387],[.043,.963,.043],drain)
@@ -82,7 +83,7 @@ function cornice(w,width,h,m){
   w.box([0,h+.297,-.074],[width,.431,.196],moss)
   w.box([0,h+.544,-.069],[width+.136,.097,.317],M.plate)
 }
-function wall(w,span,stories,k,ground,rng,m,sills,top=4.39){
+function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1){
   const h=top+stories*3.28
   const count=Math.max(2,Math.round(span/(k%4===0?3.861:3.091)))
   const step=span/count,style=Math.floor(rng(0,100))
@@ -94,6 +95,7 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39){
   const service=front||rear
   const lookout=front?w.lookout([-.025*span,1.899,1.567]):0
   const pipe=k%2?-.5*span+.5:.5*span-.47
+  if(front&&lot>=0)trade(w,lot,span,count,k)
   if(service||k%3===1)drainpipe(w,pipe,h,.358)
   if(sills)cornice(w,span,h,corn)
   if(ground!==3){
@@ -121,7 +123,7 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39){
             [x+step*.443,y+rng(-.476,.036)+b*.176,.217],.178,.087,M.boards)
         })
       }
-      if(front&&i%2===1)awning(w,x,3.47,step+.17,k)
+      if(front&&i%2===1&&!shade(w,lot,x,step,i))awning(w,x,3.47,step+.17,k)
     }
     // Windows have their own local room and parapet shading. Only exposed
     // ledges and selected surrounds need silhouette geometry.
@@ -191,7 +193,7 @@ export function tank(w,p,radius=2.16){
     for(let y=.09;y<8.392;y+=.278)a.box([0,y,-r-.219],[.602,.04,.055],steel)
   })
 }
-export function block(w,x,z,width,depth,stories,k=0,yaw=0){
+export function block(w,x,z,width,depth,stories,k=0,yaw=0,lot=-1){
   const f=new Frame(w,[x,0,z],yaw)
   const r=random(3072+Math.floor(872*x+78*z))
   const h=4.39+3.28*stories,m=shop[k%7]
@@ -199,7 +201,7 @@ export function block(w,x,z,width,depth,stories,k=0,yaw=0){
   for(let j=0;j<4;j++){
     const span=j%2?depth:width
     const front=new Frame(f,rot([0,0,j%2?width*.5:depth*.5],j*PI/2),j*PI/2)
-    wall(front,span,stories,k+j,j%2?0:1+j/2,r,m,true)
+    wall(front,span,stories,k+j,j%2?0:1+j/2,r,m,true,4.39,lot)
     if((j+k)%3!==0){
       const leaves=random(Math.floor(x*9+z*73)+j*923)
       drape(front,[leaves(-.273,.273)*span,h+.352,.444],0,leaves(2.083,6.527),leaves(4.62,9.221),leaves)

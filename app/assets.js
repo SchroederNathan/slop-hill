@@ -3,6 +3,7 @@ import {apron,silt} from './silt.js'
 import {layers} from '../world/build.js'
 import pools from '../world/pools.js'
 import {maps} from '../world/reflections.js'
+import {pages} from '../world/bills.js'
 
 async function bitmap(url){
   const res=await fetch(url)
@@ -61,10 +62,18 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
 
 export async function materials(world,mobile,progress){
   const interiors=Array.from({length:6},(_,i)=>`interior-${i}`)
+  const day=[...layers,'mariners',...pools]
+  const firstReflection=day.length
+  day.push(...maps)
+  const siltIndex=day.push((n,data)=>silt(world,n,data))-1
+  const roomIndex=day.length
+  day.push(...interiors,'remnants')
+  const billIndex=day.length
+  day.push(...pages)
   let done=0
-  function advance(){progress(++done/(2*layers.length+10+pools.length+maps.length+interiors.length))}
+  function advance(){progress(++done/(day.length+layers.length+7))}
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range]=await Promise.all([
-    stack(mobile?512:1024,'',advance,[...layers,'mariners',...pools,...maps,(n,data)=>silt(world,n,data),...interiors,'remnants']),stack(mobile?256:512,'-n',advance),
+    stack(mobile?512:1024,'',advance,day),stack(mobile?256:512,'-n',advance),
     ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp'].map(async(path,i)=>{
       const t=await picture('/'+path,i<2||i>=4)
       if(i===4)t.anisotropy=4
@@ -73,7 +82,6 @@ export async function materials(world,mobile,progress){
     }),
     fetch('/surface/range.bin').then(r=>r.arrayBuffer()),
   ])
-  const firstReflection=layers.length+1+pools.length
-  const siltIndex=firstReflection+maps.length,groundChart=new T.Vector4(...apron)
-  return {siltIndex,groundChart,diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,firstReflection}
+  const groundChart=new T.Vector4(...apron)
+  return {siltIndex,roomIndex,billIndex,groundChart,diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,firstReflection}
 }

@@ -42,6 +42,8 @@ varying vec4 localProbe;
 uniform float firstReflection;
 uniform vec4 groundChart;
 uniform float siltIndex;
+uniform float roomIndex;
+uniform float billIndex;
 
 // Reuse the colour array. Four pixels of mirrored border inside each tile
 // allow bilinear filtering through the fold of the lower hemisphere.
@@ -323,7 +325,7 @@ void main(){
     #else
       finish=-1.;
     #endif
-    bool printed=finish>=44.&&finish<=46.||finish==F_STOP;
+    bool printed=finish>=44.&&finish<=46.||finish==F_STOP||finish==F_BILL;
     vec2 local=printed?vec2(p.x+.71*p.z,p.y-p.z*.59)*.69:st;
     vec4 texel=texture(diffuseMaps,vec3(local,layer));
     #ifdef SALVAGE
@@ -373,12 +375,12 @@ void main(){
         }
     }
     if(printed){
-        vec4 ink=texture(letters,st);
+        vec4 ink=finish==F_BILL?texture(diffuseMaps,vec3(st,billIndex+floor(paint.r+.5))):texture(letters,st);
         if(ink.a<.416)discard;
         float inkWear=texture(grainMap,local*1.374).g;
-        if(finish==44.&&inkWear*.54+.25*dry+.21*wear.y<.292)discard;
+        if((finish==44.||finish==F_BILL&&paint.g<.5)&&inkWear*.54+.25*dry+.21*wear.y<.292)discard;
         base=pow(ink.rgb,vec3(2.2))*(.81+.39*d.g);
-        rough=finish==46.?.41:.77;
+        rough=finish==46.||finish==F_BILL&&paint.g>1.5?.41:.77;
         metallic=.032;
     }
     if(finish==52.){
