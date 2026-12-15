@@ -1,67 +1,113 @@
-// Integrate radiant and absorbing gases along the ray inside a small volume.
-// A vertically advected flow distorts the combustion front at several scales.
 precision highp sampler3D;
 uniform sampler3D turbulence;
+uniform sampler2D mixture;
+uniform sampler2D solid;
 uniform float time;
 uniform float mirrorPass;
 uniform float phase;
+uniform float sampleOffset;
 uniform vec3 origin;
+uniform vec3 skyGain;
 uniform float scale;
 uniform mat4 projectionMatrix;
 varying vec3 local;
 float rand(vec2 p){return fract(52.982*fract(dot(p,vec2(.06711056,.00583715))));}
 float noise(vec3 p){return textureLod(turbulence,p/64.,0.).r-.5;}
-vec3 flame(vec3 p,float t){
+
+// A lower cost source for flames which occupy only a few pixels, and
+// for devices without floating-point colour attachments.
+vec4 distant(vec3 p,float t){
     float y=max(p.y,0.);
-    vec3 q=p-vec3(.172*y*y,0.,.038*y*y);
-    vec3 moving=q*vec3(6.,3.12,6.)+vec3(t*.27,-t*3.74,.16*t);
+    vec3 q=p-vec3(.165*y*y,0.,-.071*y*y);
+    vec3 moving=q*vec3(6.,3.12,6.)+vec3(t*.27,-t*4.737,.16*t);
     vec2 curl=vec2(noise(moving),noise(moving.yzx+15.7));
-    q.xz+=curl*(.065+y*.282);
-    vec3 lobes=q*vec3(13.,5.13,13.)+vec3(.23*t,-t*6.43,.61*t);
-    float eddy=noise(lobes)+.53*noise(lobes*2.73+vec3(0.,t*4.,0.))+.214*noise(lobes*5.92);
-    float centre=length(q.xz);
-    float falloff=max(0.,y-.028);
-    // A cold, air-fed centre at each opening and a thin hot rim. The skirt
-    // stays inside the barrel mouth. The rising tips detach in gusts.
-    float a=.702-.877*falloff-3.35*centre+eddy*.87+curl.x*.831;
-    float skirt=smoothstep(-.075,.045,p.y)*(1.-smoothstep(.194+.285*y,.264+.251*y,length(p.xz)));
-    float burn=smoothstep(.015,.177,a)*skirt;
-    float heat=clamp(a+.036-.279*y,.0,1.);
-    float glow=exp(-39.*abs(a-.079))*.22*skirt;
-    vec3 emission=mix(vec3(.936,.065,.001),vec3(3.1,.587,.017),smoothstep(.016,.46,heat));
-    emission=mix(emission,vec3(6.25,2.67,.436),smoothstep(.487,1.,heat));
-    return vec3(burn+glow,emission.g,emission.b);
+    q.xz+=curl*(.065+y*.246);
+    vec3 lobes=q*vec3(13.,5.13,13.)+vec3(.23*t,-t*7.4,.61*t);
+    float eddy=noise(lobes)+.473*noise(lobes*2.73+vec3(0.,t*4.,0.));
+    float intensity=.94-.818*y-3.01*length(q.xz)+eddy*.479+curl.x*.571;
+    float heat=clamp(intensity,.0,1.)*smoothstep(-.09,.04,p.y);
+    return vec4(heat,heat*heat,.092*heat,heat*3.);
+}
+#ifdef FLOW
+vec4 gases(vec3 p,float t){
+    float y=max(p.y,0.);
+    float angle=.153*sin(phase*4.578);
+    vec2 v=vec2(cos(angle),sin(angle));
+    p.xz=mat2(v.x,v.y,-v.y,v.x)*p.xz;
+    // The pressure solve handles the big rolls. At the flame front,
+    // subcell curls stream upward in the same direction as the gas.
+    vec3 flow=p*vec3(10.36,5.73,10.36)-t*vec3(.884,8.263,-.391);
+    vec3 curl=vec3(noise(flow),noise(flow.zxy+4.211),noise(flow.yzx-7.773));
+    float eddy=noise(flow*2.371+curl*1.46+vec3(-1.,2.16,0.)*t);
+    float detail=noise(flow*5.791+curl*2.173);
+    float roll=eddy+.478*detail;
+    vec3 q=p+(curl+vec3(.308,.146,-.257)*roll)*(.066+.176*y);
+    vec4 gas=trilinear(mixture,(q-corner)/dx);
+    gas.r+=smoothstep(.012,.287,gas.r)*(.25*curl.y+.317*eddy+.129*detail);
+    gas.r*=1.-smoothstep(.161+.54*y,.274+.51*y,length(p.xz));
+    return max(gas,vec4(0.));
+}
+#endif
+// Treat the oxygen-poor heart separately from the hot, thin reaction
+// sheet. Incandescent soot lights the surrounding smoke from underneath.
+vec4 radiation(vec4 gas,float y){
+    float fuel=gas.g;
+    float heat=max(0.,gas.r-.298*fuel);
+    float power=clamp(gas.a*.351,0.,1.);
+    float skin=1.-smoothstep(.008,.097,abs(heat-.436));
+    float sheet=skin*(.33+.67*smoothstep(.039,.795,power+.43*gas.r));
+    float core=smoothstep(.307,.822,heat)*(.96-.839*fuel);
+    float blue=power*fuel*(1.-smoothstep(.01,.168,y));
+    float burn=(sheet*4.634+core*2.591+.58*blue)*(1.-smoothstep(1.42,1.847,y));
+    float smoke=gas.b*smoothstep(.229,.65,y)*.721*(1.-smoothstep(1.41,1.983,y));
+    float temperature=clamp(.057+heat*.579+.283*power+.102*skin-.338*y,0.,1.);
+    vec3 colour=mix(vec3(.718,.018,.001),vec3(3.14,.481,.008),smoothstep(.075,.553,temperature));
+    colour=mix(colour,vec3(7.61,2.447,.297),smoothstep(.524,1.,temperature));
+    vec3 soot=vec3(.038,.038,.043)*skyGain+vec3(.458,.078,.006)*exp(-3.041*y);
+    vec3 radiance=colour*burn+soot*smoke+vec3(.23,.293,.707)*blue;
+    return vec4(radiance,burn+smoke);
 }
 void main(){
     vec3 eye=(cameraPosition-origin)/scale;
     vec3 ray=normalize(local-eye);
     vec3 inv=1./(ray+vec3(.00000001));
-    vec3 a=(vec3(-.68,-.164,-.68)-eye)*inv;
-    vec3 b=(vec3(1.12,1.99,.68)-eye)*inv;
+    vec3 a=(corner-eye)*inv;
+    vec3 b=(corner+extent-eye)*inv;
     vec3 near3=min(a,b),far3=max(a,b);
     float start=max(.01,max(near3.x,max(near3.y,near3.z)));
     float end=min(far3.x,min(far3.y,far3.z));
+    if(mirrorPass<.5){
+        float depth=texelFetch(solid,ivec2(gl_FragCoord.xy),0).r;
+        float z=projectionMatrix[3][2]/(2.*depth-1.+projectionMatrix[2][2]);
+        float forward=-(mat3(viewMatrix)*ray).z;
+        end=min(end,z/(forward*scale));
+    }
     if(end<=start)discard;
     float t=time+phase;
-    float count=mix(58.,27.,smoothstep(6.,28.,length(eye)));
-    if(mirrorPass>.5)count=17.;
+    float distanceToEye=length(eye)*1.696/projectionMatrix[1][1];
+    float count=mix(78.,28.,smoothstep(3.,26.,distanceToEye));
+    if(mirrorPass>.5)count=min(count,27.);
     #ifdef LIGHT
-        count=min(count,21.);
+        count=min(count,29.);
     #endif
     float stepSize=(end-start)/count;
-    float d=start+stepSize*rand(gl_FragCoord.xy+floor(time*60.));
+    float d=start+stepSize*fract(rand(gl_FragCoord.xy)+sampleOffset);
     float trans=1.,front=end;
     vec3 result=vec3(0.);
-    for(int i=0;i<59;i++){
-        if(d>end||trans<.019)break;
+    for(int i=0;i<78;i++){
+        if(d>end||trans<.014)break;
         vec3 p=eye+d*ray;
-        vec3 gas=flame(p,t);
-        float density=gas.x*(1.-smoothstep(1.21,1.912,p.y));
-        float opacity=1.-exp(-density*stepSize*5.4);
-        vec3 c=vec3(1.05+gas.y*2.652,gas.y,gas.z);
-        result+=c*trans*opacity;
+        vec4 gas;
+        #ifdef FLOW
+            gas=gases(p,t);
+        #else
+            gas=distant(p,t);
+        #endif
+        vec4 layer=radiation(gas,max(0.,p.y));
+        float opacity=1.-exp(-layer.a*stepSize);
+        result+=layer.rgb*(trans*opacity/max(.0001,layer.a));
         trans*=1.-opacity;
-        if(trans<.95&&front==end)front=d;
+        if(trans<.968&&front==end)front=d;
         d+=stepSize;
     }
     if(trans>.997)discard;

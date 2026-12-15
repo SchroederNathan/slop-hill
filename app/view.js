@@ -324,6 +324,7 @@ export class View {
     this.swingBell(time)
     this.updateWheel(frame[127]||0)
     this.updateSea(p,dir,time)
+    this.updateFire(time,p)
     this.updateLine(frame[12],time,p)
     this.updateLuggage(frame,p)
     this.updateTally(frame[12],time,p)

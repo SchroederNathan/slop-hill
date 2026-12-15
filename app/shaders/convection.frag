@@ -29,9 +29,9 @@ void main(){
     vec3 spin=vec3(turbulence(s),turbulence(s.yzx+6.137),turbulence(s.zxy-11.34));
     float fine=turbulence(s*2.46+vec3(.3,-.683,.07)*t);
     vec2 drift=wind*y*y*.512;
-    float bed=1.-smoothstep(.142,.234,length(p.xz));
+    float bed=1.-smoothstep(.139,.211,length(p.xz));
     float jet=turbulence(vec3(14.*p.xz,t*4.813))+.51*fine+.24*spin.y;
-    float feed=bed*smoothstep(-.087,.039,jet)*smoothstep(-.148,-.063,p.y)*(1.-smoothstep(.033,.143,y));
+    float feed=bed*smoothstep(.017,.168,jet)*smoothstep(-.141,-.073,p.y)*(1.-smoothstep(.004,.084,y));
     if(initial!=0){
         // Warm start so the first presented frame already has rising gas.
         vec2 from=p.xz-drift+spin.xz*(.033+.19*y);
@@ -48,8 +48,10 @@ void main(){
     float rate=oxygen*smoothstep(.061,.38,temp+.43*fuel)*min(3.91,8.26*fuel);
     float used=min(fuel,rate*dt);
     fuel=max(0.,fuel-used);
-    temp=max(0.,temp+used*1.018-dt*(.773+1.264*temp));
-    soot=sat(soot+used*(.233+.274*(1.-oxygen))-dt*(.17*soot+.04));
+    // Compensate for the stronger numerical mixing on the coarser mesh.
+    float coarse=clamp((dx-.028)*59.52,0.,1.);
+    temp=max(0.,temp+used*(1.018+.177*coarse)-dt*(.91+1.511*temp));
+    soot=sat(soot+used*(.233+.217*coarse+.274*(1.-oxygen))-dt*(.267*soot+.006));
     temp=mix(temp,.842+jet*.154,feed);
     fuel=mix(fuel,1.,feed);
     temp+=bed*.103*(1.-smoothstep(-.02,.173,p.y))*dt;
@@ -57,10 +59,10 @@ void main(){
     // crosswind takes over once the smoke gets clear of the stove.
     float lift=sat(temp+fuel*.819+soot);
     vec3 v=air.xyz;
-    vec2 goal=wind*smoothstep(.04,1.29,y)-p.xz*lift*1.321;
-    v.xz=mix(v.xz,goal,dt*3.11)+spin.xz*dt*(2.123+lift*8.63);
-    v.y+=dt*(10.64*temp+1.753*soot+spin.y*4.813-2.02*v.y-.549*v.y*abs(v.y));
-    v.y=mix(v.y,1.127+.78*jet,feed);
+    vec2 goal=wind*smoothstep(.04,1.29,y)-p.xz*lift*1.673;
+    v.xz=mix(v.xz,goal,dt*3.11)+spin.xz*dt*(3.133+lift*11.36);
+    v.y+=dt*(9.92*temp+1.753*soot+spin.y*7.117-2.02*v.y-.549*v.y*abs(v.y));
+    v.y=mix(v.y,.734+.162*coarse+.94*jet,feed);
     v.xz+=dt*lift*vec2(-p.z,p.x)*sin(7.*t-4.*y)*9.12;
     v=clamp(v,vec3(-1.1,-.63,-1.1),vec3(1.57,3.27,1.1));
     float edge=min(min(min(q.x,q.z),min(float(CELLS)-q.x,float(CELLS)-q.z)),q.y);
