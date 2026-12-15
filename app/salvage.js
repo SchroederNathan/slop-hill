@@ -1,3 +1,4 @@
+import {flamePlanes} from './incidence.js'
 import bundles from '../world/bundles.js'
 import * as T from 'three'
 import {MeshoptDecoder as decoder} from 'meshoptimizer/decoder'
@@ -94,7 +95,8 @@ export function populate(view,world,pack){
   }
   shedding(view,groups,world.blocks,makeGeometry)
   branchShadows(view,groups.filter(g=>g.plant),depth)
-  view.u.fireTree.value=view.rays.finish()
+  view.u.fireTree.value=view.rays.source=view.rays.finish()
+  view.traceIncident=flamePlanes(view,view.u.fireTree.value)
   view.arrange=culler(groups,view.occlusion,view.mobile)
   return {props,depth}
 }

@@ -9,7 +9,7 @@ try{
   const result=await page.evaluate(async ()=>{
     lab.freeze(true)
     const {random}=await import('/world/build.js')
-    const t=lab.view.u.fireTree.value.image.data
+    const t=lab.view.rays.source.image.data
     const r=random(8961)
     const hops=[],tests=[]
     let wrong=0,blocked=0,triangleTotal=0

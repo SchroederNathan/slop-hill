@@ -134,7 +134,7 @@ export class View {
     this.rooms=world.rooms
     this.adaption=1
     this.fires=world.fires
-    this.options={weather:'passing',rain:null,temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
+    this.options={weather:'passing',rain:null,temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
       lookouts:Array.from({length:maxLookouts},(_,i)=>{
@@ -151,7 +151,7 @@ export class View {
       gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,delivered:vec(),callPower:0,
       stopCord:new T.Vector4(...release,0),stopPower:0,
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
-      fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,
+      fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,incidence:new T.Vector2(),origins:vectors(4),
       sunNearVP:matrix(),sunFarVP:matrix(),nearSun:this.nearSun.depthTexture,farSun:this.farSun.depthTexture,
       sunPixel:new T.Vector2(1/nearSize,1/farSize),canopyScale:1,
       flashVP:matrix(),flashDir:vec(),flashOrigin:vec(),flashColour:vec(),flashMap:this.spot.depthTexture,
@@ -408,6 +408,7 @@ export class View {
       u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
+    this.traceIncident?.(camera,time)
     const zoom=magnification(camera)
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range*zoom&&
       (!this.highWater||!mesh.userData.hearth)

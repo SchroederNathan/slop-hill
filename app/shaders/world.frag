@@ -23,6 +23,8 @@ uniform float fireRange;
 uniform sampler2D fireTree;
 uniform vec3 fireRoot;
 uniform float traceFire;
+uniform vec2 incidence;
+uniform vec3 origins[4];
 uniform float reelGlow;
 uniform float received;
 uniform vec3 delivered;
@@ -183,8 +185,25 @@ bool obstructed(int cursor,vec3 from,vec3 ray){
     }
     return false;
 }
+float cachedShadow(vec3 from,vec3 source){
+    float occluded=0.;
+    for(int i=0;i<4;i++){
+        vec3 ray=from-source-origins[i];
+        vec2 uv=ray.xy/dot(abs(ray),vec3(1.));
+        if(ray.z<0.)uv=(1.-abs(uv.yx))*(2.*step(vec2(0.),uv)-1.);
+        vec2 at=clamp(floor((uv*.5+.5)*incidence.y),vec2(0.),vec2(incidence.y-1.));
+        at+=vec2(incidence.y*float(i),incidence.x);
+        vec4 plane=texelFetch(fireTree,ivec2(at),0);
+        occluded+=step(plane.w+.003,dot(ray,plane.xyz));
+    }
+    return occluded*.25;
+}
 float fireVisibility(int i,vec3 p,vec3 ng,vec3 d,float d2){
     if(traceFire<.5||d2>42.||mirrorPass>.5||dot(ng,d)<.012)return 1.;
+    if(i==0&&incidence.y>0.){
+        float blocked=cachedShadow(p+ng*.019,firePos[0]);
+        return 1.-.816*blocked*(1.-smoothstep(22.,42.,d2));
+    }
     // Each sub-pixel samples a different point within the moving flame.
     // Accumulating those samples produces a penumbra on the street.
     vec2 px=gl_FragCoord.xy+floor(time*60.)*vec2(1.17,4.13);
