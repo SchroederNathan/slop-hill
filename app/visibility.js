@@ -24,10 +24,11 @@ export function partition(groups,mobile){
       const key=[k,Math.floor(x/side),Math.floor(y/side),Math.floor(z/side)].join('/')
       let bin=byKey.get(key)
       if(!bin){
-        bin={items:[],box:new T.Box3(),scans:!pieces,limit:0,shadow:0}
+        bin={items:[],box:new T.Box3(),scans:!pieces,limit:0,shadow:0,margin:0}
         byKey.set(key,bin)
       }
       bin.items.push(item)
+      bin.margin=Math.max(bin.margin,s)
       bin.limit=Math.max(bin.limit,max)
       bin.shadow=Math.max(bin.shadow,shadow)
       if(item.hull){
@@ -53,11 +54,11 @@ export function culler(groups,occlusion,mobile){
   const bins=partition(groups,mobile)
   const meshes=groups.flatMap(g=>g.meshes)
   const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
-  return (camera,pass,clip=null)=>{
+  return (camera,pass,clip=null,mist=0,reach=Infinity)=>{
     const sun=pass==='sun',shadow=sun||pass==='torch',mirror=pass==='mirror'
     const p=camera.position
     const zoom=shadow?1:magnification(camera)
-    const scale=(mirror?1.847:1)/((mobile?.73:1)*zoom)
+    const scale=(mirror?1.953:pass==='torch'?1.81:1)/((mobile?.73:1)*zoom)
     const gain2=zoom*zoom
     vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
     planes.setFromProjectionMatrix(vp)
@@ -65,7 +66,7 @@ export function culler(groups,occlusion,mobile){
     let visited=0
     for(const bin of bins){
       if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
-      if(!sun&&!planes.intersectsBox(bin.box))continue
+      if(!sun&&(!planes.intersectsBox(bin.box)||bin.box.distanceToPoint(p)>reach+bin.margin))continue
       if(clip&&bin.scans&&(clip.below?bin.box.min.y>clip.y:bin.box.max.y<clip.y))continue
       visited+=bin.items.length
       for(const item of bin.items){
@@ -85,7 +86,9 @@ export function culler(groups,occlusion,mobile){
           if(!shadow&&d2>9&&occlusion.hides(item.x,sphere.center.y,item.z,size,size,size))continue
         }
         if(mirror&&size<.14&&d2>10*gain2)continue
-        const d=scale*(item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2))
+        const metres=item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2)
+        if(metres>reach+size)continue
+        const d=scale*metres*(1+mist*Math.max(0,metres-7)/32)
         if(mirror&&d>32+size*39)continue
         const tier=item.meshes.length===1||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
         const mesh=item.meshes[tier]

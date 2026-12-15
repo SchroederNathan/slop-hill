@@ -40,7 +40,7 @@ export function fleet(view,vehicles,glass,geometry){
     groups.push({tiers,items})
   }
   const planes=new T.Frustum(),vp=new T.Matrix4()
-  view.arrangeCars=(camera,pass)=>{
+  view.arrangeCars=(camera,pass,mist=0,reach=Infinity)=>{
     const sun=pass==='sun',torch=pass==='torch',mirror=pass==='mirror'
     const p=camera.position
     const scale=(mirror?2.143:1.)*(view.mobile?1.31:1)*Math.tan(camera.fov*Math.PI/360)/.589
@@ -53,7 +53,9 @@ export function fleet(view,vehicles,glass,geometry){
         if(!sun&&!planes.intersectsSphere(sphere))continue
         const {x,y,z}=sphere.center
         if(!sun&&!torch&&view.occlusion.hides(x,y,z,2.61,1.03,2.61))continue
-        const d=sun?19:sphere.center.distanceTo(p)*scale
+        const metres=sphere.center.distanceTo(p)
+        if(metres>reach+sphere.radius)continue
+        const d=sun?19:metres*scale*(torch?1.97:1+mist*Math.max(0,metres-9)/27)
         const tier=d<15?0:d<43?1:2
         for(const m of tiers[tier]){
           m.geometry.attributes.cell.setX(m.count,cell)

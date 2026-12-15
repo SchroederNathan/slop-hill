@@ -213,7 +213,7 @@ export class View {
     this.fog=seaFog(this,post)
     this.final=post(common+tone+finalF.replace('// horizon integral',horizon))
     exposureMeter(this)
-    this.blur=post(bloomF,uniforms({src:null,axis:new T.Vector2(),threshold:.21}))
+    this.blur=post(bloomF,uniforms({src:null,air:this.haze.texture,axis:new T.Vector2(),threshold:.21}))
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
     this.quad.frustumCulled=false
     this.ortho=new T.OrthographicCamera(-1,1,1,-1,0,1)
@@ -302,23 +302,29 @@ export class View {
     else if(!shadow)oc.from(camera.position,mirror?this.u.mirrorPlane.value+.027:-Infinity)
     const clip=mirror?{below:!!wetMirror,y:this.u.mirrorPlane.value}:null
     const frustum=this.buildingFrustum
-    if(!shadow)frustum.setFromProjectionMatrix(this.buildingVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const sun=pass==='sun',torch=pass==='torch'
+    if(!sun)frustum.setFromProjectionMatrix(this.buildingVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const zoom=shadow?1:magnification(camera)
-    const scale=mirror?2.05/this.mirror.height:shadow?.00134:1.05/this.height
+    // Keep physical range separate from projected error. A long lens
+    // resolves the surface but won't remove the fog between us and it.
+    const mist=shadow?0:this.u.mist.value
+    const reach=(86+Math.max(0,this.camera.position.y-7)*1.75)/Math.max(.01,mist)
+    const scale=mirror?2.05/this.mirror.height:torch?.00204:sun?.00134:1.05/this.height
     for(const {mesh,bounds,hull,range,counts} of this.buildings){
-      const d=bounds.distanceToPoint(camera.position)/zoom
-      const close=!range||d<range*(mirror?.704:1)
-      mesh.visible=close&&(shadow||frustum.intersectsBox(hull)&&!oc.box(bounds)&&
+      const metres=bounds.distanceToPoint(camera.position)
+      const d=metres/zoom
+      const close=metres<reach&&(!range||d<range*(mirror?.704:1))
+      mesh.visible=close&&(sun||frustum.intersectsBox(hull)&&(torch||!oc.box(bounds))&&
         (!clip||(clip.below?hull.min.y<=clip.y:hull.max.y>=clip.y)))
       if(!mesh.visible)continue
-      const limit=d*scale
+      const limit=d*scale*(1+mist*Math.max(0,metres-9)/27)
       let k=grades.length-1
       while(k>0&&limit>grades[k])k--
       mesh.geometry.setDrawRange(0,counts[k])
     }
     this.cast?.prepare(camera,pass)
-    this.arrangeCars(camera,pass)
-    this.arrange?.(camera,pass,clip)
+    this.arrangeCars(camera,pass,mist,reach)
+    this.arrange?.(camera,pass,clip,mist,reach)
   }
   reflection(dir){
     const {r,u,reflected:c,camera}=this

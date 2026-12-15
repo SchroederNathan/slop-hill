@@ -66,7 +66,7 @@ export class Company {
       const d=a.root.position.distanceToSquared(eye)
       a.root.visible=a.active&&d<102*102
       if(a.root.visible&&d<21*21)this.near=true
-      if(a.root.visible)a.mesh.geometry=a.levels[d<13*13?1:d<23*23?2:3]
+      if(a.root.visible)a.mesh.geometry=a.levels[d<4.1**2?1:d<11**2?2:3]
     }
   }
   prepare(camera,pass){
@@ -82,7 +82,8 @@ export class Company {
       const bias=a.lod===-1?1:.934
       const pick=(threshold,k)=>size>=threshold*(a.lod<=k?bias:1.042)
       let level=pick(391,0)?0:pick(158,1)?1:pick(61,2)?2:3
-      if(mirror||pass==='torch')level=Math.max(level,1)
+      if(mirror)level=Math.max(1,level)
+      else if(pass==='torch')level=dist<4.6?1:dist<10.6?2:3
       else a.lod=level
       a.mesh.geometry=a.levels[level]
     }

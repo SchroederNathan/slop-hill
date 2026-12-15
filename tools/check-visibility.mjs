@@ -27,7 +27,7 @@ for(const [id,g] of groups)for(let t=0;t<(typeof id==='number'?1:3);t++){
   }})
 }
 const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
-function reference(mobile,pass,clip){
+function reference(mobile,pass,clip,mist,reach){
   const p=camera.position,shadow=pass==='torch'||pass==='sun',mirror=pass==='mirror'
   const zoom=shadow?1:Math.max(1,Math.tan(61*Math.PI/360)/Math.tan(camera.fov*Math.PI/360))
   planes.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -44,7 +44,9 @@ function reference(mobile,pass,clip){
       if(hull&&clip&&(clip.below?hull.min.y>clip.y:hull.max.y<clip.y))continue
       if(!shadow&&d2>9&&(hull?oc.box(hull):oc.hides(x,y+s*.32,z,s,s,s)))continue
       if(mirror&&s<.14&&d2/zoom**2>10)continue
-      const d=(mirror?1.847:1.)*(bounds?bounds.distanceToPoint(p):Math.sqrt(d2))/(mobile?.73:1)/zoom
+      const nearest=bounds?bounds.distanceToPoint(p):Math.sqrt(d2)
+      if(nearest-s>reach)continue
+      const d=(mirror?1.953:pass==='torch'?1.81:1.)*(nearest+mist/32*Math.max(nearest-7,0)*nearest)/(mobile?.73:1)/zoom
       if(mirror&&d>32+s*39)continue
       expected[matrix]=piece||d<Math.min(22,6*s+.85)?0:d<Math.min(58,16*s+6)?1:2
     }
@@ -67,8 +69,10 @@ for(const mobile of [false,true]){
       actual.fill(-1)
       expected.fill(-1)
       const clip=pass==='mirror'?{below:i%4===0,y:i%2===0?1.26:0}:null
-      const tested=arrange(camera,pass,clip)
-      reference(mobile,pass,clip)
+      const mist=pass==='sun'||pass==='torch'||i%3===1?0:i%3===0?1.05:.654
+      const reach=86/mist
+      const tested=arrange(camera,pass,clip,mist,reach)
+      reference(mobile,pass,clip,mist,reach)
       if(pass==='colour'||pass==='mirror'){
         visited+=tested
         views++
