@@ -8,6 +8,7 @@ import {NightShift} from './shift.js'
 import {frameEvidence} from './inspection.js'
 import {atReceiver} from './receiver-view.js'
 import {mistAt} from './climate.js'
+import {PhotoMode} from './photo-mode.js'
 import {CameraKit} from './photographs.js'
 import {Optics} from './optics.js'
 import {ring} from './stop.js'
@@ -43,9 +44,10 @@ export class Journey {
     this.save=new Checkpoint(world)
     this.hud=new Hud(world)
     this.listening=new Listening()
-    this.input=new Controls(playing,code=>this.command(code),settings,view.mobile)
+    this.input=new Controls(playing,(code,event)=>this.command(code,event),settings,view.mobile)
     this.optics=new Optics(this.input,view)
     this.photos=new CameraKit(this)
+    this.studio=new PhotoMode(this)
     this.shift=new NightShift(this)
     this.rail=new NorthRail(this)
     this.survival=new Survival(this)
@@ -161,9 +163,12 @@ export class Journey {
       }
     }
   }
-  command(code){
+  command(code,event){
     if(this.mode==='loading'||this.frozen)return
     if(!playing()){
+      if(this.mode==='photo')return this.studio.key(event)
+      if(event?.repeat)return
+      if(this.mode==='pause-menu'&&code==='KeyX'&&this.studio.available)this.open('photo')
       if(this.mode==='album'){
         if(code==='KeyO')this.back()
         else this.photos.album.key(code)
@@ -180,6 +185,10 @@ export class Journey {
     if((this.survival.caught||this.input.switches.id)&&code!=='pause')return
     if(code==='leave-watch'){this.rail.finish();return}
     if(this.rail.active&&code==='compass')this.rail.finish()
+    if(code==='photo'){
+      if(this.studio.available)this.open('photo')
+      return
+    }
     if(this.photos.command(code))return
     if(code==='album'){this.open('album');return}
     if(['glasses','raise','lower','wider','closer'].includes(code)){
@@ -208,24 +217,28 @@ export class Journey {
       this.frame=this.sim.frame()
     }
     if(this.mode==='album')this.photos.album.release()
-    if(!playingNow)this.photos.close()
+    const composing=mode==='photo',keep=composing||mode==='album'&&this.studio.active
+    if(this.studio.active&&!keep)this.studio.close()
+    if(!playingNow&&!keep)this.photos.close()
+    if(mode==='pause-menu')$('[data-open=photo]').hidden=!this.studio.available
     this.mode=mode
     document.documentElement.dataset.mode=mode
     $('#intro').hidden=!title
-    $('#hud').hidden=!playingNow
+    $('#hud').hidden=!playingNow&&!composing
     $('#overlay').hidden=playingNow||title
     for(const pane of all('#overlay > section'))pane.hidden=pane.id!==mode
-    if(!playingNow&&this.input.zoom>1){
+    if(!playingNow&&!keep&&this.input.zoom>1){
       this.optics.reset()
       this.optics.projection(this.openField)
       this.view.temporal.stable=0
       this.refresh=3
-    }else if(!playingNow)this.optics.reset()
+    }else if(!playingNow&&!keep)this.optics.reset()
     this.input.clear()
     document.activeElement?.blur()
     if(!playingNow){
       this.audio.pause(true)
       this.input.release()
+      if(composing)this.studio.open()
       this.checkpoint()
       if(!title){$('#'+mode).scrollTop=0;$('#overlay').scrollTop=0}
     }else{
@@ -576,6 +589,8 @@ export class Journey {
     const dt=clamp((now-this.prev)/1000,0,.099)
     this.prev=now
     if(this.frozen||document.hidden)return
+    if(this.mode==='photo'){this.studio.render();return}
+    if(this.studio.active)return
     if(playing()){
       if(this.photos.working){this.photos.develop();return}
       this.t+=dt

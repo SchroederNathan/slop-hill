@@ -5,7 +5,7 @@ import {act} from './encounters.js'
 const motions=['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyC',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK']
 const actions={Space:'jump',KeyE:'use',KeyF:'torch',KeyG:'gi',KeyR:'compass',KeyV:'glasses',Equal:'closer',Minus:'wider',NumpadAdd:'closer',NumpadSubtract:'wider',
-  KeyP:'camera',KeyO:'album',KeyQ:'aperture',KeyT:'stock',KeyM:'map',Tab:'map',Escape:'pause'}
+  KeyP:'camera',KeyX:'photo',KeyO:'album',KeyQ:'aperture',KeyT:'stock',KeyM:'map',Tab:'map',Escape:'pause'}
 const pitches={KeyA:1,KeyS:2,KeyD:3,Digit1:1,Digit2:2,Digit3:3,
   Numpad1:1,Numpad2:2,Numpad3:3,KeyR:4,KeyE:0,Escape:0}
 const bits={jump:2,use:4,torch:8,cancel:32,swing:act.swing}
@@ -43,7 +43,7 @@ export class Controls {
     addEventListener('keydown',e=>{
       if(e.metaKey||e.ctrlKey||e.altKey)return
       if(!playing()){
-        if(!e.repeat)dispatch(e.code)
+        dispatch(e.code,e)
         return
       }
       if(this.switches.id)return this.switches.key(e)
@@ -137,6 +137,12 @@ export class Controls {
     this.pad.addEventListener('pointermove',e=>{if(this.stick===e.pointerId)this.moveStick(e)})
     this.pad.addEventListener('lostpointercapture',e=>{if(this.stick===e.pointerId)this.releaseStick()})
     for(const btn of document.querySelectorAll('[data-action]')){
+      // On narrow screens a down event can open the toolbar directly under
+      // this finger. Wait for the completed click before changing screens.
+      if(btn.dataset.action==='photo'){
+        btn.onclick=()=>{if(playing())action('photo')}
+        continue
+      }
       btn.addEventListener('pointerdown',e=>{
         if(!playing())return
         e.preventDefault()

@@ -28,6 +28,7 @@ const sections=[
   ['Field kit',[
     ['Binoculars','V','@glasses'],
     ['Raise or lower camera','P','@camera'],
+    ['Photo mode','X','@photo'],
     ['Magnify','Wheel / − +','− / +'],
     ['Take a photograph','Click / Space','Shutter'],
     ['View photographs','O','@album'],

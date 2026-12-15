@@ -8,7 +8,7 @@ import {bearing} from './projection.js'
 import {clamp} from '../world/build.js'
 
 const $=s=>document.querySelector(s)
-const powers=[1,1.35,1.67,2,2.5,3,3.5,4,5,6,7,8]
+export const powers=[1,1.35,1.67,2,2.5,3,3.5,4,5,6,7,8]
 const picture=n=>String(n).padStart(3,'0')
 const glass=power=>power+'×'
 function neighbourhood({x,y,z}){
@@ -150,12 +150,14 @@ export class CameraKit {
     this.advance.hidden=false
     this.advance.style.setProperty('--fill',0)
     // A voice and its timed captions must stay together during a long exposure.
-    if(this.j.call)audio.pause(true)
-    else audio.fx('switch',.47,1.822)
+    if(!this.j.studio.active){
+      if(this.j.call)audio.pause(true)
+      else audio.fx('switch',.47,1.822)
+    }
     if(!this.lens.count)this.develop()
   }
   abort(){
-    if(this.working&&this.j.call)this.j.audio.pause(false)
+    if(this.working&&this.j.call&&!this.j.studio.active)this.j.audio.pause(false)
     this.shot=null
     this.working=this.pending=this.reviewAfter=false
     this.advance.hidden=true
@@ -183,8 +185,10 @@ export class CameraKit {
         taken=printCount(after[12])
       }
     }
-    j.audio.fx('switch',.36,1.274)
-    j.audio.fx('metal2',.036,1.323,0,.083)
+    if(!j.studio.active){
+      j.audio.fx('switch',.36,1.274)
+      j.audio.fx('metal2',.036,1.323,0,.083)
+    }
     this.saving=expose(j.view.r.domElement,info)
       .then(parts=>this.roll.keep(...parts))
       .then(saved=>this.notice(taken===3?'Three exposures  ·  Return to the darkroom':
@@ -199,5 +203,6 @@ export class CameraKit {
     this.status.textContent=message
     this.status.hidden=false
     this.until=this.j.t+2.43
+    this.hideAt=performance.now()+2430
   }
 }

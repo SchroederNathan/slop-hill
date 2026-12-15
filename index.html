@@ -37,6 +37,7 @@
     <link rel="preload" href="/type/type.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/app/style.css">
     <link rel="stylesheet" href="/app/camera.css">
+    <link rel="stylesheet" href="/app/photo-mode.css">
     <link rel="stylesheet" href="/app/listening.css">
     <link rel="stylesheet" href="/app/vitals.css">
     <link rel="stylesheet" href="/app/shift.css">
@@ -125,6 +126,7 @@
           <span><kbd>Space</kbd> Shutter</span><span>Scroll to zoom</span>
           <span id="finder-aperture"><kbd>Q</kbd> <b class="iris-value"></b></span>
           <span><kbd>T</kbd> <b class="film-value"></b></span>
+          <span class="adjust-shortcut"><kbd>X</kbd> Photo mode</span>
           <span><kbd>O</kbd> Album</span><span><kbd>P</kbd> Lower</span>
         </div>
         <div id="advance" hidden><div><span></span></div></div>
@@ -136,6 +138,7 @@
         <div class="toprow">
           <button class="icon actions" data-action="watch" aria-label="Check watch"><svg><use href="#wrist"/></svg></button>
           <button class="icon actions" data-action="crouch" aria-label="Crouch"><svg><use href="#duck"/></svg></button>
+          <button class="icon camera-only" data-action="photo" aria-label="Photo mode"><svg viewBox="0 0 24 24"><path d="M2 7h5m5 0h10M2 17h10m5 0h5"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></svg></button>
           <button class="icon camera-only" data-action="album" aria-label="View photographs"><svg><use href="#landscape"/></svg></button>
           <button class="icon" data-action="map" aria-label="Field map"><svg><use href="#map"/></svg></button>
           <button class="icon" data-action="pause" aria-label="Pause"><svg><use href="#pause"/></svg></button>
@@ -240,6 +243,7 @@
         <nav class="menu">
           <button class="primary" data-resume>Resume</button>
           <button data-open="journal">Exchange book</button>
+          <button data-open="photo">Photo mode<kbd>X</kbd></button>
           <button data-open="album">Photographs</button>
           <button data-open="field-guide">Controls</button>
           <button data-open="settings">Settings</button>
@@ -254,6 +258,55 @@
         </header>
         <div id="guide-actions"></div>
         <p id="guide-note">The red line is your health. The pale line is your breath. Rest in a shelter to recover.</p>
+      </section>
+      <section id="photo" aria-labelledby="photo-title" hidden>
+        <div id="compose" aria-label="Drag to frame, tap to focus">
+          <div id="thirds" hidden></div>
+          <span id="focus-point" hidden></span>
+        </div>
+        <div id="photo-tools">
+          <header>
+            <h2 id="photo-title">Photo mode</h2>
+            <button id="photo-exit" aria-label="Exit photo mode" title="Exit photo mode (Esc)" data-back>
+              <svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg>
+            </button>
+          </header>
+          <div class="photo-tabs" role="group" aria-label="Adjustments">
+            <button data-sheet="scene" aria-controls="sheet-scene" aria-pressed="true">Scene</button>
+            <button data-sheet="lens" aria-controls="sheet-lens" aria-pressed="false">Lens</button>
+            <button data-sheet="film" aria-controls="sheet-film" aria-pressed="false">Film</button>
+          </div>
+          <div id="photo-sheets">
+            <div id="sheet-scene">
+              <label class="adjust" for="photo-fog">Fog density <output aria-hidden="true" for="photo-fog"></output><input type="range" id="photo-fog" min="0" max="250"></label>
+              <label class="adjust" for="photo-rain">Rain <output aria-hidden="true" for="photo-rain"></output><input type="range" id="photo-rain" min="0" max="100"></label>
+              <label class="adjust" for="photo-ev">Exposure <output aria-hidden="true" for="photo-ev"></output><input type="range" id="photo-ev" min="-3" max="3" step=".1"></label>
+              <button id="keep-fog" title="Save this fog density to Settings">Use fog in game</button>
+            </div>
+            <div id="sheet-lens" hidden>
+              <label class="adjust" for="photo-zoom">Zoom <output aria-hidden="true" for="photo-zoom"></output><input type="range" id="photo-zoom" min="0" max="11"></label>
+              <label class="adjust" for="photo-aperture">Aperture <output aria-hidden="true" for="photo-aperture"></output><input type="range" id="photo-aperture" min="0" max="5"></label>
+              <label class="adjust" for="photo-focus">Focus distance <output aria-hidden="true" for="photo-focus"></output><input type="range" id="photo-focus" min="0" max="121"></label>
+              <label class="adjust" for="photo-roll">Roll <output aria-hidden="true" for="photo-roll"></output><input type="range" id="photo-roll" min="-45" max="45" step=".5"></label>
+            </div>
+            <div id="sheet-film" hidden>
+              <label id="stock-row">Film stock <select id="photo-stock"></select></label>
+              <label class="adjust" for="photo-warmth">Warmth <output aria-hidden="true" for="photo-warmth"></output><input type="range" id="photo-warmth" min="-100" max="100"></label>
+              <label class="adjust" for="photo-bloom">Bloom <output aria-hidden="true" for="photo-bloom"></output><input type="range" id="photo-bloom" min="0" max="250"></label>
+              <label class="adjust" for="photo-grain">Grain <output aria-hidden="true" for="photo-grain"></output><input type="range" id="photo-grain" min="0" max="250"></label>
+            </div>
+          </div>
+          <div class="photo-actions">
+            <button id="photo-grid" aria-label="Grid" aria-pressed="false" title="Toggle thirds grid (G)"><svg viewBox="0 0 24 24"><path d="M2 3h20v18H2zM9 3v18m6-18v18M2 9h20M2 15h20"/></svg><span>Grid</span></button>
+            <button id="photo-hide" aria-label="Hide" title="Hide controls (H)"><svg viewBox="0 0 24 24"><path d="M1.5 12Q12-3 22.5 12 12 27 1.5 12Z"/><circle cx="12" cy="12" r="3"/></svg><span>Hide</span></button>
+            <button id="photo-reset" aria-label="Reset" title="Reset all adjustments (R)"><svg viewBox="0 0 24 24"><path d="M3 4v6h6M3 10a9 9 0 1 1 .73 6"/></svg><span>Reset</span></button>
+          </div>
+          <footer>
+            <button id="photo-shutter" title="Save photograph (Space)"><svg><use href="#camera"/></svg>Take photo</button>
+            <button id="photo-album" title="Open photographs (O)"><svg><use href="#landscape"/></svg>Album</button>
+          </footer>
+        </div>
+        <p id="photo-tip"></p>
       </section>
       <section id="album" hidden aria-label="Photographs">
         <div id="sleeve">

@@ -29,6 +29,7 @@ export class Album {
     $('#keep-frame').onclick=()=>{this.confirm.hidden=true}
     $('#discard-frame').onclick=()=>this.remove()
     $('#take-picture').onclick=()=>{
+      if(journey.studio.active){journey.back();return}
       journey.resume()
       journey.photos.open()
     }
