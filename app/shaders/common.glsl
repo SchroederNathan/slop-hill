@@ -147,6 +147,7 @@ uniform sampler2D rainDepth;
 uniform vec4 rainSheet;
 uniform vec2 rainRange;
 uniform vec2 rainDrift;
+uniform float rain;
 vec2 rainUV(vec2 intercept){
     return .5+(intercept-rainSheet.xy)*vec2(rainSheet.z,-rainSheet.z);
 }

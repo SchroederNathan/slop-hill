@@ -1,5 +1,6 @@
 import {request} from './stop.js'
 import {eaves} from './roofs.js'
+import {downpour} from './rain.js'
 import {release} from '../world/stop.js'
 import {goodsLine} from './luggage.js'
 import {flypast} from './flypast.js'
@@ -117,7 +118,7 @@ export class View {
     this.rooms=world.rooms
     this.adaption=1
     this.fires=world.fires
-    this.options={temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
+    this.options={rain:0,temporal:true,mist:.48,exposure:2.67,bounce:true,water:true,rays:!mobile,ao:1,film:1,bloom:.095,steps:mobile?10:20}
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
       lookouts:Array.from({length:48},(_,i)=>{
@@ -140,7 +141,7 @@ export class View {
       bPosition:vectors(9),bNormal:vectors(9),bPower:vectors(9),
       waterImage:this.dummy,sceneImage:this.image.texture,sceneDepth:this.image.depthTexture,
       air:this.haze.texture,bloomTex:this.bloom2.texture,
-      pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,
+      pixel:new T.Vector2(1,1),mist:1,steps:20,ao:1,film:1,exposure:4,strength:.2,rain:0,
     })
     const u=this.u
     this.eaves=eaves(this)
@@ -195,6 +196,7 @@ export class View {
     ocean(this)
     messenger(this,world,makeGeometry)
     firelight(this)
+    this.rain=downpour(this)
     this.resetShadows()
   }
   add(mesh,range=0,cast=true){
@@ -301,6 +303,7 @@ export class View {
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
+    u.rain.value=o.rain
     // One pair of rotating Fresnel lenses. A flash passes every four seconds.
     const phase=time*Math.PI/4
     u.beaconOn.value=frame[12]&32768?1:0
@@ -369,7 +372,9 @@ export class View {
       this.prepare(c,'torch')
       this.renderDepth(c,this.spot)
     }
+    this.rain(o.rain,true)
     if(o.water)this.reflection(dir)
+    this.rain(o.rain,false)
     this.prepare(camera,'colour')
     for(const k of ['mist','steps','ao','film'])u[k].value=o[k]
     this.room=roomAt(this.rooms,p)
