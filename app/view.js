@@ -1,5 +1,6 @@
 import {goodsLine} from './luggage.js'
 import {fleet} from './fleet.js'
+import {deliveries} from './deliveries.js'
 import {positions} from '../world/reflections.js'
 import {tally} from './tally.js'
 import {movingShadows} from './moving-shadows.js'
@@ -123,7 +124,7 @@ export class View {
       rosePlane:new T.Vector4(...rose.p,.5/rose.radius),roseAxis:vec(...rose.n),roseIndex:layers.length,
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
       radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),beaconAxis:vec(),beaconOn:0,pull:0,
-      gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,
+      gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,delivered:vec(),
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
       fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,
       sunNearVP:matrix(),sunFarVP:matrix(),nearSun:this.nearSun.depthTexture,farSun:this.farSun.depthTexture,
@@ -145,6 +146,7 @@ export class View {
     const enamel=material(u,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
     const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
     fleet(this,world.vehicles,window,makeGeometry)
+    deliveries(this,enamel,makeGeometry)
     this.occlusion=new Occlusion(world.occluders)
     this.buildings=[]
     this.objects=[]
@@ -305,6 +307,7 @@ export class View {
     this.updateLine(frame[12],time,p)
     this.updateLuggage(frame,p)
     this.updateTally(frame[12],time,p)
+    this.updatePost(frame,time,p)
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff

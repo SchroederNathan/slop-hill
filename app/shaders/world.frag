@@ -24,6 +24,7 @@ uniform vec3 fireRoot;
 uniform float traceFire;
 uniform float reelGlow;
 uniform float received;
+uniform vec3 delivered;
 uniform vec3 radarOrigin;
 uniform vec3 bPosition[9];
 uniform vec3 bNormal[9];
@@ -175,6 +176,7 @@ vec3 emissiveColour(vec4 power,vec3 lamp){
     }
     if(s==27.)return mix(power.rgb,vec3(.262,.71,.40),drive);
     if(s==14.)return power.rgb*reelGlow;
+    if(s>=32.&&s<35.)return power.rgb*delivered[int(s)-32];
     if(s>=0.){
         if(mod(floor(received/exp2(s)),2.)>.5)return vec3(.011,.057,.041);
         return power.rgb*(.813+.327*sin(time*4.86));
@@ -731,6 +733,20 @@ void main(){
         float wick=time*8.54+p.x*13.45+p.z*7.96;
         c=vec3(4.88,2.327,.517)*(.882+.113*sin(wick)+.131*sin(wick*3.71));
     }
+    float facing=max(0.,dot(n,v));
+    float fres=pow5(1.-facing);
+    if(finish>=F_CURTAIN&&finish<F_PORCH){
+        float on=delivered[int(finish-F_CURTAIN)];
+        vec2 q=st+vec2(.062*v.x-.09*v.z,-.096*v.y);
+        float folds=.57+.112*sin(q.x*84.+q.y)+.173*sin(q.x*53.-q.y*3.);
+        float gap=1.-smoothstep(.013,.09,abs(q.x-.52)-.105*q.y*q.y);
+        vec3 reflection=min(vec3(.47),skyLight(reflect(-v,ng)));
+        vec3 window=mix(vec3(.01,.013,.012),vec3(.539,.284,.109),on);
+        c=window*(.41+.53*dry)*(folds+.37*gap)+reflection*(.047+fres*.54);
+    }
+    if(finish>=F_PORCH&&finish<F_PORCH+3.){
+        c=mix(c*.267,vec3(5.3,2.641,.889),delivered[int(finish-F_PORCH)]);
+    }
     if(finish==F_ROSE){
         vec3 panel=texture(diffuseMaps,vec3(st,roseIndex)).rgb;
         float inside=step(dot(v,roseAxis),0.);
@@ -768,8 +784,6 @@ void main(){
             c=mix(c,.011*glow,.917)+glow*(.036*grid+trail*(stroke+.062*exp(-line*7.)));
         }
     }
-    float facing=max(0.,dot(n,v));
-    float fres=pow5(1.-facing);
     if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
         vec2 q=projectTo(mirrorVP,p+vec3(0.,2.*mirrorPlane,0.)).xy;
         vec2 warp=n.xz*vec2(.045,.085);
