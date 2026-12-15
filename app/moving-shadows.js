@@ -1,12 +1,13 @@
 // Moving objects must not be frozen into either city cascade. Give each
-// group a separate camera but share one depth sampler across four tiles.
+// group a separate camera but share one depth sampler. Moving objects
+// fill the four smaller tiles at left, passing wind fills the right half.
 // Scissoring preserves the last frame of machinery that's come to a stop.
 import * as T from 'three'
 
 const vec=()=>new T.Vector3()
 export function movingShadows(view,world,shadow){
   const {u,r,scene}=view,span=view.mobile?512:1024
-  const map=shadow(2*span)
+  const map=view.motionAtlas=shadow(4*span,2*span)
   map.scissorTest=true
   r.initRenderTarget(map)
   const matrices=Array.from({length:4},()=>new T.Matrix4())

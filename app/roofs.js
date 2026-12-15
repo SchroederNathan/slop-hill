@@ -14,6 +14,7 @@ export function eaves(view){
   camera.up.set(0,0,-1)
   camera.layers.set(1)
   camera.layers.enable(3)
+  camera.layers.enable(6)
   const shear=camera.projectionMatrix.elements
   shear[8]=drift[0]/r
   shear[9]=-drift[1]/r

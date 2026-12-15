@@ -111,16 +111,20 @@ float movingShadow(vec3 p){
         if(dot(off,off)<motionZone[i].w){
             vec3 q=projectTo(motionVP[i],p+sunDir*.025);
             if(border(q)<.996){
-                q.xy=(q.xy+vec2(i%2,i/2))*.5;
+                q.xy=(q.xy+vec2(i%2,i/2))*vec2(.25,.5);
                 return texture(motionMap,q);
             }
         }
     }
     return 1.;
 }
+float castLeaves(vec3 tc){
+    // Right half of the motion atlas uses the exact near cascade matrix.
+    return texture(motionMap,vec3(.5+.5*tc.x,tc.y,tc.z-.000027));
+}
 float sunTap(vec3 p) {
     vec3 a=projectTo(sunNearVP,p);
-    if(border(a)<.998)return min(movingShadow(p),texture(nearSun,a));
+    if(border(a)<.998)return min(movingShadow(p),min(texture(nearSun,a),castLeaves(a)));
     vec3 b=projectTo(sunFarVP,p);
     return min(movingShadow(p),border(b)<.998?texture(farSun,b):1.);
 }
@@ -134,6 +138,8 @@ float directShadow(vec3 p,vec3 ng) {
         vec2 r=sunPixel.x*vec2(.834,.372);
         result=.25*(texture(nearSun,a+vec3(r,0))+texture(nearSun,a-vec3(r,0))
                +texture(nearSun,a+vec3(-r.y,r.x,0))+texture(nearSun,a+vec3(r.y,-r.x,0)));
+        vec3 d=vec3(sunPixel.x*vec2(.763,1.141),0.);
+        result=min(result,.5*(castLeaves(a+d)+castLeaves(a-d)));
     }
     if(edge>0.){
         vec3 b=projectTo(sunFarVP,p+offset*4.);

@@ -58,9 +58,9 @@ function target(type,depth=false){
   if(depth)out.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
   return out
 }
-function shadow(size){
-  const out=new T.WebGLRenderTarget(size,size,{format:T.RedFormat})
-  const d=out.depthTexture=new T.DepthTexture(size,size,T.UnsignedIntType)
+function shadow(size,height=size){
+  const out=new T.WebGLRenderTarget(size,height,{format:T.RedFormat})
+  const d=out.depthTexture=new T.DepthTexture(size,height,T.UnsignedIntType)
   d.compareFunction=T.LessEqualCompare
   d.minFilter=d.magFilter=T.LinearFilter
   return out
@@ -246,6 +246,7 @@ export class View {
     this.image.setSize(x,y)
     this.temporal.resize(x,y)
     const low=ratio==='eco',high=ratio==='native'||ratio==='ultra'
+    this.eco=low
     this.options.steps=low?10:high?28:20
     this.u.reliefQuality.value=low?.56:high?1.5:1
     this.u.aoSlices.value=low?2:high?4:3
@@ -396,13 +397,16 @@ export class View {
     if(gatherRain||!this.cacheFar||p.distanceTo(this.lastSun)>10)this.prepare(camera,'sun')
     if(gatherRain)this.eaves.update(p)
     if(!this.cacheFar){
+      this.shadowCamera.layers.enable(6)
       this.sunMap(this.farSun,u.sunFarVP.value,vec(0,5,-4),253)
+      this.shadowCamera.layers.disable(6)
       this.cacheFar=true
     }
     if(p.distanceTo(this.lastSun)>10){
       this.lastSun.copy(p)
       this.sunMap(this.nearSun,u.sunNearVP.value,p,33)
     }
+    this.shadowLeaves?.(time,this.motionAtlas,this.motionAtlas.height)
     if(frame[11]){
       const c=this.torchCamera
       c.position.copy(u.flashOrigin.value)

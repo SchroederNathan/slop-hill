@@ -65,7 +65,7 @@ void main(){
         vec3 pos=eye+direction*range*t;
         vec3 a=u+t*k;
         float trans=exp(-.019*range*t);
-        float shadow=border(a)<.998?texture(nearSun,a):texture(farSun,u2+t*k2);
+        float shadow=border(a)<.998?min(texture(nearSun,a),castLeaves(a)):texture(farSun,u2+t*k2);
         if(immersed>.5){
             vec3 through=refract(-sunDir,vec3(0.,1.,0.),.75019);
             vec2 top=pos.xz-through.xz*(pos.y-highWater)/through.y;

@@ -8,6 +8,7 @@ import {stack} from './assets.js'
 import worldF,{worldV} from './surface.js'
 import common from './shaders/common.glsl?raw'
 
+import {branchShadows} from './branch-shadow.js'
 import {culler} from './visibility.js'
 import {decode,placement} from './scans.js'
 
@@ -84,11 +85,13 @@ export function populate(view,world,pack){
       meshes[0].geometry.computeBoundingBox()
       for(const item of items)item.bounds=meshes[0].geometry.boundingBox.clone().applyMatrix4(item.matrix)
     }
-    if(!['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02','fir_tree_01','grass_medium_02','grass_bermuda_01','wild_rooibos_bush','flower_gazania','island_tree_01','island_tree_02','pine_tree_01'].includes(id)){
+    const plant=['fern_02','nettle_plant','shrub_01','jacaranda_tree','tree_small_02','fir_tree_01','grass_medium_02','grass_bermuda_01','wild_rooibos_bush','flower_gazania','island_tree_01','island_tree_02','pine_tree_01'].includes(id)
+    if(!plant){
       for(const item of items)view.rays.add(meshes[2].geometry,item.matrix)
     }
-    groups.push({items,meshes,span:Math.max(...model.size)})
+    groups.push({items,meshes,span:Math.max(...model.size),plant})
   }
+  branchShadows(view,groups.filter(g=>g.plant),depth)
   view.u.fireTree.value=view.rays.finish()
   view.arrange=culler(groups,view.occlusion,view.mobile)
   return {props,depth}
