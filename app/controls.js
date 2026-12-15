@@ -1,3 +1,4 @@
+import {Switches} from './switches.js'
 import {clamp} from '../world/build.js'
 import {act} from './encounters.js'
 
@@ -18,6 +19,7 @@ export class Controls {
     this.playing=playing
     this.settings=settings
     this.touch=mobile
+    this.switches=new Switches()
     this.keys=new Set()
     this.fingers=new Map()
     this.view=$('#view')
@@ -26,6 +28,7 @@ export class Controls {
     this.radio=$('#radio')
     this.clear()
     const action=name=>{
+      if(this.switches.id)return
       if(this.tuning&&['use','pause','cancel'].includes(name)){this.pulse('cancel');return}
       if(this.tuning)return
       if(this.photoPower&&(name==='use'||name==='jump'))dispatch('shutter')
@@ -38,6 +41,7 @@ export class Controls {
         if(!e.repeat)dispatch(e.code)
         return
       }
+      if(this.switches.id)return this.switches.key(e)
       if(this.atTape){
         if(e.code in pitches){
           e.preventDefault()
@@ -60,14 +64,17 @@ export class Controls {
         }
       }
     })
-    addEventListener('keyup',e=>this.keys.delete(e.code))
+    addEventListener('keyup',e=>{
+      this.switches.up(e)
+      this.keys.delete(e.code)
+    })
     addEventListener('blur',()=>{if(playing())dispatch('pause')})
     document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing())dispatch('pause')})
     document.addEventListener('pointerlockchange',()=>{
       if(document.pointerLockElement===this.view){
         this.locked=true
-        if(this.atTape)this.locked=false
-        if(!playing()||this.atTape)this.release()
+        if(this.atTape||this.switches.id)this.locked=false
+        if(!playing()||!this.locked)this.release()
       }else if(this.locked){
         this.locked=false
         if(playing())action('pause')
@@ -78,7 +85,7 @@ export class Controls {
     })
     this.view.addEventListener('contextmenu',e=>e.preventDefault())
     this.view.addEventListener('mousedown',e=>{
-      if(!playing()||this.tuning||this.touch)return
+      if(!playing()||this.tuning||this.switches.id||this.touch)return
       if(e.button===0&&this.locked){
         if(this.photoPower)action('shutter')
         else{this.keys.add('Mouse0');action('swing')}
@@ -89,7 +96,7 @@ export class Controls {
       this.keys.delete('Mouse'+e.button)
     })
     const dragStart=e=>{
-      if(!playing()||this.locked||this.finger||e.button!==0)return
+      if(!playing()||this.switches.id||this.locked||this.finger||e.button!==0)return
       if(e.pointerType==='touch')this.mobile(true)
       e.currentTarget.setPointerCapture(e.pointerId)
       this.finger={id:e.pointerId,x:e.clientX,y:e.clientY,len:0}
@@ -152,6 +159,7 @@ export class Controls {
     addEventListener('wheel',e=>{
       if(!playing()||!e.deltaY||e.ctrlKey)return
       e.preventDefault()
+      if(this.switches.id)return this.switches.turn(e)
       if(this.atTape)return
       if(this.tuning)this.dial-=Math.sign(e.deltaY)
       else{
@@ -214,10 +222,10 @@ export class Controls {
   mobile(touch){
     this.touch=touch
     document.documentElement.classList.toggle('touch',touch)
-    $('#controls').hidden=!touch||this.tuning
+    $('#controls').hidden=!touch||this.tuning||!!this.switches.id
   }
   capture(){
-    if(this.atTape||this.touch||this.locked)return
+    if(this.atTape||this.switches.id||this.touch||this.locked)return
     if(!this.view.requestPointerLock){this.noLock=true;return}
     // Some embeds and browsers disallow cursor capture. Drag and arrow look
     // remain available with no change to the in-game pause state.
@@ -227,6 +235,7 @@ export class Controls {
     if(document.pointerLockElement===this.view)document.exitPointerLock()
   }
   clear(){
+    this.switches.clear()
     this.queue=[]
     this.follow=null
     this.releaseStick()
@@ -250,7 +259,19 @@ export class Controls {
       this.release()
     }else if(wasTape&&this.relock&&this.playing())this.capture()
   }
+  panel(id){
+    if(this.switches.id===id)return
+    this.clear()
+    this.switches.id=id
+    this.mobile(this.touch)
+    if(id){
+      this.lockAfterPlay=this.locked
+      this.locked=false
+      this.release()
+    }else if(this.lockAfterPlay&&this.playing())this.capture()
+  }
   drive(sim,extra=0){
+    if(this.switches.id)return this.switches.drive(sim,extra)
     if(this.atTape){
       const key=this.queue.shift()||0
       sim.drive(0,0,0,0,this.buttons|(key?128:0),key)
