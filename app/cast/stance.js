@@ -1,6 +1,6 @@
 import {V,Q,X,Y,rot,clamp,mix,damp,smooth,pulse,wrap} from './rig.js'
 
-const forward=V(),right=V(),v=V(),lead=V(),up=V(),predicted=V(),roll=Q(),dir=V()
+const correction=V(),fromJoint=V(),forward=V(),right=V(),v=V(),lead=V(),up=V(),predicted=V(),roll=Q(),dir=V()
 const flat=(x,y,z)=>y
 const at=(out,b,a,yaw,x,z)=>{
   const c=Math.cos(yaw),s=Math.sin(yaw)
@@ -25,7 +25,7 @@ export class Stance {
   constructor(def,config={}){
     this.feet=def.map(contact)
     this.config={period:.615,limp:.101,reach:.327,trigger:.118,lift:.081,drag:.51,
-      snap:.33,turn:.374,stance:.155,roll:.317,scale:1,...config}
+      snap:.33,turn:.374,stance:.155,roll:.317,scale:1,turnRadius:0,minimum:.236,...config}
     this.origin=V()
     this.previous=V()
     this.velocity=V()
@@ -84,9 +84,9 @@ export class Stance {
     this.active=group
     this.prefer=1-group
     this.u=0
-    const moving=Math.max(this.speed/c.scale,Math.abs(this.rate)*.186)
+    const moving=Math.max(this.speed/c.scale+Math.abs(this.rate)*c.turnRadius,Math.abs(this.rate)*.186)
     this.period=Math.min(c.period+(group?c.limp:-c.limp),c.reach*1.12/Math.max(.01,moving))
-    this.period=clamp(this.period/(1+urgency*.21),.236,c.period*1.29)
+    this.period=clamp(this.period/(1+urgency*.21),c.minimum,c.period*1.29)
     this.duration=this.period*(1.-c.stance)
     for(const f of this.feet){
       if(f.group!==group)continue
@@ -218,6 +218,28 @@ export class Stance {
       // Follow the feet instead of a controller's instantaneous stair
       // height. Recover gradually from a deep bend on the previous step.
       const base=pose.bones[hips]
+      if(this.config.turnRadius){
+        // On a wide stance, a lunge while turning can pull one shoulder
+        // past the limit of a hind leg. Constrain the body to the
+        // intersection of the reach spheres of the planted contacts.
+        const offset=this.constraint??=V()
+        offset.multiplyScalar(1-this.recover)
+        for(let j=0;j<5;j++){
+          let valid=true
+          for(const f of this.feet){
+            if(!f.planted)continue
+            const reach=pose.bones[f.lower].length+pose.bones[f.end].length-.003
+            fromJoint.copy(pose.at(f.upper)).add(offset)
+            correction.subVectors(f.goal,fromJoint)
+            const d=correction.length()
+            if(d<reach)continue
+            valid=false
+            offset.addScaledVector(correction,1-reach/d)
+          }
+          if(valid)break
+        }
+        base.bone.position.add(offset)
+      }
       const residual=this.sink*(1-this.recover)
       base.bone.position.y+=(this.height-this.origin.y)/this.config.scale-residual
       base.compute()

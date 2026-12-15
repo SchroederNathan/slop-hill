@@ -4,12 +4,15 @@ import {character} from './character.mjs'
 import {V} from '../app/cast/rig.js'
 import {Clerk} from '../app/cast/clerk.js'
 
-const actors={Clerk}
+import {Creel} from '../app/cast/creel.js'
+
+const actors={Clerk,Creel}
 const [name='Clerk']=process.argv.slice(2)
 const {mesh,pose,lods,gltf}=await character(name)
 const actor=new actors[name](pose)
 const probe=process.env.PROBE
 const mark=V(),lowest=new Map(),speeds=new Map()
+let contactError=0,footMiss
 let reach=0,impact=0,foot=0,motion=0,ago,move,below=0,minima
 for(const hand of [-1,1]){
   let previous=new Map()
@@ -34,6 +37,10 @@ for(const hand of [-1,1]){
       previous.set(j,p.clone())
     }
     if(actor.stance.landed>=0)foot++
+    for(const f of actor.stance.feet)if(f.planted&&!down){
+      const e=pose.at(f.end).distanceTo(f.goal)
+      if(e>contactError){contactError=e;footMiss=[i,f.end]}
+    }
     if(strike>.001){
       const tip=actor.points[hand>0?0:1]
       if(tip.z>reach){reach=tip.z;ago=[i,strike,tip.toArray()]}
@@ -57,11 +64,11 @@ for(const hand of [-1,1]){
     }
   }
 }
-console.log({name,reach,impact:impact/2,ago,foot,motion,move,below,minima})
+console.log({name,reach,impact:impact/2,ago,foot,contactError,footMiss,motion,move,below,minima})
 if(probe)console.log(lowest,speeds)
 if(!probe){
   assert(motion<.18)
   assert(below>-.025)
-  assert(foot>5)
+  assert(foot>5&&contactError<.001)
   assert(impact>2.63)
 }
