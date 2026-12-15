@@ -10,6 +10,7 @@
     <link rel="preload" href="/type/text.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/type/type.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/app/style.css">
+    <link rel="stylesheet" href="/app/camera.css">
     <title>Low Water — Morrow Quay</title>
   </head>
   <body>
@@ -26,6 +27,8 @@
       <symbol id="jump" viewBox="0 0 24 24"><path d="M12 19V4m-7 7 7-7 7 7M5 21h14"/></symbol>
       <symbol id="run" viewBox="0 0 24 24"><path d="m4 8 5-3 5 2 3 4h4M13 7l-4 8 6 1 2 6M9 15l-4 5H1"/><circle cx="16" cy="3" r="1.8"/></symbol>
       <symbol id="glasses" viewBox="0 0 24 24"><circle cx="6" cy="16" r="4.4"/><circle cx="18" cy="16" r="4.4"/><path d="M1.8 14.8 5 5.7Q6 4 8 4h2l.8 11.6m11.4-.8L19 5.7Q18 4 16 4h-2l-.8 11.6M11 10h2"/></symbol>
+      <symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/><path d="M18.4 9.4h.7"/></symbol>
+      <symbol id="landscape" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM3 17l6-7 6 6 3-4 4 5"/><circle cx="16" cy="8" r="1.6"/></symbol>
       <symbol id="turn" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
     </svg>
     <canvas id="view" aria-label="Explore Morrow Quay in first person. Use WASD to walk, the mouse to look and E to interact."></canvas>
@@ -58,18 +61,38 @@
       <div id="captions" aria-live="polite" hidden><span></span><p></p></div>
       <div id="ocular" hidden>
         <div class="engraved" aria-hidden="true"><b id="ocular-heading"></b><i></i><b id="ocular-scale"></b></div>
-        <div id="ocular-hint"><kbd>V</kbd><b>Lower</b><span></span> Scroll to zoom</div>
+        <div id="ocular-hint"><kbd>V</kbd><b>Lower</b><span></span> Scroll to zoom <span></span><kbd>P</kbd> Camera</div>
+      </div>
+      <div id="finder" hidden>
+        <div class="framing"><i></i><i></i><i></i><i></i></div>
+        <div id="finder-spot"></div>
+        <div id="finder-id"><span id="finder-bearing"></span><span id="finder-scale"></span></div>
+        <div id="photo-status" role="status" hidden></div>
+        <div id="finder-help">
+          <span><kbd>Space</kbd> Shutter</span><span>Scroll to zoom</span>
+          <span id="finder-aperture"><kbd>Q</kbd> <b class="iris-value"></b></span>
+          <span><kbd>T</kbd> <b class="film-value"></b></span>
+          <span><kbd>O</kbd> Album</span><span><kbd>P</kbd> Lower</span>
+        </div>
+        <div id="advance" hidden><div><span></span></div></div>
       </div>
       <div id="controls" hidden>
         <div id="pad"><i></i></div>
         <button class="icon" data-action="glasses" aria-label="Binoculars"><svg><use href="#glasses"/></svg></button>
+        <button class="icon" data-action="camera" aria-label="Camera" aria-pressed="false"><svg><use href="#camera"/></svg></button>
         <div class="toprow">
+          <button class="icon camera-only" data-action="album" aria-label="View photographs"><svg><use href="#landscape"/></svg></button>
           <button class="icon" data-action="map" aria-label="Field map"><svg><use href="#map"/></svg></button>
           <button class="icon" data-action="pause" aria-label="Pause"><svg><use href="#pause"/></svg></button>
         </div>
         <div class="rightpad lens-controls">
           <button class="icon" data-action="wider" aria-label="Decrease magnification">−</button>
+          <button class="icon camera-only" data-action="shutter" aria-label="Shutter"><i></i></button>
           <button class="icon" data-action="closer" aria-label="Increase magnification">+</button>
+        </div>
+        <div class="camera-only lens-settings">
+          <button data-action="aperture" aria-label="Change aperture" class="iris-value"></button>
+          <button data-action="stock" aria-label="Change film" class="film-value"></button>
         </div>
         <div class="rightpad actions">
           <button class="icon" data-action="torch" aria-label="Flashlight"><svg><use href="#light"/></svg></button>
@@ -95,10 +118,34 @@
         <nav class="menu">
           <button class="primary" data-resume>Resume</button>
           <button data-open="journal">Field map</button>
+          <button data-open="album">Photographs</button>
           <button data-open="settings">Settings</button>
           <button id="recover">Return to street</button>
           <button id="quit">Save and exit</button>
         </nav>
+      </section>
+      <section id="album" hidden aria-label="Photographs">
+        <div id="sleeve">
+          <header><div><p class="fine place">Morrow Quay</p><h2>Photographs</h2></div><button class="back" data-back>Back</button></header>
+          <p id="album-notes" class="fine"></p>
+          <div id="empty-roll" hidden>
+            <p class="prose">Keep a record of the quay. Photographs stay in this browser, even when you start a new game.</p>
+            <button id="take-picture"><svg><use href="#camera"/></svg> Raise camera</button>
+          </div>
+          <div id="contact-sheet"></div>
+        </div>
+        <div id="lightbox" hidden>
+          <div class="print-tools"><button id="all-frames" class="back">All photos</button>
+            <span id="frame-number" class="fine"></span>
+            <nav><button id="previous-frame" aria-label="Previous photo">←</button><button id="next-frame" aria-label="Next photo">→</button></nav>
+          </div>
+          <img id="original" alt="">
+          <div class="print-tools">
+            <div><h3 id="photo-name"></h3><p id="photo-spec" class="fine"></p></div>
+            <nav><a id="download-frame" download>Download</a><button id="remove-frame">Delete</button></nav>
+          </div>
+          <div id="discard" hidden><div><p>Delete this photograph?</p><button id="keep-frame">Keep</button><button id="discard-frame">Delete</button></div></div>
+        </div>
       </section>
       <section id="settings" class="panel" hidden>
         <p class="fine place">Low Water</p><h2>Settings</h2>

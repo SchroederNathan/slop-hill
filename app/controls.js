@@ -3,7 +3,7 @@ import {clamp} from '../world/build.js'
 const motions=['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyC',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
 const actions={Space:'jump',KeyE:'use',KeyF:'torch',KeyG:'gi',KeyR:'compass',KeyV:'glasses',Equal:'closer',Minus:'wider',NumpadAdd:'closer',NumpadSubtract:'wider',
-  KeyM:'map',Tab:'map',Escape:'pause'}
+  KeyP:'camera',KeyO:'album',KeyQ:'aperture',KeyT:'stock',KeyM:'map',Tab:'map',Escape:'pause'}
 const bits={jump:2,use:4,torch:8,cancel:32}
 const $=s=>document.querySelector(s)
 
@@ -23,7 +23,8 @@ export class Controls {
     const action=name=>{
       if(this.tuning&&['use','pause','cancel'].includes(name)){this.pulse('cancel');return}
       if(this.tuning)return
-      if(bits[name])this.pulse(name)
+      if(this.photoPower&&(name==='use'||name==='jump'))dispatch('shutter')
+      else if(bits[name])this.pulse(name)
       else dispatch(name)
     }
     addEventListener('keydown',e=>{
@@ -55,6 +56,7 @@ export class Controls {
     })
     this.view.addEventListener('contextmenu',e=>e.preventDefault())
     this.view.addEventListener('mousedown',e=>{
+      if(this.photoPower&&this.locked&&e.button===0&&playing())action('shutter')
       if(e.button===2&&playing()&&!this.tuning){e.preventDefault();dispatch('raise')}
     })
     addEventListener('mouseup',e=>{
@@ -79,7 +81,10 @@ export class Controls {
       target.addEventListener('pointermove',drag)
       target.addEventListener('pointerup',e=>{
         if(this.finger?.id!==e.pointerId)return
-        if(this.finger.len<4&&!this.touch&&!this.tuning)this.capture()
+        if(this.finger.len<4&&!this.touch&&!this.tuning){
+          if(this.photoPower)action('shutter')
+          this.capture()
+        }
         this.finger=null
       })
       target.addEventListener('lostpointercapture',e=>{if(this.finger?.id===e.pointerId)this.finger=null})

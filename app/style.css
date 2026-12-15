@@ -242,7 +242,7 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
 /* Marine field glasses */
 #ocular{position:absolute;inset:0;pointer-events:none;text-align:center}
 #hud.looking :is(#aim,#hint,#task,#bearing-label,#help,#pin,#toast,.actions),
-#hud:not(.looking) .lens-controls,.touch #ocular-hint{display:none}
+#hud:not(.looking):not(.shooting) .lens-controls,.touch #ocular-hint{display:none}
 .engraved,#ocular-hint{position:absolute;left:50%;transform:translateX(-50%);display:flex;justify-content:center;align-items:center}
 .engraved{top:9vh;gap:1.13em;font:400 clamp(12px,1.74vh,18px)/1 Log;letter-spacing:.108em;
   color:#f3eed6e0;text-shadow:0 1px 3px #030908,0 0 8px #020504;white-space:pre}

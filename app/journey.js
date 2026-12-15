@@ -1,3 +1,4 @@
+import {CameraKit} from './photographs.js'
 import {Optics} from './optics.js'
 import {ring} from './stop.js'
 import {postEvent,postReply,posting} from './airmail.js'
@@ -30,6 +31,7 @@ export class Journey {
     this.hud=new Hud(world)
     this.input=new Controls(playing,code=>this.command(code),settings,view.mobile)
     this.optics=new Optics(this.input,view)
+    this.photos=new CameraKit(this)
     this.t=0
     this.accum=0
     this.endTime=Infinity
@@ -77,6 +79,7 @@ export class Journey {
     this.refresh=4
   }
   resize(){
+    if(this.photos.working)this.photos.abort()
     this.openField=innerHeight>innerWidth?75:this.showTitle?58:61
     this.optics.projection(this.openField)
     this.view.resize(innerWidth,innerHeight,this.settings.quality)
@@ -123,10 +126,16 @@ export class Journey {
   command(code){
     if(this.mode==='loading'||this.frozen)return
     if(!playing()){
+      if(this.mode==='album'){
+        if(code==='KeyO')this.back()
+        else this.photos.album.key(code)
+      }
       if(code==='Enter'&&this.mode==='title'&&!document.activeElement.matches('button,input,select'))this.start(!this.save.pose)
       if(code==='Escape'&&this.mode!=='title'||code==='KeyM'&&this.mode==='journal')this.back()
       return
     }
+    if(this.photos.command(code))return
+    if(code==='album'){this.open('album');return}
     if(['glasses','raise','lower','wider','closer'].includes(code)){
       if(!this.input.tuning)this.optics.command(code)
       return
@@ -152,6 +161,8 @@ export class Journey {
       this.sim.drive(0,0,0,0,8,0)
       this.frame=this.sim.frame()
     }
+    if(this.mode==='album')this.photos.album.release()
+    if(!playingNow)this.photos.close()
     this.mode=mode
     document.documentElement.dataset.mode=mode
     $('#intro').hidden=!title
@@ -192,7 +203,9 @@ export class Journey {
   }
   open(mode,tab){
     this.history.push(this.mode)
+    if(mode==='album')this.reopen=this.photos.active
     this.modeTo(mode)
+    if(mode==='album')this.photos.album.open()
     if(mode==='journal'){
       logbook(this.world,this.frame,this.hud.picked,this.input.touch,id=>{
         this.hud.picked=id
@@ -212,8 +225,13 @@ export class Journey {
     this.open('read')
   }
   back(){
+    if(this.mode==='album'&&this.photos.album.back())return
+    const reopen=this.mode==='album'&&this.reopen
     const previous=this.history.pop()
-    if(!previous||previous==='play')this.resume()
+    if(!previous||previous==='play'){
+      this.resume()
+      if(reopen)this.photos.open()
+    }
     else this.modeTo(previous)
   }
   resume(){
@@ -382,6 +400,7 @@ export class Journey {
       input.tune(!!f[121])
       audio.fx('switch',.626)
       if(f[121]){
+        this.photos.close()
         this.optics.reset()
         this.optics.projection(this.openField)
         this.call=null
@@ -417,6 +436,7 @@ export class Journey {
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
     this.optics.update(dt,this.openField,f[3],this.settings.sway)
     this.draw()
+    if(this.photos.active)this.photos.draw()
     audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,view.heard)
     hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13]))
   }
@@ -458,6 +478,7 @@ export class Journey {
     this.prev=now
     if(this.frozen||document.hidden)return
     if(playing()){
+      if(this.photos.working){this.photos.develop();return}
       this.t+=dt
       this.tick(dt)
     }else if(this.mode==='title'||this.refresh>0){

@@ -22,6 +22,7 @@ export class Optics {
     this.reset()
   }
   reset(){
+    this.shown=null
     this.held=this.latched=false
     this.amount=this.logZoom=0
     this.lenses(false)
@@ -55,7 +56,7 @@ export class Optics {
     }
   }
   update(dt,open,yaw,sway){
-    const zoom=this.active?this.power:1
+    const zoom=this.input.photoPower??(this.active?this.power:1)
     const target=Math.log(zoom)
     if(this.logZoom!==target){
       this.logZoom=sway?this.logZoom+(target-this.logZoom)*(1-Math.exp(-17.3*dt)):target

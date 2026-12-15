@@ -9,7 +9,7 @@ function text(el,value){
   if(el.textContent!==value)el.textContent=value
 }
 const show=(el,on)=>el.classList.toggle('on',!!on)
-const desktopHelp=[['WASD','Move'],['Shift','Run'],['E','Use'],['F','Light'],['V','Glasses'],['R','Bearing'],['M','Map'],['Esc','Pause']]
+const desktopHelp=[['WASD','Move'],['Shift','Run'],['E','Use'],['F','Light'],['V','Glasses'],['P','Camera'],['R','Bearing'],['M','Map'],['Esc','Pause']]
 
 export class Hud {
   constructor(world){
