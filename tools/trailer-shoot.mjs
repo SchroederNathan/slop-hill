@@ -50,20 +50,14 @@ try{
       lens.stock=0
       lens.fNumber=cut.iris
       lens.wide=true
-      const focus=(k,m)=>{
+      const focus=k=>{
         const d=cut.focus
-        if(d==='watch'){
-          const wrist=v.cast.members.get(-1).pose.bones.Seconds.bone
-          wrist.getWorldPosition(m)
-          return Math.max(.16,v.camera.position.distanceTo(m)-.004+.021*Math.exp(-9*k))
-        }
         if(typeof d==='number')return d
         const [a,b,lo=0,hi=1]=d
         const t=Math.max(0,Math.min(1,(k-lo)/(hi-lo)))
         const u=d.length<3?k:t*t*(3-2*t)
         return 1/((1-u)/a+u/b)
       }
-      const m=v.camera.position.clone()
       lens.focusAt(v,.5,.5)
       window.picture=index=>{
         lens.begin(v)
@@ -74,7 +68,7 @@ try{
           const s=(index+.5+((i+.5)/samples-.5)*.5)/fps
           const {frame,time}=pose(s)
           lens.centre.copy(v.camera.position)
-          lens.focus=focus(s/seconds,m)
+          lens.focus=focus(s/seconds)
           v.temporal.stable=12
           lens.sample(v,frame,time)
         }
