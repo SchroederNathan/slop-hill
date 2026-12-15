@@ -12,6 +12,7 @@ pub mod host;
 mod photograph;
 mod radio;
 mod recorder;
+mod survivor;
 #[cfg(test)]
 mod tests;
 mod wheel;
@@ -68,6 +69,9 @@ impl Ground {
 
 #[derive(Clone, Default, Data)]
 pub struct District {
+    survival: bool,
+    initial_health: f32,
+    mercy: u32,
     ground: Ground,
     #[data(owned)]
     blocks: Vec<Block>,
@@ -99,6 +103,7 @@ struct Surface(Vec3);
 
 #[derive(Clone, Copy, Default, Debug, PartialEq, Data)]
 struct Walker {
+    vital: survivor::Vital,
     landscape: Entity,
     yaw: f32,
     pitch: f32,
@@ -197,6 +202,7 @@ impl Game for BellBelow {
             }),
             character,
             Walker {
+                vital: survivor::Vital::new(args.initial_health, args.mercy),
                 landscape,
                 yaw: args.yaw,
                 pitch: args.pitch,
@@ -219,11 +225,18 @@ impl Game for BellBelow {
             .unwrap_or_default();
         let e = w.query::<&Walker>().iter().next().unwrap().0;
         let mut s = *w.require::<Walker>(e);
-        let motion = if s.radio.active == 0 && s.recorder.mode == 0 {
+        let mut motion = if s.radio.active == 0 && s.recorder.mode == 0 {
             cmd
         } else {
             Controls::default()
         };
+        if args.survival {
+            let riding = s.ride.tick > 0;
+            if riding {
+                motion.buttons |= survivor::QUIET;
+            }
+            s.vital.prepare(&mut motion, s.speed, s.grounded, riding);
+        }
         s.yaw += motion.turn;
         s.pitch = (s.pitch + motion.tilt).clamp(-1.54, 1.54);
         if motion.buttons & 8 != 0 {
@@ -298,7 +311,7 @@ fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls, sources: &[&dyn
     };
     let direction = Vec3::new(cmd.right, 0., -cmd.forward);
     let desired = Quat::from_axis_angle(Vec3::Y, s.yaw).rotate(direction)
-        * (speed / direction.length().max(1.));
+        * (speed * s.vital.pace / direction.length().max(1.));
     let mut flat = Vec3::new(s.velocity.x, 0., s.velocity.z);
     let rate = if !s.grounded {
         7.
@@ -316,7 +329,9 @@ fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls, sources: &[&dyn
     } else {
         0.
     };
-    let moved = kinematic::walk_among(w, e, flat * dt + Vec3::Y * y, sources);
+    let step =
+        s.vital.push + Quat::from_axis_angle(Vec3::Y, s.yaw).rotate(-Vec3::Z) * s.vital.lunge();
+    let moved = kinematic::walk_among(w, e, (flat + step) * dt + Vec3::Y * y, sources);
     s.grounded = moved.grounded && dy <= 0.;
     s.impact *= 0.81;
     if s.grounded && dy < -2.5 {
