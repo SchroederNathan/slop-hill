@@ -55,6 +55,30 @@ calls=[
     'He kept asking me if the little boat would be all right.',
     'All that water coming over the side, and that was what he was worried about.',
     'Thank you for bringing her home.'
+  ]),
+  ('Tess  /  18 Heron Row','bf_emma',.946,[
+    'The post?',
+    'Oh, that’s my sister’s writing. I’d know it anywhere.',
+    'Look at the date on this thing.',
+    'That’s next Thursday.'
+  ]),
+  ('Arthur  /  7 Orchard Lane','bm_daniel',.934,[
+    'Haven’t heard that flap in years.',
+    'Wait a minute. There’s apple seed sewn into the fold.',
+    'Tell Amos we’ve got the old variety back, will you?'
+  ]),
+  ('Nell  /  61 Cable Row','af_heart',.944,[
+    'You came from the yellow plane?',
+    'They used to call the phone box in the square, as they flew over.',
+    'Some evenings I still hear it ring.'
+  ]),
+  ('Mae  /  Exchange Square','bf_isabella',.948,[
+    'Hello? Is that Morrow Quay?',
+    'This is flight seven one five. I can see you by the phone box.',
+    'Look up. We’re right above you.',
+    'Hang on. There’s a yellow plane in the street.',
+    'I can see the number on the wing.',
+    'That’s my number.'
   ])
 ]
 def filterband(x,f1,f2,sr):
@@ -98,6 +122,12 @@ for i,(speaker,voice,speed,lines) in enumerate(calls):
     if i==5:
         dry=filterband(audio,116,9410,sr)
         mix=np.tanh((dry+.074*np.roll(dry,807)+.036*np.roll(dry,2294))*2.5)*.872
+    if 6<=i<=8:
+        # Reflections from a narrow entrance hall, muffled by a wooden door.
+        dry=filterband(audio,127,3260,sr)
+        for lag,gain in [(361,.162),(720,.121),(1342,.082),(2071,.043)]:
+            dry+=np.roll(dry,lag)*gain
+        mix=np.tanh(dry*2.23)*.798
     data=work/('mixed-'+str(i)+'.wav')
     sf.write(data,mix,sr)
     subprocess.run(['ffmpeg','-loglevel','error','-y','-i',str(data),'-map_metadata','-1','-b:a','64k',str(out/('call'+str(i)+'.mp3'))],check=True)

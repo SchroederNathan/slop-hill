@@ -51,8 +51,9 @@ try{
     return {rms,bad}
   })
   assert.deepEqual(errors,[])
-  assert.equal(results.rms.length,13)
+  const {default:calls}=await import('../world/voices.js')
+  assert.equal(results.rms.length,7+calls.length)
   for(const [name,n] of results.rms)assert(n>.008&&n<.7,name)
   assert.deepEqual(results.bad,[])
-  console.log('Decoded thirteen tracks, all timed captions and all 34 sound effects')
+  console.log('Decoded',results.rms.length,'tracks, all timed captions and all 34 sound effects')
 }finally{await browser.close()}
