@@ -522,6 +522,28 @@ for j,name in enumerate(['ALTITUDE','AIR SPEED']):
     text('FT' if not j else 'KTS',64,83,16,7,'normal',paper)
 
 
+for i,(number,street) in enumerate([('18','HERON ROW'),('7','ORCHARD LANE'),('61','CABLE ROW')]):
+    canvas('home'+str(i),181,116,['#123335','#2c443a','#712b22'][i])
+    frame(4,3,paper,16)
+    text(number,90,44,62*len(number),57,'serif',paper)
+    text(street,90,92,146,14,'normal',paper,14)
+    for x in [13,168]:d.ellipse((x-3,52,x+3,58),'#bb9955')
+    canvas('letter'+str(i),163,90,['#e6d5ac','#d3d8cd','#efdeb8'][i])
+    for x in range(0,170,9):
+        for y in [0,87]:rule(x,y,x+6,y,5,sea if x%2 else rust)
+    d.rectangle((132,8,155,34),['#275661','#84372a','#265347'][i])
+    mark(143,19,7,paper,['#275661','#84372a','#265347'][i])
+    d.ellipse((113,14,142,42),outline='#77705a',width=2)
+    for j in [0,3,6]:rule(99,24+j,153,24+j,1,'#604c44')
+    text(['Tess Dobson','Mr. Arthur Rook','Nell Fisher'][i],71,43,97,16,'marker',coal,1,3)
+    text(number+' '+street.title(),79,65,112,14,'script',sea,3,4)
+canvas('exchange',268,78,'#e4dab6')
+frame(2,2,coal,1)
+text('TELEPHONE',134,38,239,44,'normal',coal,12)
+canvas('keyhole',122,59,'#172725')
+text('LETTERS',61,30,115,29,'normal',paper,14)
+
+
 # Two replicated edge texels and seven clear pixels on each side.
 gutter=9
 # A MaxRects pass keeps the chart and the small frequency cards together.
