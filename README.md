@@ -193,9 +193,10 @@ for bundle in "$before" "$after"; do
   name=$(basename "$bundle" .js)
   W=1920 H=1080 QUALITY=native BUNDLE="$bundle" N=120 BATCH=30 CANVAS="$name-" node tools/profile-night.mjs
 done
+node tools/check-profile-frames.mjs "$(basename "$before" .js)-" "$(basename "$after" .js)-"
 ```
 
-The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. Compare the matching PNGs in `.work/shots/` from the same run order. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
+The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. The comparison checks matching PNGs in `.work/shots/` from the same run order. It rejects different dimensions, missing scenes or a change of more than 2 out of 255 in any RGB channel at over 0.1% of a scene’s pixels. Run both captures on the same machine with the same driver. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
 
 To measure loading memory, run the following in the same shell. Each command launches a fresh Chromium process and samples the combined JavaScript heap and backing storage until the first gameplay frame. The reported peak depends on garbage collection and the sampling interval. It excludes GPU memory and other browser processes. Set `QUALITY=eco` to repeat with Reduced textures.
 
