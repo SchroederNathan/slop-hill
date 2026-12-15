@@ -2,6 +2,7 @@ import {depot,centre} from './depot.js'
 import {airframe} from './flight.js'
 import {wings} from './spar.js'
 import {cockpit} from './cockpit.js'
+import {mailPost} from './shed.js'
 import {exchange} from './exchange.js'
 import {locker} from './postal.js'
 import {stoops} from './stoops.js'
@@ -70,6 +71,7 @@ export function build(bake=false){
   wings(aircraft)
   cockpit(aircraft)
   locker(aircraft)
+  mailPost(w)
   stoops(w)
   exchange(w)
   receivers(w,lots)
