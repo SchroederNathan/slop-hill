@@ -1,5 +1,4 @@
-import {readFileSync,statSync,writeFileSync} from 'node:fs'
-import {join} from 'node:path'
+import {filmPages} from './tools/film-pages.mjs'
 import {assetPages} from './tools/asset-pages.mjs'
 
 export default async ({command})=>{
@@ -9,7 +8,7 @@ export default async ({command})=>{
     // should never reload a session in progress.
     watch:{ignored:['**/.work/**','**/game/target/**']},
   }}
-  const assets=assetPages()
+  const assets=assetPages(),film=filmPages()
   const {texturePages}=await import('./tools/texture-pages.mjs')
   const textures=await texturePages()
   return {
@@ -17,12 +16,13 @@ export default async ({command})=>{
     define:{__ASSET_PAGES__:JSON.stringify(assets.index),__TEXTURE_PAGES__:JSON.stringify(textures.index)},
     plugins:[{
       name:'slop-hill-asset-pages',
+      transformIndexHtml(html){
+        return html.replace('data-native-bytes="0"','data-native-bytes="'+film.bytes+'"')
+      },
       writeBundle({dir}){
         assets.emit(dir)
         textures.emit(dir)
-        const size=statSync(join(dir,'trailer.mp4')).size
-        const handler=readFileSync('edge/trailer.js','utf8')
-        writeFileSync(join(dir,'_worker.js'),handler.replace('__TRAILER_BYTES__',String(size)))
+        film.emit(dir)
       },
     }],
   }

@@ -1,3 +1,4 @@
+import {filmPages} from './film-pages.mjs'
 import {assetPages} from './asset-pages.mjs'
 import bundles from '../world/bundles.js'
 // Prepare content-addressed assets for Pages Direct Upload. "cf pages deploy"
@@ -41,15 +42,12 @@ console.log(Object.keys(manifest).length+' files, '+(size/1e6).toFixed(2)+' MB'+
   ', '+files.length+' unique uploads, largest '+(Math.max(...files.map(f=>f.size))/1e6).toFixed(2)+' MB')
 const command=process.argv[2]
 if(['publish','preview','dry-run'].includes(command)){
-  const film=byHash.get(manifest['/trailer.mp4'])
-  const worker=readFileSync(join(dist,'_worker.js'),'utf8')
-  if(worker!==readFileSync('edge/trailer.js','utf8').replace('__TRAILER_BYTES__',String(film.size))){
-    throw Error('Rebuild the movie handler before uploading')
-  }
+  filmPages().verify(dist)
+  const site=process.argv.includes('--legacy')?'the-bell-below':config.name
   const rev=execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim()
-  const args=['pages','deployments','create',config.name,'--manifest',JSON.stringify(manifest),
+  const args=['pages','deployments','create',site,'--manifest',JSON.stringify(manifest),
     '--worker-js',join(dist,'_worker.js'),'--routes-json',join(dist,'_routes.json'),
-    '--branch',command==='preview'?'film':'main','--commit-hash',rev,'--commit-message','The Bell Below / Morrow Quay']
+    '--branch',command==='preview'?'film':'main','--commit-hash',rev,'--commit-message','SLOP HILL / Morrow Quay']
   if(command==='dry-run')args.push('--dry-run')
   const result=JSON.parse(execFileSync('cf',args,{encoding:'utf8'}))
   if(result.bodyKind==='multipart')console.log('Pages manifest validated by cf')

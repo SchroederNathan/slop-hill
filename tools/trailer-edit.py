@@ -256,6 +256,11 @@ def assets():
         copyfile(poster,dest/'trailer/poster.webp')
         for name in ['trailer.mp4','trailer.vtt']:
             copyfile(out/name,dest/name)
+        hashes={}
+        for name,file in [('hd',out/'trailer.mp4'),('native',movie)]:
+            with file.open('rb') as f:
+                hashes[name]=hashlib.file_digest(f,'sha256').hexdigest()
+        Path('tools/trailer-hashes.json').write_text(json.dumps(hashes,indent=2)+'\n')
 
 
 if __name__=='__main__':
