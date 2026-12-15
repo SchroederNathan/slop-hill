@@ -1,5 +1,6 @@
 // Echo Rock was a boat shed before the survey moved in. The new gallery
 // retained the slip rails, roof trusses and a strip of the old tile dado.
+import {recordingPost} from './recorder.js'
 import {collection} from './collection.js'
 import {specimen} from './specimen.js'
 import {M,mat,PI,X,Y,Z,add,scale,random,steel,tar,glass} from './build.js'
@@ -242,5 +243,6 @@ export function research(w,f){
   f.cable([-11.133,5.231,2.33],[-3.116,8.884,1.244],2.347,.027,tar,14)
   f.cable([9.736,7.021,-1.901],[12.211,5.402,-5.678],2.616,.022,tar,14)
   collection(f)
+  recordingPost(f)
   w.rooms.push({name:'echo',p:f.at([0,4.533,(front+back)*.5]),half:[end,4.813,depth*.5],yaw:f.yaw,shelter:.862})
 }

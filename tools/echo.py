@@ -91,8 +91,8 @@ def echo():
         text(name,72,27,89 if i<2 else 106,28,'normal',chalk,14)
     d=canvas('echoBell',197,62,russet)
     text('NO   ENTRY',99,31,163,29,'strong',chalk,6)
-    d=canvas('echoDial',162,162,'#ede5be')
-    d.ellipse((4,4,157,157),outline=ink,width=6)
+    d=canvas('echoDial',162,162)
+    d.ellipse((1,1,160,160),'#ede5be',outline=ink,width=6)
     for j in range(25):
         a=pi*(j/24*1.41-.718)
         x,y=sin(a),-sin(a+pi/2)

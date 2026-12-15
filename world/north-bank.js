@@ -8,4 +8,4 @@ export const exhibits={
   [logbook]:{origin:[8.371,0,-3.391],yaw:-.551,book:[-.389,.914,.231]},
 }
 export const atExhibit=(id,p)=>plus(plus(echoOrigin,exhibits[id].origin),rot(p,exhibits[id].yaw))
-export const gallery=Object.fromEntries([history,logbook].map(id=>[id,atExhibit(id,[exhibits[id].book[0],0,1.361])]))
+export const gallery=Object.fromEntries([history,reelDeck,logbook].map(id=>[id,atExhibit(id,[exhibits[id].book[0],0,1.361])]))

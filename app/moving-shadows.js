@@ -51,7 +51,9 @@ export function movingShadows(view,world,shadow){
   }
   view.updateShadows=(p,time)=>{
     draw(0,u.boatPosition.value,11.4,26,170,p,time)
-    draw(1,bell,5.1,11,78,p,time-view.bellAt<26||view.nearFlock?time:-1)
+    if(p.distanceToSquared(view.deckCentre)<19*19){
+      draw(1,view.deckCentre,1.02,2.51,19,p,view.deckStamp)
+    }else draw(1,bell,5.1,11,78,p,time-view.bellAt<26||view.nearFlock?time:-1)
     draw(2,goods,12,22,63,p,view.bagStamp)
     // The square is well outside the range of the market machinery.
     // Reuse that tile for the length of the flight and the long shadow

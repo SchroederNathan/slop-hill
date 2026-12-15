@@ -1,5 +1,6 @@
 import {magnification} from './projection.js'
 import {wildlife} from './wildlife.js'
+import {recorder} from './recorder.js'
 import {receivers} from './receivers.js'
 import {request} from './stop.js'
 import {eaves} from './roofs.js'
@@ -175,6 +176,7 @@ export class View {
     fleet(this,world.vehicles,window,makeGeometry)
     this.stopAt=-Infinity
     receivers(this,world,makeGeometry)
+    recorder(this,world,makeGeometry,enamel)
     deliveries(this,enamel,makeGeometry)
     flypast(this,enamel,makeGeometry)
     this.occlusion=new Occlusion(world.occluders)
@@ -359,6 +361,7 @@ export class View {
     u.stopCord.value.w=stop.pull
     u.stopPower.value=stop.power
     this.updateReceivers(frame,time,p)
+    this.updateRecorder(frame,time,p)
     this.updatePost(frame,time,p)
     this.updateFlight(time)
     this.updateFlock(frame,time,p)
