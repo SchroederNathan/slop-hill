@@ -2,6 +2,7 @@
 // truncate a light page and corrupt both mesh and texture pages. Only
 // damaged pieces should retry. Neither preset may load the other one's textures.
 import {assetPages} from './asset-pages.mjs'
+import bundles from '../world/bundles.js'
 import {readFileSync,readdirSync,statSync} from 'node:fs'
 import {strict as assert} from 'node:assert'
 import {chromium} from 'playwright'
@@ -9,6 +10,7 @@ import {chromium} from 'playwright'
 const parts=assetPages()
 parts.verify('dist')
 const blobs=Object.values(parts.index).flat()
+const scans=bundles.map(({file})=>'/salvage/'+file)
 const pages=readdirSync('dist/textures').map(name=>'/textures/'+name)
 const broken=parts.index['/light/probes.png'][1][0]
 const [wrong]=parts.index['/cast/Toller.glb'][2]
@@ -32,8 +34,18 @@ try{
     materials.push('salvage-n-256')
     const textures=pages.filter(name=>materials.some(prefix=>name.startsWith('/textures/'+prefix+'-')))
     const damaged=textures.find(name=>name.includes('/salvage-n-'))
-    const counts=new Map([...blobs.map(([url])=>url),...textures].map(url=>[url,0]))
+    const counts=new Map([...blobs.map(([url])=>url),...scans,...textures].map(url=>[url,0]))
     const errors=[]
+    await page.addInitScript(()=>{
+      const send=window.fetch
+      window.cacheModes={}
+      window.fetch=(path,options)=>{
+        const request=new Request(path,options)
+        const url=new URL(request.url).pathname
+        ;(cacheModes[url]??=[]).push(request.cache)
+        return send(request)
+      }
+    })
     let bytes=0,requests=0
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
@@ -50,7 +62,7 @@ try{
       if(counts.has(key)){
         counts.set(key,counts.get(key)+1)
         if(counts.get(key)===1){
-          if(key===wrong||key===damaged)return route.fulfill({body:Buffer.alloc(size)})
+          if(key===wrong||key===damaged||key===scans[0])return route.fulfill({body:Buffer.alloc(size)})
           if(key===broken)return route.fulfill({body:Buffer.alloc(487)})
         }
       }
@@ -60,7 +72,15 @@ try{
     await page.waitForFunction(()=>document.documentElement.dataset.ready||!document.getElementById('retry').hidden)
     assert.deepEqual(errors,[])
     assert(await page.evaluate(()=>document.documentElement.dataset.ready&&window.lab===undefined))
-    for(const [url,hits] of counts)assert.equal(hits,1+Number([broken,wrong,damaged].includes(url)),url)
+    const modes=await page.evaluate(()=>cacheModes)
+    for(const [url,hits] of counts){
+      const retry=[broken,wrong,damaged,scans[0]].includes(url)
+      assert.equal(hits,1+Number(retry),url)
+      assert.deepEqual(modes[url],retry?['force-cache','reload']:['force-cache'],url)
+    }
+    for(const [url,requests] of Object.entries(modes)){
+      if(!counts.has(url))assert(!requests.includes('force-cache'),url)
+    }
     console.log(reduced?'Reduced':'Full',{requests,bytes,texturePages:textures.length},'recovered correctly')
     await page.close()
   }

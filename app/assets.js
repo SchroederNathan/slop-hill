@@ -13,13 +13,17 @@ async function complete(url,data,length){
   if(!globalThis.crypto?.subtle)return true
   const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',await data.arrayBuffer()))
   const hex=Array.from(hash.subarray(0,8),b=>b.toString(16).padStart(2,'0')).join('')
-  return url.endsWith('-'+hex+'.bin')
+  // Mesh pages use seven hash bytes. Lighting, texture and cast pages use eight.
+  return url.endsWith('-'+hex+'.bin')||url.endsWith('-'+hex.slice(0,14)+'.bin')
 }
 
-async function download(url,length){
+export async function download(url,length){
+  // Only immutable, hash-checked files can skip the network on a return
+  // visit. A failed check always bypasses a stale cache entry on retry.
+  const cache=length&&globalThis.crypto?.subtle?'force-cache':'default'
   for(let attempt=0;;attempt++){
     try{
-      const res=await fetch(url,attempt?{cache:'reload'}:undefined)
+      const res=await fetch(url,{cache:attempt?'reload':cache})
       if(!res.ok)throw Error('Could not load '+url+' ('+res.status+')')
       const data=await res.blob()
       if(length&&!(await complete(url,data,length)))throw Error('Corrupt asset page '+url)

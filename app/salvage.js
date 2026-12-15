@@ -7,7 +7,7 @@ import {MeshoptDecoder as decoder} from 'meshoptimizer/decoder'
 import catalogue,{images} from '../world/catalogue.js'
 import {makeGeometry} from './view.js'
 import {fragment} from '../world/fragments.js'
-import {stack} from './assets.js'
+import {download,stack} from './assets.js'
 import worldF,{worldV} from './surface.js'
 import common from './shaders/common.glsl?raw'
 
@@ -20,10 +20,8 @@ import {decode,placement,enclose} from './scans.js'
 async function modelData(){
   const data=new Uint8Array(bundles.reduce((n,p)=>n+p.size,0))
   await Promise.all(bundles.map(async({file,offset,size})=>{
-    const res=await fetch('/salvage/'+file)
-    if(!res.ok)throw Error('Could not load the model library')
-    const bytes=new Uint8Array(await res.arrayBuffer())
-    if(bytes.length!==size)throw Error('Incomplete model download. Reload to try again.')
+    const page=await download('/salvage/'+file,size)
+    const bytes=new Uint8Array(await page.arrayBuffer())
     data.set(bytes,offset)
   }))
   return data
