@@ -78,7 +78,7 @@ export function firelight(view){
   for(const f of view.fires){
     const uniforms={time:view.u.time,mirrorPass:view.u.mirrorPass,turbulence:field,
         origin:{value:new T.Vector3(...f.p)},phase:{value:f.phase},scale:{value:f.s},
-        solid:mask.sheet,sampleOffset:view.u.sampleOffset,skyGain:view.u.skyGain,mixture:flow?.medium||{value:null}}
+        limits:{value:flow?.box.texture||null},solid:mask.sheet,sampleOffset:view.u.sampleOffset,skyGain:view.u.skyGain,mixture:flow?.medium||{value:null}}
     const material=dynamic=>new T.ShaderMaterial({vertexShader:fireV,fragmentShader:volume+gas,
         uniforms,defines:{...flow?.dims||{CELLS:30,LEVELS:50,COLS:10},...(dynamic?{FLOW:1}:{}),...(view.mobile?{LIGHT:1}:{})},
         side:T.BackSide,depthWrite:false,transparent:true,premultipliedAlpha:true})

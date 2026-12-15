@@ -1,6 +1,7 @@
 precision highp sampler3D;
 uniform sampler3D turbulence;
 uniform sampler2D mixture;
+uniform sampler2D limits;
 uniform sampler2D solid;
 uniform float time;
 uniform float mirrorPass;
@@ -31,9 +32,6 @@ vec4 distant(vec3 p,float t){
 #ifdef FLOW
 vec4 gases(vec3 p,float t){
     float y=max(p.y,0.);
-    float angle=.153*sin(phase*4.578);
-    vec2 v=vec2(cos(angle),sin(angle));
-    p.xz=mat2(v.x,v.y,-v.y,v.x)*p.xz;
     // The pressure solve handles the big rolls. At the flame front,
     // subcell curls stream upward in the same direction as the gas.
     vec3 flow=p*vec3(10.36,5.73,10.36)-t*vec3(.884,8.263,-.391);
@@ -46,6 +44,28 @@ vec4 gases(vec3 p,float t){
     gas.r+=smoothstep(.012,.287,gas.r)*(.25*curl.y+.317*eddy+.129*detail);
     gas.r*=1.-smoothstep(.161+.54*y,.274+.51*y,length(p.xz));
     return max(gas,vec4(0.));
+}
+// Soot has a much wider, smoother profile than the reaction sheet.
+// Integrate it at lower resolution outside the envelope of hot cells.
+void smokeRange(float a,float b,vec3 eye,vec3 ray,float jitter,float t,
+                inout vec3 result,inout float trans){
+    if(a>=b||trans<.014)return;
+    float count=ceil((b-a)*12.4);
+    float stepSize=(b-a)/count;
+    for(int i=0;i<37;i++){
+        if(float(i)>=count)break;
+        vec3 p=eye+ray*(a+stepSize*(float(i)+jitter));
+        if(p.y<.229||p.y>1.983)continue;
+        vec3 flow=p*vec3(10.36,5.73,10.36)-t*vec3(.884,8.263,-.391);
+        vec3 curl=vec3(noise(flow),noise(flow.zxy+4.211),noise(flow.yzx-7.773));
+        vec3 q=p+curl*(.066+.176*p.y);
+        float soot=trilinear(mixture,(q-corner)/dx).b;
+        float alpha=soot*smoothstep(.229,.65,p.y)*.721*(1.-smoothstep(1.41,1.983,p.y));
+        vec3 colour=vec3(.038,.038,.043)*skyGain+vec3(.458,.078,.006)*exp(-3.041*p.y);
+        float opacity=1.-exp(-alpha*stepSize);
+        result+=colour*(opacity*trans);
+        trans*=1.-opacity;
+    }
 }
 #endif
 // Treat the oxygen-poor heart separately from the hot, thin reaction
@@ -90,12 +110,31 @@ void main(){
     #ifdef LIGHT
         count=min(count,29.);
     #endif
-    float stepSize=(end-start)/count;
-    float d=start+stepSize*fract(rand(gl_FragCoord.xy)+sampleOffset);
+    float jitter=fract(rand(gl_FragCoord.xy)+sampleOffset);
     float trans=1.,front=end;
     vec3 result=vec3(0.);
+    vec3 sight=ray;
+    float first=start,last=end;
+    #ifdef FLOW
+        float angle=.153*sin(phase*4.578);
+        vec2 v=vec2(cos(angle),sin(angle));
+        mat2 rotation=mat2(v.x,v.y,-v.y,v.x);
+        eye.xz=rotation*eye.xz;
+        ray.xz=rotation*ray.xz;
+        vec3 invGas=1./(ray+vec3(.00000001));
+        vec3 c=(texelFetch(limits,ivec2(0),0).xyz-eye)*invGas;
+        vec3 d2=(texelFetch(limits,ivec2(1,0),0).xyz-eye)*invGas;
+        vec3 enter=min(c,d2),leave=max(c,d2);
+        first=max(start,max(enter.x,max(enter.y,enter.z)));
+        last=min(end,min(leave.x,min(leave.y,leave.z)));
+        if(first>=last){first=end;last=end;}
+        smokeRange(start,first,eye,ray,jitter,t,result,trans);
+    #endif
+    count=clamp(ceil((last-first)/.017),1.,count);
+    float stepSize=(last-first)/count;
+    float d=first+stepSize*jitter;
     for(int i=0;i<78;i++){
-        if(d>end||trans<.014)break;
+        if(d>=last||trans<.014)break;
         vec3 p=eye+d*ray;
         vec4 gas;
         #ifdef FLOW
@@ -110,8 +149,11 @@ void main(){
         if(trans<.968&&front==end)front=d;
         d+=stepSize;
     }
+    #ifdef FLOW
+        smokeRange(last,end,eye,ray,jitter,t,result,trans);
+    #endif
     if(trans>.997)discard;
-    vec4 clip=projectionMatrix*viewMatrix*vec4(cameraPosition+ray*front*scale,1.);
+    vec4 clip=projectionMatrix*viewMatrix*vec4(cameraPosition+sight*front*scale,1.);
     gl_FragDepth=clamp(clip.z/clip.w*.5+.5,.0,1.);
     gl_FragColor=vec4(result,1.-trans);
 }

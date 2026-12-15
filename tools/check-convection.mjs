@@ -29,7 +29,23 @@ try{
         const raw=read(b.sample,0),state=read(b.velocity,0),gas=read(b.sample,1)
         const at=(x,y,z)=>((z+Math.floor(y/c)*n)*c*n+(y%c)*n+x)*4
         const div=(f,x,y,z)=>.5*(f[at(x+1,y,z)]-f[at(x-1,y,z)]+f[at(x,y+1,z)+1]-f[at(x,y-1,z)+1]+f[at(x,y,z+1)+2]-f[at(x,y,z-1)+2])
+        const bounds=read(b.box,0)
         const strata=[]
+        const dx=1.344/n,from=[-.57,-.155,-.672],pad=[.729,.61,.692]
+        let occupied=0
+        for(let y=0;y<h;y++)for(let x=0;x<n;x++)for(let z=0;z<n;z++){
+          const i=at(x,y,z)
+          if(gas[i]<=.011&&gas[i+3]<=.0001)continue
+          occupied++
+          const top=(Math.max(0,from[1]+(y+1.5)*dx)+.61*.066)/(1-.61*.176)
+          for(const [k,p] of [x,y,z].entries()){
+            const centre=from[k]+(p+.5)*dx,reach=dx+pad[k]*(.066+.176*top)
+            if(centre-reach<bounds[k]-.001||centre+reach>bounds[k+4]+.001)
+              throw Error('Lost hot cell from the reduced flame bounds')
+          }
+        }
+        if(occupied<1)throw Error('No hot cells')
+        const size=[0,1,2].map(k=>bounds[4+k]-bounds[k])
         let input=0,output=0,thermal=0,rate=0,smoke=0
         for(let y=1;y<h-1;y++){
           let peak=0,flux=0,burn=0,soot=0
@@ -47,7 +63,7 @@ try{
           }
           if(y%Math.floor(h/10)===0)strata.push([y,peak,flux,burn,soot].map(v=>Number(v.toFixed(3))))
         }
-        return {input,output,thermal,rate,smoke,strata}
+        return {input,output,thermal,rate,smoke,strata,size,occupied}
       }
       b.step(0)
       const cold=report()
@@ -67,6 +83,7 @@ try{
       assert(step.thermal>10&&step.rate>1)
       assert(step.smoke>5)
     }
+    assert(result.hot.size[1]<1.69)
     const peak=result.hot.strata
     assert(peak[2][2]>1.3&&peak[2][3]>1)
     assert(peak[0][1]>peak[6][1]&&peak[6][4]>.04)
