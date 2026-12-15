@@ -236,7 +236,7 @@ struct Rose {
 
 constexpr V sky{.178f,.227f,.264f};
 int bounces;
-Irradiance trace(V origin,V normal,int samples,uint32_t seed,Moments *field=nullptr){
+Irradiance trace(V origin,V normal,int samples,uint32_t seed,Moments *field=nullptr,Tilt *tilt=nullptr){
     RNG rng{seed};
     Irradiance sum;
     Frame tangent(normal);
@@ -287,6 +287,7 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,Moments *field=null
         }
         sum=sum+path;
         if(field)field->add(incoming,path);
+        if(tilt)tilt->add(incoming,tangent,path);
     }
     return sum*(1.f/samples);
 }
@@ -365,6 +366,7 @@ int main(int argc,char**argv){
         for(V& d:normals){cin>>d.x>>d.y>>d.z;d=norm(d);}
         vector<Probe> test(m);
         vector<Irradiance> reference(m*n);
+        vector<Layers> tilted(m*n);
         parallel(m,threads,[&](int i){
             Moments field;
             V p=positions[i];
@@ -372,10 +374,14 @@ int main(int argc,char**argv){
             test[i]=packProbe(value,field,nprobe);
             for(int j=0;j<n;j++){
                 int k=i*n+j;
-                reference[k]=trace(p,normals[j],samples,93751+k);
+                Tilt slope;
+                reference[k]=trace(p,normals[j],samples,93751+k,nullptr,&slope);
+                tilted[k]=pack(reference[k]);
+                slope.store(tilted[k],reference[k],samples);
             }
         });
         ofstream(".work/probe-audit.rgba",ios::binary).write((char*)test.data(),test.size()*sizeof(Probe));
+        ofstream(".work/probe-audit.tilt",ios::binary).write((char*)tilted.data(),tilted.size()*sizeof(Layers));
         ofstream(".work/probe-audit.rgb",ios::binary).write((char*)reference.data(),reference.size()*sizeof(Irradiance));
         return 0;
     }
@@ -383,6 +389,7 @@ int main(int argc,char**argv){
     if(!samples)return 0;
     vector<Layers> atlas(size*size);
     vector<Irradiance> field(size*size);
+    vector<Tilt> slopes(size*size);
     vector<pair<int,int>> rows;
     for(int j=0;j<nfaces;j++)for(int y=0;y<faces[j].h;y++)rows.emplace_back(j,y);
     atomic<int> done{0};
@@ -392,26 +399,32 @@ int main(int argc,char**argv){
         for(int x=0;x<q.w;x++){
             V p=q.corner+q.u*((x+.5f)/q.w)+q.v*((y+.5f)/q.h)+q.n*.004f;
             int index=q.x+x+size*(q.y+y);
-            field[index]=trace(p,q.n,samples,index);
+            field[index]=trace(p,q.n,samples,index,nullptr,&slopes[index]);
         }
         if(++done%3500==0)cout<<done<<" / "<<rows.size()<<" chart rows"<<endl;
     });
     // Filter within each surface only. Retain contact edges even on the draft bake.
     parallel(nfaces,threads,[&](int j){
         Chart q=faces[j];
-        auto at=[&](int x,int y){return field[q.x+clamp(x,0,q.w-1)+size*(q.y+clamp(y,0,q.h-1))];};
+        auto at=[&](int x,int y){return q.x+clamp(x,0,q.w-1)+size*(q.y+clamp(y,0,q.h-1));};
         for(int y=-2;y<q.h+2;y++)for(int x=-2;x<q.w+2;x++){
-            auto a=at(x,y);
+            auto a=field[at(x,y)];
             Irradiance colour;
+            Tilt tilt;
             float total=0;
             for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){
-                auto b=at(x+i,y+j);
+                int index=at(x+i,y+j);
+                auto b=field[index];
                 V d=b.indirect()-a.indirect();
                 float err=(b.sky-a.sky)*(b.sky-a.sky)+9*dot(d,d);
                 float k=expf(-.57f*(i*i+j*j)-min(100.f,err*(samples<128?22.f:62.f)));
                 colour=colour+b*k;total+=k;
+                tilt=tilt+slopes[index]*k;
             }
-            atlas[q.x+x+size*(q.y+y)]=pack(colour*(1.f/total));
+            auto& pixel=atlas[q.x+x+size*(q.y+y)];
+            auto result=colour*(1.f/total);
+            pixel=pack(result);
+            (tilt*(1.f/total)).store(pixel,result,samples);
         }
     });
     ofstream(".work/atlas.rgba",ios::binary).write((char*)atlas.data(),atlas.size()*sizeof(Layers));

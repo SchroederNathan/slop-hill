@@ -36,3 +36,24 @@ Probe packProbe(const Irradiance& value,const Moments& field,int count){
     return {base[0],base[1],base[2],
         pixel(sky,bulbs.x*3.f),pixel(dome*3.f,bulbs.y*3.f),pixel(solar*3.f,bulbs.z*3.f)};
 }
+
+// Derivative of the cosine integral with respect to a small tilt of
+// the surface normal, expressed along the two axes of the chart frame.
+// The reciprocal PDF near the horizon is capped to limit noise.
+struct Tilt {
+    float x=0,y=0;
+    static float energy(const Irradiance& q){return .219f*q.sky+1.58f*luma(q.indirect());}
+    void add(V wi,const Frame& basis,const Irradiance& q){
+        float k=energy(q)/max(.092f,dot(wi,basis.z));
+        x+=dot(wi,basis.x)*k;
+        y+=dot(wi,basis.y)*k;
+    }
+    Tilt operator+(Tilt b)const{return {x+b.x,y+b.y};}
+    Tilt operator*(float k)const{return {x*k,y*k};}
+    void store(Layers& texel,const Irradiance& q,int samples)const{
+        float gain=1.f/(samples*(.0019f+energy(q)));
+        auto encode=[&](float v){return uint8_t(128+8*roundf(8.f*clamp(v*gain,-1.875f,1.875f)));};
+        texel[1].a=encode(x);
+        texel[2].a=encode(y);
+    }
+};

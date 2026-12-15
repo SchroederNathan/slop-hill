@@ -24,6 +24,9 @@ for x0,x1,y0,y1,z0,z1 in boxes:
     positions.extend(rng.uniform((x0,y0,z0),(x1,y1,z1),(18,3)))
 d=rng.normal(size=(10,3))
 normals=np.concatenate([np.eye(3),-np.eye(3),d/np.linalg.norm(d,axis=1)[:,None]])
+axes=np.array([[.31,0,1],[-.31,0,1],[0,.31,1],[0,-.31,1]])
+axes/=np.linalg.norm(axes,axis=1)[:,None]
+normals=np.concatenate([normals,axes,np.roll(axes,1,axis=1),np.roll(axes,2,axis=1)])
 m,n=len(positions),len(normals)
 if '--read' not in sys.argv:
     command=['clang++','-std=c++20','-O3','-ffast-math','-pthread','tools/tracer.cpp','-o','.work/check-bounce']
@@ -84,6 +87,23 @@ for label,shape in [('Flat',flat),('Linear',linear),('Quadratic',quadratic),('Sk
     if label=='Sky second':
         assert np.all(rmse<baseline*[.31,.94,.72,.75]),(rmse,baseline)
 print(f'{m} positions, {n} normals and {m*n*1024:,} independent reference paths')
+
+# Estimate the tilt response of each texel from its encoded gradient.
+tilts=(np.fromfile('.work/probe-audit.tilt','uint8').reshape(m,n,3,4)[:,:,1:,3].astype(float)-128)/64
+energy=truth@np.array([.219,1.58,1.58,1.58])
+for k in range(3):
+    axis=(k+2)%3
+    x=np.cross(normals[axis],normals[1 if axis!=1 else 2])
+    y=np.cross(normals[axis],x)
+    group=slice(16+4*k,20+4*k)
+    response=tilts[:,axis]@np.stack([x,y])@normals[group].T
+    actual=energy[:,group]
+    base=energy[:,axis:axis+1]
+    predicted=base*(1+np.clip(response,-.73,1.31))
+    rmse=np.sqrt(np.mean((predicted-actual)**2))
+    flat=np.sqrt(np.mean((base-actual)**2))
+    print('Tilt axis',axis,'RMS',round(flat,6),'→',round(rmse,6))
+    assert rmse<.85*flat
 
 gain=np.array([[.71,.84,.97],[.58,.37,.28],[1,1,1]])
 colours=(probe[:,:3,:3]/255)**2*gain

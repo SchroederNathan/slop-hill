@@ -79,15 +79,21 @@ vec3 streetLight(vec3 ray,float r){
 // Decode each path class before combining them in linear light. The last
 // channel remains the visibility of the open sky, used by cabin glass.
 vec4 irradiance(vec3 p,vec3 ng,vec3 n) {
-    vec4 skyPaths;
-    vec3 solar,fixtures;
+    vec4 skyPaths,solar,fixtures;
     if(lightUV.x<=0.)return probeLight(p,ng,n);
     vec2 size=vec2(textureSize(atlas,0));
     vec2 a=lightUV*vec2(1.,size.x/size.y);
     skyPaths=textureLod(atlas,a,0.);
-    solar=textureLod(atlas,a+vec2(0.,1./3.),0.).rgb;
-    fixtures=textureLod(atlas,a+vec2(0.,2./3.),0.).rgb;
-    return decodeLight(skyPaths,solar,fixtures);
+    solar=textureLod(atlas,a+vec2(0.,1./3.),0.);
+    fixtures=textureLod(atlas,a+vec2(0.,2./3.),0.);
+    vec4 light=decodeLight(skyPaths,solar.rgb,fixtures.rgb);
+    // Reorient the cosine integral to follow the normal map. X and Y
+    // must match the tracer's basis on oblique walls and horizontal floors.
+    vec3 x=normalize(cross(ng,abs(ng.y)<.95?vec3(0.,1.,0.):vec3(0.,0.,1.)));
+    vec3 y=cross(ng,x);
+    vec2 gradient=(vec2(solar.a,fixtures.a)*255.-128.)/64.;
+    float scale=clamp(1.+dot(gradient,vec2(dot(n,x),dot(n,y))),.27,2.31);
+    return vec4(light.rgb*scale,light.a*sqrt(scale));
 }
 vec4 irradiance(vec3 p,vec3 ng){
     return irradiance(p,ng,ng);
