@@ -6,7 +6,65 @@ import * as T from 'three'
 // furniture. Fine foliage, tiny rubble and transparent sheets transmit light.
 const width=1024
 const radius=6.9
-function pack(data,tris,a,b){
+// A few large walls straddle thousands of little stove, table and cable
+// triangles. A median cut puts a broad wall into a small leaf. Instead
+// minimise the sum of child surface area weighted by primitive count.
+// Reuse the same bins between nodes. Only the chosen partition recurses.
+const bins=12
+const faces=new Float64Array(bins*7),cost=new Float64Array(bins)
+function partition(tris,lo,hi,source){
+  let best=Infinity,axis=0,cut=0
+  for(let k=0;k<3;k++){
+    let min=Infinity,max=-Infinity
+    for(let j=lo;j<hi;j++){
+      const q=tris[j].c[k]
+      min=Math.min(min,q);max=Math.max(max,q)
+    }
+    if(max-min<.0003)continue
+    const r=(bins-.000001)/(max-min)
+    for(let i=0;i<bins*7;i+=7){
+      faces[i]=faces[i+1]=faces[i+2]=Infinity
+      faces[i+3]=faces[i+4]=faces[i+5]=-Infinity
+      faces[i+6]=0
+    }
+    for(let j=lo;j<hi;j++){
+      const t=tris[j],i=Math.floor((t.c[k]-min)*r)*7
+      for(let a=0;a<3;a++){
+        faces[i+a]=Math.min(faces[i+a],t.lo[a])
+        faces[i+a+3]=Math.max(faces[i+a+3],t.hi[a])
+      }
+      faces[i+6]++
+    }
+    for(let step=1;step>=-1;step-=2){
+      let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity,n=0
+      for(let b=step===1?0:bins-1;b>=0&&b<bins;b+=step){
+        const i=b*7
+        x0=Math.min(x0,faces[i]);y0=Math.min(y0,faces[i+1]);z0=Math.min(z0,faces[i+2])
+        x1=Math.max(x1,faces[i+3]);y1=Math.max(y1,faces[i+4]);z1=Math.max(z1,faces[i+5])
+        n+=faces[i+6]
+        if(!n)continue
+        const x=x1-x0,y=y1-y0,z=z1-z0
+        const area=(x*y+x*z+y*z)*n
+        if(step===1)cost[b]=area
+        else if(n!==hi-lo&&area+cost[b-1]<best){
+          best=area+cost[b-1]
+          axis=k
+          cut=min+b/r
+        }
+      }
+    }
+  }
+  if(!Number.isFinite(best))return (hi+lo)>>1
+  // Every segment ends at the flame. Test its side of the plane first.
+  const fromLeft=3*source[axis]<cut
+  let mid=lo
+  for(let j=lo;j<hi;j++){
+    if((tris[j].c[axis]<cut)!==fromLeft)continue
+    const tmp=tris[j];tris[j]=tris[mid];tris[mid++]=tmp
+  }
+  return mid>lo&&mid<hi?mid:(lo+hi)>>1
+}
+function pack(data,tris,a,b,source){
   const begin=data.length/4
   let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity
   for(let i=a;i<b;i++){
@@ -16,17 +74,14 @@ function pack(data,tris,a,b){
     z0=Math.min(t.lo[2],z0);z1=Math.max(t.hi[2],z1)
   }
   const count=b-a
-  const leaf=count<=5
+  const leaf=count<=4
   data.push(x0-.002,y0-.002,z0-.002,0,x1+.002,y1+.002,z1+.002,leaf?count:0)
   if(leaf){
     for(let i=a;i<b;i++)data.push(...tris[i].v)
   }else{
-    const spans=[x1-x0,y1-y0,z1-z0]
-    const k=spans.indexOf(Math.max(...spans)),mid=(a+b)>>1
-    const sorted=tris.slice(a,b).sort((i,j)=>i.c[k]-j.c[k])
-    for(let i=a;i<b;i++)tris[i]=sorted[i-a]
-    pack(data,tris,a,mid)
-    pack(data,tris,mid,b)
+    const mid=partition(tris,a,b,source)
+    pack(data,tris,a,mid,source)
+    pack(data,tris,mid,b,source)
   }
   data[4*begin+3]=data.length/4
 }
@@ -74,7 +129,7 @@ export class FireRays {
     for(const {f,tris} of this.trees){
       this.count+=tris.length
       f.root=tris.length?data.length/4:-1
-      if(tris.length)pack(data,tris,0,tris.length)
+      if(tris.length)pack(data,tris,0,tris.length,[f.p[0],f.p[1]+.406,f.p[2]])
     }
     const h=Math.max(1,Math.ceil(data.length/(width*4)))
     const pixels=new Float32Array(width*h*4)

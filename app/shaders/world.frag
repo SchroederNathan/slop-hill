@@ -143,8 +143,9 @@ bool obstructed(int cursor,vec3 from,vec3 ray){
     if(cursor<0)return false;
     int end=int(treeAt(cursor).w);
     vec3 inv=1./(ray+vec3(.0000003));
-    for(int node=0;node<116;node++){
-        if(cursor>=end)break;
+    // Both the left child and the escape link are strictly forward.
+    // The root's end address bounds traversal even in a dense corner.
+    while(cursor<end){
         vec4 boxA=treeAt(cursor),boxB=treeAt(cursor+1);
         vec3 t=(boxA.xyz-from)*inv,s=(boxB.xyz-from)*inv;
         vec3 enter=min(t,s),leave=max(t,s);
