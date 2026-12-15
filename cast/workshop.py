@@ -3,7 +3,7 @@ import bpy
 from pathlib import Path
 import sys
 
-names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['Clerk','Creel','Toller']
+names=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['Clerk','Creel','Toller','Kit']
 for name in names:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     folder=Path('.work/rigs').resolve()
@@ -31,7 +31,7 @@ for name in names:
         arm.animation_data.action=action
         arm.animation_data.use_nla=False
         samples=[]
-        for phase in (.12,.42,.65,.88):
+        for phase in (.12,.25,.42,.65,.88):
             lo,hi=action.frame_range
             scene.frame_set(round(lo+(hi-lo)*phase))
             graph=bpy.context.evaluated_depsgraph_get()

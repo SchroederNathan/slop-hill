@@ -6,9 +6,10 @@ import {character} from './character.mjs'
 import {Clerk} from '../app/cast/clerk.js'
 import {Creel} from '../app/cast/creel.js'
 import {Toller} from '../app/cast/toller.js'
+import {Kit} from '../app/cast/kit.js'
 import {clamp} from '../app/cast/rig.js'
 
-const actors={Clerk,Creel,Toller}
+const actors={Clerk,Creel,Toller,Kit}
 const fps=30
 const scenes=[
   ['Listen',5.5,({t})=>({attention:.84,gaze:.86*Math.sin(t*1.36)})],
@@ -16,6 +17,13 @@ const scenes=[
   ['Reach',3.4,({t})=>({attention:1,strike:t>.436&&t<2.836?(t-.436)/2.4:0,hand:-1})],
   ['Recoil',1.95,({t})=>({hurt:t>.261&&t<1.561?(t-.261)/1.3:0,side:-1})],
   ['Recover',4.4,({t})=>({down:clamp(Math.min(t-.11,4.16-t)),lockFeet:true})],
+]
+const kitScenes=[
+  ['Listen',5.5,({t})=>({ready:.493+.134*Math.sin(t*2.54),pitch:.084*Math.sin(.873*t)})],
+  ['Run',3,({t})=>({z:t*4.8,stride:t*4.8/(.7+.074*4.8),moving:4.8})],
+  ['Reach',2,({t})=>({ready:.88,strike:clamp((t-.21)/.643),hand:-1})],
+  ['Brace',2.4,({t})=>({guard:clamp(Math.min((t-.28)/.36,(2.17-t)/.37)),shock:clamp((t-.81)/.712)})],
+  ['Watch',3.4,({t})=>({inspect:clamp(Math.min((t-.2)/.94,(3.2-t)/.7))})]
 ]
 const names=process.argv.slice(2)
 for(const name of names.length?names:Object.keys(actors)){
@@ -36,7 +44,7 @@ for(const name of names.length?names:Object.keys(actors)){
     return model.accessors.length-1
   }
   model.animations=[]
-  for(const [clip,duration,scene] of scenes){
+  for(const [clip,duration,scene] of name==='Kit'?kitScenes:scenes){
     const actor=new actors[name](pose.reset().fk())
     const channels=[],samplers=[]
     const frames=Math.ceil(duration*fps)+1
