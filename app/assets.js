@@ -5,10 +5,28 @@ import pools from '../world/pools.js'
 import {maps} from '../world/reflections.js'
 import {pages} from '../world/bills.js'
 
+const lightPages=import.meta.env.PROD?__LIGHT_PAGES__:{}
+
+async function download(url,length){
+  for(let attempt=0;;attempt++){
+    try{
+      const res=await fetch(url,attempt?{cache:'reload'}:undefined)
+      if(!res.ok)throw Error('Could not load '+url+' ('+res.status+')')
+      const data=await res.blob()
+      if(length&&data.size!==length)throw Error('Incomplete lighting page '+url)
+      return data
+    }catch(error){
+      if(!length||attempt>=2)throw error
+      await new Promise(done=>setTimeout(done,240*(attempt+1)))
+    }
+  }
+}
+
 async function bitmap(url){
-  const res=await fetch(url)
-  if(!res.ok)throw Error('Could not load '+url+' ('+res.status+')')
-  return createImageBitmap(await res.blob(),{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+  const pages=lightPages[url]
+  const source=pages?new Blob(await Promise.all(pages.map(([path,n])=>download(path,n))),{type:'image/png'})
+    :await download(url)
+  return createImageBitmap(source,{premultiplyAlpha:'none',colorSpaceConversion:'none'})
 }
 
 export async function picture(url,repeat=false){
