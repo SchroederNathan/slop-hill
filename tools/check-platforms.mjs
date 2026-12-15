@@ -17,8 +17,8 @@ const browser=await engine.launch(options)
 const base='.work/platforms/'
 mkdirSync(base,{recursive:true})
 try{
-  for(const game of names.length?names:['the-bell-below','low-water']){
-    assert(['the-bell-below','low-water'].includes(game))
+  for(const game of names.length?names:['slop-hill','low-water']){
+    assert(['slop-hill','the-bell-below','low-water'].includes(game))
     const errors=[]
     const page=await browser.newPage({viewport:{width:1198,height:672}})
     page.on('pageerror',e=>{errors.push(e.message);console.log('error',e.message.slice(0,600))})
@@ -33,10 +33,14 @@ try{
     const local=!!process.env.LOCAL
     const port=game==='low-water'?5173:5174
     const origin=local?'http://127.0.0.1:'+port+'/':'https://'+game+'.pages.dev/'
-    const slot=game+'/1'
+    const slot=game==='low-water'?'low-water/1':'the-bell-below/1'
     try{
       await page.goto(origin,{timeout:78000,waitUntil:'domcontentloaded'})
       await page.waitForFunction(()=>document.documentElement.dataset.ready||!document.getElementById('retry').hidden,null,{timeout:78000})
+      if(game!=='low-water'){
+        assert.match(await page.title(),/^SLOP HILL/)
+        assert.equal(await page.getAttribute('#intro h1 img','alt'),'SLOP HILL')
+      }
       const state=await page.evaluate(()=>{
         const gl=document.querySelector('canvas#view').getContext('webgl2')
         return {ready:!!document.documentElement.dataset.ready,load:document.getElementById('load').textContent,

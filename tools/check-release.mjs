@@ -8,7 +8,7 @@ import {setTimeout as delay} from 'node:timers/promises'
 const config=JSON.parse(readFileSync('wrangler.jsonc','utf8').replace(/^\s*\/\/.*$/gm,''))
 const {manifest,files}=JSON.parse(readFileSync('.work/pages.json','utf8'))
 const types=new Map(files.map(x=>[x.key,x.metadata.contentType.split(';')[0]]))
-const origin='https://'+config.name+'.pages.dev/'
+const origin=process.env.BASE||'https://'+config.name+'.pages.dev/'
 const entries=Object.entries(manifest)
 const failures=[]
 let cursor=0,bytes=0,retried=0
