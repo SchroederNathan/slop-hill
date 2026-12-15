@@ -443,7 +443,8 @@ export class Journey {
     if(this.photos.active)this.photos.compose()
     this.draw()
     if(this.photos.active)this.photos.draw()
-    audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,view.heard)
+    audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,
+      view.heard,view.u.immersed.value?2:view.highWater?1:0)
     hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
   }
   draw(){

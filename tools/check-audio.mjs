@@ -45,15 +45,45 @@ try{
     src.update(f,8,{amount:1,name:'cinema'},.5,false)
     if(src.song)bad.push('switch')
     src.stopVoice()
+    const {eddies,hydrophone}=await import('/app/hydrophone.js')
+    const flow=eddies()
+    if(flow[0]!==flow.at(-1)||!flow.every(Number.isFinite))bad.push('bubble loop')
+    const pressure=Math.sqrt(flow.reduce((sum,s)=>sum+s*s,0)/flow.length)
+    if(pressure<.08||pressure>.19)bad.push('tide level')
+    const test=async immersion=>{
+      const ctx=new OfflineAudioContext(2,48000,48000)
+      const shell=hydrophone(ctx,ctx.destination)
+      const osc=ctx.createOscillator(),voice=ctx.createOscillator()
+      osc.frequency.value=3900
+      voice.frequency.value=1700
+      osc.connect(shell.input)
+      voice.connect(ctx.destination)
+      osc.start();voice.start()
+      shell.update(immersion)
+      const buf=await ctx.startRendering(),x=buf.getChannelData(0)
+      const bin=f=>{
+        let re=0,im=0
+        for(let i=24000;i<48000;i++){
+          const phase=2*Math.PI*f*i/48000
+          re+=Math.sin(phase)*x[i];im+=Math.cos(phase)*x[i]
+        }
+        return Math.hypot(re,im)/12000
+      }
+      return [bin(3900),bin(1700)]
+    }
+    const dry=await test(0),wet=await test(2)
+    if(!(dry[0]>.95&&wet[0]<.05&&Math.abs(dry[1]-wet[1])<.02))bad.push('submerged mix')
+    for(const n of [1,2,0])src.update(f,8,{amount:0,name:''},0,false,0,Infinity,[],n)
     src.pause(true)
     src.pause(false)
     await src.ctx.close()
-    return {rms,bad}
+    return {rms,bad,dry,wet}
   })
   assert.deepEqual(errors,[])
   const {default:calls}=await import('../world/voices.js')
   assert.equal(results.rms.length,7+calls.length)
   for(const [name,n] of results.rms)assert(n>.008&&n<.7,name)
   assert.deepEqual(results.bad,[])
+  console.log('Surface and voice amplitudes',results.dry,'and underwater',results.wet)
   console.log('Decoded',results.rms.length,'tracks, all timed captions and all 34 sound effects')
 }finally{await browser.close()}

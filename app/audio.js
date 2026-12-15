@@ -1,3 +1,4 @@
+import {hydrophone} from './hydrophone.js'
 import clips from './sounds.js'
 import {engineTone,radial,rate} from './radial.js'
 import {telephone} from '../world/exchange.js'
@@ -70,8 +71,9 @@ export class QuayAudio {
         this.master=gain(ctx,limiter,0)
         this.tail=roomTail(ctx,this.master)
         this.mail=effects(ctx)
-        this.bus=gain(ctx,this.master,1)
-        this.bus.connect(this.tail)
+        this.water=hydrophone(ctx,this.master)
+        this.bus=gain(ctx,this.water.input,1)
+        this.water.input.connect(this.tail)
         this.air=filter(ctx,this.bus,8300)
         this.motor=this.oscillator(58,this.bus)
         this.gears=[49,99.7,203].map(n=>this.oscillator(n,this.bus))
@@ -265,8 +267,9 @@ export class QuayAudio {
     volume(power,loudness*level,now,.046)
     volume(hz,cutoff,now,.041)
   }
-  update(f,t,room,weather,voicing,phase=0,flightAge=Infinity,flock=[]){
+  update(f,t,room,weather,voicing,phase=0,flightAge=Infinity,flock=[],water=0){
     if(!this.ctx||!this.air)return
+    this.water.update(water)
     const now=this.ctx.currentTime
     const loop=(id,level,p=0)=>{
       if(!this.loops[id])return
@@ -336,7 +339,7 @@ export class QuayAudio {
       const [d,p]=this.locate(fire.p,f)
       if(d<nearest){nearest=d;where=p}
     }
-    loop('fire',clamp(1-nearest/17)*.847/(1+nearest*.238)*outside*duck,where*.936)
+    loop('fire',water?0:clamp(1-nearest/17)*.847/(1+nearest*.238)*outside*duck,where*.936)
     if(this.ctx.currentTime>=this.thunderAt){
       this.fx('thunder',.42*outside,1,r(-.52,.52))
       this.thunderAt=Infinity
@@ -348,8 +351,8 @@ export class QuayAudio {
       else this.fx('creak',r(.096,.216)*duck,r(.754,1.19),r(-.85,.85))
       this.eventAt=t+r(7.137,17.469)
     }
-    if(f[2]<-61&&t>(this.waveAt||0)){
-      this.fx('wave'+Math.floor(r()*2),.416*clamp((-f[2]-61)/17),r(.65,1.1),r(-.7,.7))
+    if((water===1||f[2]<-61)&&t>(this.waveAt||0)){
+      this.fx('wave'+Math.floor(r()*2),.416*(water===1?.67:clamp((-f[2]-61)/17)),r(.65,1.1),r(-.7,.7))
       this.waveAt=t+r(1.16,2.28)
     }
     // The hum narrows to a single beat when the tuner locks.
