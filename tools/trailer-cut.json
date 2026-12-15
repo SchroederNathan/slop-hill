@@ -1,0 +1,17 @@
+[
+  {"scene":"hands",     "end":54,  "iris":8,   "focus":"watch", "samples":36},
+  {"scene":"square",    "end":120, "iris":2.2, "focus":[8.9,6.4]},
+  {"scene":"projector", "end":188, "iris":3.2, "focus":[1.23,12.8,0.07,0.53], "samples":52},
+  {"scene":"ward",      "end":252, "iris":2.4, "focus":[8.9,7.8]},
+  {"scene":"black",     "end":259},
+  {"scene":"receiver",  "end":318, "iris":4,   "focus":[0.81,0.577,0.01,0.98], "samples":48},
+  {"scene":"ship",      "end":386, "iris":2,   "focus":31},
+  {"scene":"fire",      "end":441, "iris":1.8, "focus":[3.21,4.17,0.12,0.7]},
+  {"scene":"crawl",     "end":474, "iris":2.2, "focus":[3,1.83]},
+  {"scene":"clapper",   "end":499, "iris":3.5, "focus":1.93},
+  {"scene":"nave",      "end":540, "iris":2,   "focus":[4.33,2.1]},
+  {"scene":"mouth",     "end":570, "iris":3.5, "focus":[1.96,1.18], "samples":32},
+  {"scene":"black",     "end":583},
+  {"scene":"caller",    "end":642, "iris":2,   "focus":[5.31,3.63]},
+  {"scene":"coast",     "end":720, "iris":5.6, "focus":24}
+]
