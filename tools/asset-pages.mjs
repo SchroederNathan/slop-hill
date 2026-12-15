@@ -1,4 +1,4 @@
-// Split encoded bytes, keeping the PNG's 8-bit lighting coefficients intact.
+// Keep the original GLB and PNG streams intact across independently cached requests.
 // The browser can download pages concurrently and re-request a single page.
 import {readFileSync,writeFileSync,unlinkSync} from 'node:fs'
 import {join,resolve} from 'node:path'
@@ -6,17 +6,20 @@ import {createHash} from 'node:crypto'
 import {strict as assert} from 'node:assert'
 
 const span=1280*1024
-export function lightPages(){
+export function assetPages(){
   const sources=new Map(),pages=new Map(),index={}
-  for(const name of ['atlas','probes']){
-    const path='/light/'+name+'.png'
+  for(const path of [
+    '/light/atlas.png','/light/probes.png',
+    '/cast/Clerk.glb','/cast/Creel.glb','/cast/Toller.glb','/cast/Kit.glb',
+  ]){
+    const prefix=path.slice(0,path.lastIndexOf('.'))
     const bytes=readFileSync('public'+path)
     sources.set(path,bytes)
     const parts=index[path]=[]
     for(let start=0;start<bytes.length;start+=span){
       const chunk=bytes.subarray(start,start+span)
       const id=createHash('sha256').update(chunk).digest('hex').slice(0,16)
-      const key='/light/'+name+'-'+id+'.bin'
+      const key=prefix+'-'+id+'.bin'
       pages.set(key,chunk)
       parts.push([key,chunk.length])
     }
@@ -24,7 +27,7 @@ export function lightPages(){
   function verify(dir){
     for(const [path,bytes] of sources){
       const decoded=Buffer.concat(index[path].map(([key])=>readFileSync(join(dir,key))))
-      assert(decoded.equals(bytes),'Incomplete lighting data in '+dir+path)
+      assert(decoded.equals(bytes),'Incomplete asset in '+dir+path)
     }
   }
   function emit(dir){

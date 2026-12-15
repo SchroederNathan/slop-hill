@@ -6,7 +6,16 @@ import pools from '../world/pools.js'
 import {maps} from '../world/reflections.js'
 import {pages} from '../world/bills.js'
 
-const lightPages=import.meta.env.PROD?__LIGHT_PAGES__:{}
+const assetPages=import.meta.env.PROD?__ASSET_PAGES__:{}
+
+async function complete(url,data,length){
+  if(data.size!==length)return false
+  // Secure contexts can also detect a same-size stale response.
+  if(!globalThis.crypto?.subtle)return true
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',await data.arrayBuffer()))
+  const hex=Array.from(hash.subarray(0,8),b=>b.toString(16).padStart(2,'0')).join('')
+  return url.endsWith('-'+hex+'.bin')
+}
 
 async function download(url,length){
   for(let attempt=0;;attempt++){
@@ -14,7 +23,7 @@ async function download(url,length){
       const res=await fetch(url,attempt?{cache:'reload'}:undefined)
       if(!res.ok)throw Error('Could not load '+url+' ('+res.status+')')
       const data=await res.blob()
-      if(length&&data.size!==length)throw Error('Incomplete lighting page '+url)
+      if(length&&!(await complete(url,data,length)))throw Error('Corrupt asset page '+url)
       return data
     }catch(error){
       if(!length||attempt>=2)throw error
@@ -23,10 +32,14 @@ async function download(url,length){
   }
 }
 
+export async function asset(url,type){
+  const pages=assetPages[url]
+  if(!pages)return download(url)
+  return new Blob(await Promise.all(pages.map(([path,n])=>download(path,n))),{type})
+}
+
 async function bitmap(url){
-  const pages=lightPages[url]
-  const source=pages?new Blob(await Promise.all(pages.map(([path,n])=>download(path,n))),{type:'image/png'})
-    :await download(url)
+  const source=await asset(url,'image/png')
   return createImageBitmap(source,{premultiplyAlpha:'none',colorSpaceConversion:'none'})
 }
 

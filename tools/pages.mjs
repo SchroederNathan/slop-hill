@@ -1,4 +1,4 @@
-import {lightPages} from './light-pages.mjs'
+import {assetPages} from './asset-pages.mjs'
 import bundles from '../world/bundles.js'
 // Prepare content-addressed assets for Pages Direct Upload. "cf pages deploy"
 // in cf 1.1 cannot upload a directory. After the Pages API accepts the missing
@@ -27,7 +27,7 @@ for(const dirent of readdirSync(dist,{recursive:true,withFileTypes:true})){
   byHash.set(hash,{key:hash,metadata:{contentType:mime[ext]},file,size:bytes.length})
   size+=bytes.length
 }
-lightPages().verify(dist)
+assetPages().verify(dist)
 for(const key of ['/index.html','/runtime/the-bell-below.wasm',...bundles.map(({file})=>'/salvage/'+file)]){
   if(!manifest[key])throw Error('Incomplete game, missing '+key)
 }

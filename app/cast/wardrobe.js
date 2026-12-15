@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {clone} from 'three/addons/utils/SkeletonUtils.js'
 import {MeshoptDecoder} from 'meshoptimizer/decoder'
 import {lightDefines} from '../lights.js'
-import {stack} from '../assets.js'
+import {asset,stack} from '../assets.js'
 import common from '../shaders/common.glsl?raw'
 import fixtures from '../shaders/fixtures.glsl?raw'
 import probes from '../shaders/probes.glsl?raw'
@@ -18,22 +18,14 @@ const fragmentShader=[
 ].join('\n')
 
 async function skin(loader,name){
-  let failure
-  for(let i=0;i<3;i++)try{
-    const url='/cast/'+name+'.glb'
-    const r=await fetch(url,i?{cache:'reload'}:undefined)
-    if(!r.ok)throw Error('The '+name+' skin is missing')
-    const data=await r.arrayBuffer()
-    if(new DataView(data).getUint32(8,true)!==data.byteLength)throw Error('Interrupted '+name+' download')
-    const model=await loader.parseAsync(data,'')
-    const levels=await model.parser.getDependencies('mesh')
-    if(levels.length!==4)throw Error('Incomplete detail levels in '+name)
-    return [name,{master:model.scene,levels:levels.map(m=>m.geometry)}]
-  }catch(e){
-    failure=e
-    if(i<2)await new Promise(done=>setTimeout(done,320*(i+1)))
-  }
-  throw failure
+  const blob=await asset('/cast/'+name+'.glb','model/gltf-binary')
+  const data=await blob.arrayBuffer()
+  if(data.byteLength<12||new DataView(data).getUint32(8,true)!==data.byteLength)
+    throw Error('Interrupted '+name+' download')
+  const model=await loader.parseAsync(data,'')
+  const levels=await model.parser.getDependencies('mesh')
+  if(levels.length!==4)throw Error('Incomplete detail levels in '+name)
+  return [name,{master:model.scene,levels:levels.map(m=>m.geometry)}]
 }
 
 export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','Toller','Kit']){

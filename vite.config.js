@@ -1,13 +1,13 @@
-import {lightPages} from './tools/light-pages.mjs'
+import {assetPages} from './tools/asset-pages.mjs'
 
 export default ({command})=>{
   if(command!=='build')return {server:{port:5174,strictPort:true}}
-  const lighting=lightPages()
+  const assets=assetPages()
   return {
-    define:{__LIGHT_PAGES__:JSON.stringify(lighting.index)},
+    define:{__ASSET_PAGES__:JSON.stringify(assets.index)},
     plugins:[{
-      name:'the-bell-below-light-pages',
-      writeBundle({dir}){lighting.emit(dir)},
+      name:'the-bell-below-asset-pages',
+      writeBundle({dir}){assets.emit(dir)},
     }],
   }
 }
