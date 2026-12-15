@@ -2,6 +2,8 @@
 // Keep the telephone sightline through Exchange Square open to the sky.
 import {mat,M,TAU,random,rot,add,Z} from './build.js'
 import {slab,scatter} from './fragments.js'
+import {streetLevel} from './ground.js'
+import {windfall} from './leaves.js'
 import {tree,bed,turf} from './reclamation.js'
 
 export const streetTrees=[
@@ -25,12 +27,13 @@ export const streetTrees=[
 ]
 const spalled=mat('crack',0x685f53,1.114)
 const slate=mat('asphalt',0x7c8186,.944)
-function brokenBed(w,p,size,r){
+function brokenBed(w,p,size,r,surface){
   const [x,,z]=p
   w.deposits.push([x,z,size*.947,size*1.819,.166,.984,.916])
   if(w.baking)return
   const span=1.37*size
   const angle=r(0,TAU)
+  windfall(w,p,2.716*span,3.239*span,angle,204+Math.floor(71*span),r,surface)
   bed(w,p,[span*r(.852,1.441),span*r(.973,1.973)],r)
   w.prop('root_cluster_01',[x,-.177*size,z],angle,.677*size)
   for(let j=0;j<4;j++){
@@ -59,10 +62,21 @@ function brokenBed(w,p,size,r){
   }
 }
 export function gutters(w){
+  const count=w.plants.length
+  for(const [x,z,scale] of streetTrees){
+    const rng=random(79338+Math.floor(x*719+z*434))
+    tree(w,[x,0,z],Math.abs(scale),rng(0,TAU),scale>0)
+  }
+  const surface=w.baking?null:streetLevel(w)
+  if(!w.baking)for(const {id,p,s} of w.plants.slice(0,count)){
+    if(p[1]<-.131||p[1]>.218||p[2]>60&&p[0]<-60||!['jacaranda_tree','tree_small_02'].includes(id))continue
+    const r=random(Math.round(17513*p[0]-523*p[2]))
+    const size=(id==='tree_small_02'?1.223:3.714)*s
+    windfall(w,p,size,size*r(.97,1.712),r(-.729,.798),Math.floor(size*79),r,surface)
+  }
   for(const [x,z,scale] of streetTrees){
     const at=[x,0,z]
-    const rng=random(79338+Math.floor(x*719+z*434))
-    tree(w,at,Math.abs(scale),rng(0,TAU),scale>0)
-    brokenBed(w,at,scale>0?.52+.751*scale:Math.abs(scale)*.379,rng)
+    const rng=random(676913+Math.floor(x*719+z*434))
+    brokenBed(w,at,scale>0?.52+.751*scale:Math.abs(scale)*.379,rng,surface)
   }
 }

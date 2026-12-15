@@ -1,5 +1,6 @@
 // Fracture a roughly elliptical piece of concrete into three strata. The
 // templates are in metres and shared by every instance of that rock type.
+import {leaf,firstLeaf} from './leaves.js'
 import {District,TAU,mat,M,add,Y,random,rot,plus,scale,unit,cross,sub} from './build.js'
 
 const shale=mat('stone',0x8da1a8,.51)
@@ -19,6 +20,7 @@ const types=[
   [6,gravel,worn],[5,cement,damp],
 ]
 export function fragment(k){
+  if(k>=firstLeaf)return leaf(k-firstLeaf)
   const w=new District(),r=random(8581+k*773)
   const [n,cap,side]=types[k]
   const brickShape=k>=6&&k<10

@@ -91,12 +91,12 @@ export function build(bake=false){
   beacons(w)
   wrecks(w)
   traffic(w)
-  gutters(w)
   const coach=omnibus(w)
   passengers(coach)
   stopCord(coach)
   damage(w)
   camp(w)
+  gutters(w)
   lettering(w)
   return w.finish()
 }

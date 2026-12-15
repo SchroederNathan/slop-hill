@@ -473,6 +473,18 @@ void main(){
         metallic=.069;
         slopes*=.39;
     }
+    if(finish==F_LITTER){
+        vec3 fleck=texture(grainMap,st*.932).rgb;
+        float mid=abs(st.x-.5);
+        float rib=1.-smoothstep(.006,.028,mid);
+        float vein=abs(fract((st.y-mid*.31)*9.64)-.5);
+        float dryEdge=smoothstep(.353,.591,mid+.151*fleck.b);
+        base=pow(tint,vec3(2.2))*(.237+.458*d.r+fleck.g*.498+.31*rib+.12*(1.-smoothstep(.04,.13,vein)));
+        base*=1.-.493*dryEdge;
+        metallic=.029;
+        rough=.192+.26*dryEdge+.089*fleck.b;
+        slopes*=.16;
+    }
     if(finish==F_VINYL){
         vec2 uv=vec2(p.z-.53*p.x,p.y+.364*p.z+.72*p.x);
         float grain=texture(grainMap,uv*5.16).g;
