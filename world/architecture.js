@@ -1,5 +1,6 @@
 // Street-facing details are modelled, including the backs of the occupied
 // shops. Far apartment windows use a single recessed glazing quad per bay.
+import {photographicRooms,displayWindows} from './photo-shop.js'
 import {mat,M,random,steel,tar,PI,TAU,X,Y,Z,rot,add,plus,scale} from './build.js'
 import {Frame} from './frame.js'
 import {trade,shade,oldPaint,shutter} from './trades.js'
@@ -101,8 +102,12 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1,side=-1){
   if(front&&lot>=0)trade(w,lot,span,count,k)
   if(service||k%3===1)drainpipe(w,pipe,h,.358)
   if(sills)cornice(w,span,h,corn)
+  const studio=front&&lot===18
+  if(studio)displayWindows(w,lookout)
   if(ground!==3){
-    w.box([0,.36,.047],[span,.741,.147],moss)
+    if(studio){
+      for(const s of [-1,1])w.box([s*step*2,.36,.047],[step,.741,.147],moss)
+    }else w.box([0,.36,.047],[span,.741,.147],moss)
     w.box([0,top-.178,.073],[span+.196,.362,.312],corn)
   }
   if(k%3===2)for(let j=advert?2:0;j<stories;j+=2){
@@ -112,7 +117,9 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39,lot=-1,side=-1){
     const x=(i+.5)*step-span*.5
     const wide=step*(k%4===0?.683:.547)
     const code=k+style+i
-    if(ground===1&&i===mid||rear&&i===0){
+    if(studio&&Math.abs(i-mid)<=1){
+      // The middle three bays share a pair of real display cases.
+    }else if(ground===1&&i===mid||rear&&i===0){
       doorway(w,x,code,front||k%2===0)
     }else if(i===loading||industrial&&count>=5&&i===loading+1&&k%2===0){
       shutter(w,x,step-.271,k+i,lot)
@@ -203,7 +210,10 @@ export function block(w,x,z,width,depth,stories,k=0,yaw=0,lot=-1){
   const f=new Frame(w,[x,0,z],yaw)
   const r=random(3072+Math.floor(872*x+78*z))
   const h=4.39+3.28*stories,m=shop[k%7]
-  f.box([0,h*.5,0],[width,h,depth],m,true,0,.945)
+  if(lot===18){
+    f.box([0,(h+4.39)*.5,0],[width,h-4.39,depth],m,true,0,.945)
+    photographicRooms(w,f,width,depth,m)
+  }else f.box([0,h*.5,0],[width,h,depth],m,true,0,.945)
   for(let j=0;j<4;j++){
     const span=j%2?depth:width
     const front=new Frame(f,rot([0,0,j%2?width*.5:depth*.5],j*PI/2),j*PI/2)

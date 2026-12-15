@@ -81,14 +81,14 @@ export function trade(f,lot,span,count,k){
     const height=r(4.023,5.366)
     shingle(f,'blade'+lot,(k%2?1:-1)*(span*.5-.674),4.116+height*.5,height*.234,height)
   }
-  if(lot%4!==1)f.sign('bill'+lot%8,[door-.082,1.346,.297],.321,.432,0,'paper',0,r(-.137,.083))
-  if(lot%2===0){
+  if(lot!==18&&lot%4!==1)f.sign('bill'+lot%8,[door-.082,1.346,.297],.321,.432,0,'paper',0,r(-.137,.083))
+  if(lot!==18&&lot%2===0){
     f.tube([door+.573,1.076,.329],[door+.616,1.099,.529],.023,brass,7)
     f.tube([door+.298,1.109,.532],[door+.649,1.109,.53],.036,brass,8)
   }
   f.detail(67,()=>{
     for(let i=0;i<count;i++){
-      if(i===mid)continue
+      if(i===mid||lot===18&&Math.abs(i-mid)<=1)continue
       const a=at(i)
       for(let side of [-1,1]){
         f.box([a+side*step*.381,2.017,.111],[.093,2.037,.145],timber)
