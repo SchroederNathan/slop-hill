@@ -15,7 +15,7 @@ try{
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
   page.on('pageerror',e=>errors.push(e.message))
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,253))})
-  await page.goto('http://127.0.0.1:5174/')
+  await page.goto('http://127.0.0.1:5174/'+(preset==='eco'?'?quality=performance':''))
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:60000})
   await page.click('#enter')
   const setup=await page.evaluate(async preset=>{
@@ -26,7 +26,8 @@ try{
     j.settings.difficulty='story'
     j.apply()
     j.resize()
-    return [v.width,v.height,preset,v.r.getContext().getParameter(v.r.getContext().MAX_TEXTURE_IMAGE_UNITS)]
+    if(j.display.loadedTextures!==j.settings.textures)throw Error('Profile requires a texture reload')
+    return [v.width,v.height,preset,j.display.loadedTextures,v.r.getContext().getParameter(v.r.getContext().MAX_TEXTURE_IMAGE_UNITS)]
   },preset)
   console.log('Render',setup)
   const cases=[
