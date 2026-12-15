@@ -34,6 +34,7 @@ import {clinic} from './clinic.js'
 import {diner} from './diner.js'
 import {receivers} from './receivers.js'
 import {access} from './access.js'
+import {traffic} from './traffic.js'
 import {wrecks} from './motor.js'
 import {beacons} from './beacons.js'
 import {reclaim} from './reclamation.js'
@@ -85,6 +86,7 @@ export function build(bake=false){
   wayfinding(w,lots)
   beacons(w)
   wrecks(w)
+  traffic(w)
   damage(w)
   camp(w)
   lettering(w)
