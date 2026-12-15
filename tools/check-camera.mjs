@@ -102,6 +102,29 @@ try{
     await page.waitForFunction(()=>document.querySelector('#ocular-scale').textContent==='4×')
     await act('pause','Escape')
     await visible('#pause-menu')
+    if(!touch){
+      // Retain one old Blob print alongside the byte-backed format.
+      await page.evaluate(async name=>{
+        const db=await new Promise((resolve,reject)=>{
+          const task=indexedDB.open(name)
+          task.onsuccess=()=>resolve(task.result)
+          task.onerror=()=>reject(task.error)
+        })
+        const tx=db.transaction(['prints','negatives'],'readwrite')
+        const list=tx.objectStore('prints'),images=tx.objectStore('negatives')
+        const first=list.openCursor()
+        first.onsuccess=()=>{
+          const record=first.result.value
+          const asJpeg=bytes=>new Blob([bytes],{type:'image/jpeg'})
+          record.thumb=asJpeg(record.thumb)
+          first.result.update(record)
+          const img=images.get(record.id)
+          img.onsuccess=()=>images.put(asJpeg(img.result),record.id)
+        }
+        await new Promise((resolve,reject)=>{tx.oncomplete=resolve;tx.onabort=()=>reject(tx.error)})
+        db.close()
+      },'the-bell-below/photographs')
+    }
     await page.reload({timeout:90000})
     await begin()
     await act('pause','Escape')

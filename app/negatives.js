@@ -27,6 +27,10 @@ function query(db,write,run){
   })
 }
 
+// Private WebKit can accept ordinary bytes in IndexedDB while rejecting
+// a Blob in the very same transaction. Read both encodings of old prints.
+const photograph=data=>data instanceof ArrayBuffer?new Blob([data],{type:'image/jpeg'}):data
+
 export class Roll {
   constructor(){
     this.loose=new Map()
@@ -37,9 +41,10 @@ export class Roll {
   async keep(print,negative){
     const db=await this.open()
     if(db)try{
+      const [thumb,full]=await Promise.all([print.thumb.arrayBuffer(),negative.arrayBuffer()])
       await query(db,true,(list,images)=>{
-        list.add(print)
-        images.add(negative,print.id)
+        list.add({...print,thumb})
+        images.add(full,print.id)
       })
       return true
     }catch{}
@@ -51,14 +56,17 @@ export class Roll {
   async list(){
     const db=await this.open()
     let prints=[]
-    if(db)prints=await query(db,false,list=>list.getAll())
+    if(db){
+      prints=await query(db,false,list=>list.getAll())
+      for(const p of prints)p.thumb=photograph(p.thumb)
+    }
     for(const {print} of this.loose.values())prints.push({...print,temporary:true})
     return prints.sort((a,b)=>b.taken-a.taken)
   }
   async image(id){
     if(this.loose.has(id))return this.loose.get(id).negative
     const db=await this.open()
-    return db&&query(db,false,(_,images)=>images.get(id))
+    return db&&photograph(await query(db,false,(_,images)=>images.get(id)))
   }
   async remove(id){
     if(this.loose.delete(id))return
