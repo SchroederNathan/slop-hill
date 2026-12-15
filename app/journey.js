@@ -1,3 +1,4 @@
+import {showPrints} from './wexler.js'
 import {CameraKit} from './photographs.js'
 import {Optics} from './optics.js'
 import {ring} from './stop.js'
@@ -222,6 +223,7 @@ export class Journey {
     $('#read h2').textContent=title
     $('#read .writing').textContent=body
     $('#read .signature').textContent=signature
+    showPrints(this,id)
     this.open('read')
   }
   back(){

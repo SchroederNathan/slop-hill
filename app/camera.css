@@ -105,3 +105,38 @@
   #photo-name{font-size:16px;margin:0}
   #lightbox nav{font-size:16px}
 }
+
+/* Prints laid across the bottom of Ruth's letter. The last print rests
+   next to the letter when there is room for both on the table. */
+#read.envelope{width:min(88vw,746px);padding:5vh 0}
+.envelope article{display:grid;grid-template-columns:1fr 1fr;column-gap:7%;align-items:start}
+#read.envelope article{padding:5.6% 6.7% 5.9%}
+.envelope article>*{grid-column:1/-1}
+.envelope .writing,.envelope .signature{font-size:clamp(20px,2.76vh,29px);line-height:1.137;margin-top:.68em}
+#read.envelope .place{padding-bottom:.71em}
+#read.envelope h2{font-size:clamp(26px,4.03vh,50px)}
+#proofs{display:flex;margin:1.84em -1% 0;align-items:center;gap:1.6%}
+#proofs figure{margin:0;flex:1 1 0;padding:1.1% 1% 1.23%;background:#e9dfc4;
+  transform:rotate(3deg);box-shadow:1px 4px 13px #2e201e85;text-align:center}
+#proofs figure:nth-child(2){transform:rotate(-1.7deg)}
+#proofs figure:nth-child(3){transform:rotate(4.72deg)}
+#proofs img{display:block;width:100%;height:auto;aspect-ratio:16/9}
+#proofs figcaption{font:400 clamp(13px,2vh,23px)/1.17 Pen,cursive;padding-top:.28em}
+#film-help{color:var(--paper);font:400 clamp(13px,1.76vh,18px)/1.5 system-ui,sans-serif;margin-top:2.1em;text-shadow:0 1px 6px #000}
+.envelope .back{margin-top:.883em}
+#proofs:has(:only-child){margin:1.87em 0 .9em}
+#proofs figure:only-child{padding:2.7%}
+@media(min-width:780px){
+  #read.envelope:has(figure:only-child){width:min(86vw,1040px)}
+  .envelope:has(figure:only-child) :is(.writing,.signature){grid-column:1}
+  #proofs:has(figure:only-child){grid-area:3/2/5;align-self:center}
+}
+@media(max-width:610px){
+  #proofs{margin-top:1.06em}
+  #proofs figure{min-width:0;padding:1.4% 1%}
+  .envelope .writing,.envelope .signature{font-size:clamp(19px,2.51vh,24px)}
+}
+@media(max-height:490px){
+  .envelope .writing,.envelope .signature{font-size:20px}
+  #film-help{margin-top:1.62em}
+}

@@ -1,5 +1,6 @@
+import {studio,tray,prints,picture,proof} from '../world/exposures.js'
 import {houses} from '../world/postal.js'
-import {has,heard,postCount,notes,noteCount,receivers,active,nameOf} from './story.js'
+import {has,heard,postCount,printCount,notes,noteCount,receivers,active,nameOf} from './story.js'
 import {surveySheet,degrees} from './cartography.js'
 import {feet,Pilot,length} from './pilot.js'
 import {approach} from '../world/bearings.js'
@@ -9,12 +10,14 @@ const $=s=>document.querySelector(s)
 const red='#9e351d',ink='#354c47',paper='#efe3bc',blue='#1d6568'
 const size=356
 const sheets=new WeakMap()
-const stops=[19,21,26,14,15,23,30,36,25,27,28,29,20,22,13,12,8,6,24,10]
+const stops=[19,21,studio,26,14,15,23,30,36,25,27,28,29,20,22,13,12,8,6,24,10]
 const landmark={25:'Lost property office',14:'Orpheum cinema',15:'Coast Radio',19:'Glassy Point light',23:'Winter Garden',24:'St. Clair chapel',30:'Air Post seaplane',36:'Route 9 bus'}
 function mark([id,x,,z],bits){
   const done=has(bits,id)
   const fill=done?blue:ink
-  const icon=id>=31&&id<=34?`<rect x="-6" y="-4.2" width="12" height="8.4" rx=".77" fill="${done?blue:red}" stroke="${paper}" stroke-width=".82"/>
+  const icon=picture(id)||id===studio||id===tray?`<circle r="6.1" fill="${done?blue:red}" stroke="${paper}" stroke-width=".83"/>
+      <circle r="3.22" stroke="${paper}" stroke-width="1.1" fill="none"/>
+      <circle r=".92" fill="${paper}"/>`:id>=31&&id<=34?`<rect x="-6" y="-4.2" width="12" height="8.4" rx=".77" fill="${done?blue:red}" stroke="${paper}" stroke-width=".82"/>
       <path d="M-5 -3L0 .65 5 -3" fill="none" stroke="${paper}" stroke-width=".97"/>`:id<5?`<circle r="6.7" stroke="${paper}" stroke-width=".86" fill="${fill}"/>
       ${done?`<path d="M-2.73 0l1.98 2.1L3.2-2.56" stroke="${paper}" stroke-width="1.52" fill="none"/>`:
         `<text y="3.05" class="number" fill="${paper}">${id+1}</text>`}`:
@@ -31,6 +34,15 @@ function markup(world,frame,focus){
   const selected=has(bits,3)?4:3
   function visible([id]){
     if(id<=2||id===selected)return true
+    // The last two survey plates sit beside other points of interest.
+    // Whichever pin is selected takes priority in the unfolded chart.
+    const eyes=has(bits,studio)
+    const photoPin=(plate,other)=>eyes&&(focus===plate||!has(bits,plate)&&focus!==other)
+    if(id===19&&photoPin(41,19)||id===35&&photoPin(39,35))return false
+    if(id===41)return photoPin(41,19)
+    if(id===39)return photoPin(39,35)||eyes&&postCount(bits)<3
+    if(picture(id))return eyes
+    if(id===tray)return focus===tray||has(bits,studio)&&printCount(bits)===3
     if(id===17||id===18)return has(bits,4)&&(id===18||!has(bits,17))
     // The two spots in the aircraft are less than a marker width apart.
     const bag=(has(bits,30)&&!has(bits,31))||focus===31
@@ -235,6 +247,22 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
     }
     if(postCount(bits)===3)row(post,35,'Exchange Square',has(bits,35)?'Answered':focus===35?'Tracking':'Track')
   }
+  const negatives=$('#negatives')
+  const filmed=has(bits,studio)
+  $('#film-tab').hidden=!filmed
+  negatives.replaceChildren()
+  if(filmed){
+    for(const p of prints){
+      row(negatives,p.id,p.place,has(bits,p.id)?'Exposed':focus===p.id?'Tracking':p.power+'×')
+      const image=new Image()
+      image.src=proof(p.id)
+      image.alt=p.title
+      negatives.lastElementChild.prepend(image)
+    }
+    if(printCount(bits)===3)row(negatives,tray,'Wexler darkroom',has(bits,tray)?'Return':focus===tray?'Tracking':'Develop')
+    row(negatives,studio,'Ruth’s envelope','Read',true)
+    if(has(bits,tray))row(negatives,tray,notes[tray][0],'Read',true)
+  }
   papers.replaceChildren()
   for(const [id,[title,place]] of Object.entries(notes)){
     const found=has(bits,id)
@@ -250,7 +278,7 @@ export function logbook(world,frame,tracked,touch,follow,read,tab){
     }
   }
   for(const b of tabs)b.onclick=()=>index(b.dataset.tab)
-  index(tab??(focus>=31&&focus<=35?'post':focus<0||stops.includes(focus)?'places':focus<5||focus===17||focus===18?'targets':'papers'))
+  index(tab??(filmed&&(picture(focus)||focus===tray)?'negatives':focus>=31&&focus<=35?'post':focus<0||stops.includes(focus)?'places':focus<5||focus===17||focus===18?'targets':'papers'))
   plot(focus)
   $('#bindings').textContent=touch?'Drag to pan. Pinch to zoom. Tap a point to plot a route. Use the antenna while walking to check your bearing.':
     'Drag or use arrows to pan  ·  Scroll or +/− to zoom  ·  Home to find yourself  ·  R for a bearing  ·  M to close'

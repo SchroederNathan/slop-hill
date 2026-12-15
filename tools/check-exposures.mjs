@@ -3,7 +3,8 @@ import {readFileSync} from 'node:fs'
 import {prints,studio,tray,contact,latent,sight} from '../world/exposures.js'
 import {simulation} from '../app/simulation.js'
 import {build} from '../world/index.js'
-import {has} from '../app/story.js'
+import {has,nextPrint} from '../app/story.js'
+import {approach} from '../world/bearings.js'
 const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/low-water.wasm'))
 const world=build(true)
 const sim=simulation(instance.exports,world)
@@ -48,3 +49,30 @@ for(const p of prints){
 }
 assert.equal(bits,latent+other+2**studio)
 assert(!has(bits,tray))
+
+function examine(id,progress){
+  const s=world.signals.find(([k])=>k===id)
+  sim.spawn([...approach[id],0,0],progress)
+  for(let i=0;i<3;i++)button()
+  assert.equal(aim(s.slice(1,4))[13],id)
+  return button(4)
+}
+const film=examine(studio,other)
+assert.equal(film[14],studio)
+assert.equal(film[12],other+2**studio)
+assert.equal(nextPrint(other),studio)
+assert.equal(nextPrint(film[12]),39)
+for(const id of [studio,...prints.map(p=>p.id)]){
+  const state=bits-2**id
+  const missing=examine(tray,state)
+  assert.equal(missing[14],tray+128)
+  assert.equal(missing[12],state)
+  assert.equal(nextPrint(state),id)
+}
+assert.equal(nextPrint(bits),tray)
+const developed=examine(tray,bits)
+assert.equal(developed[14],tray)
+assert.equal(developed[12],bits+2**tray)
+assert.equal(nextPrint(developed[12]),-1)
+assert.equal(examine(tray,developed[12])[12],developed[12])
+console.log('The envelope, all four missing prerequisites, darkroom and saved print')

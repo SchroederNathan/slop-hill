@@ -1,7 +1,8 @@
+import {picture,studio,tray} from '../world/exposures.js'
 import {clamp} from '../world/build.js'
 import {Tuner} from './tuner.js'
 import {Pilot} from './pilot.js'
-import {active,postCount,objective,interaction,heard,rescued,has,nameOf,notes,noteCount} from './story.js'
+import {active,postCount,printCount,objective,interaction,heard,rescued,has,nameOf,notes,noteCount} from './story.js'
 import voices from '../world/voices.js'
 
 const $=s=>document.querySelector(s)
@@ -86,7 +87,13 @@ export class Hud {
     show(this.task,nav)
     if(nav){
       const tracking=active(bits,this.picked)
-      if(tracking>=31&&tracking<=35){
+      if(tracking===studio||tracking===tray||picture(tracking)){
+        text(this.header,'Wexler Photo   '+printCount(bits)+' / 3')
+        const view=picture(tracking)
+        text(this.goal,tracking===studio?'Find the film envelope':tracking===tray?
+          has(bits,tray)?'Read the last print':'Return to the darkroom':
+          Math.abs(f[132])===tracking?(touch?'Tap the camera':'Raise the camera  ·  P'):'Photograph '+view.title.toLowerCase())
+      }else if(tracking>=31&&tracking<=35){
         text(this.header,'Air Post   '+postCount(bits)+' / 3')
         text(this.goal,tracking===31?'Find Mae’s mailbag':tracking===35?'Check the telephone':
           has(bits,tracking)?'Return to '+nameOf(tracking):'Deliver to '+nameOf(tracking))

@@ -1,7 +1,10 @@
 import {houses} from '../world/postal.js'
+import {studio,tray,prints,picture} from '../world/exposures.js'
 
 export const receivers=['Last Stop Diner','St. Irene Clinic','Gull Line tram','Hesper bridge','Fog signal']
 export const notes={
+  [studio]:['The fourth frame','Wexler Photo','Three pictures came up on a roll I never put through the camera. I know where I stood. I bolted a brass eye to each spot myself.\n\nStand by the eye and match the print. Wait for the water to rise before you press the shutter.\n\nBring all three back here. I left a sheet in the first tray.','Ruth Wexler'],
+  [tray]:['The other shore','Wexler darkroom','At St. Clair we fold a little boat for every person we hear is safe. We put a light in it and send it out past the reef.\n\nThese are coming in.\n\nI took the print home and laid it beside the last birthday card my father sent me. Look how he makes the W.','Ruth'],
   36:['Request stop','Route 9','We took the signs down so nobody would wait on a street corner for a bus that wasn’t coming.\n\nI came back with a boat this morning. I went down the whole route ringing the bell, stopping at every pole. Even the one by the cemetery.\n\nFound a fellow up there in his best black suit. Said he knew I’d be along.','Lenora Bell, driver 964'],
   30:['Flight 715','East Boulevard','Three houses left on my round. I could see all three from the air this morning. Their roofs, anyway.\n\nThe mail is dry. I put the last three letters in the little red bag by the hatch. If the water goes down enough to see the numbers on the doors, will you finish my round?','Mae Dobson, Harbour Air Post'],
   28:['Seven boats','Herring Row','One cork for every boat we sent north of the reef. When a boat makes it home, wind its cork up to the top rail. Everyone on the hill can see them from the kitchen window.\n\nSix up so far. The little one with the blue band is Anthea’s.','Sol, night auctioneer'],
@@ -22,6 +25,8 @@ export const notes={
   13:['Gull Iron Works','West yard','The wind has been lifting the rail right off the ties. We bolted down a gangway from the westbound line to the Hesper this morning.\n\nThe old hull sings like a tuning fork when someone walks across.','Nico'],
 }
 export const has=(bits,id)=>Math.floor(bits/2**id)%2===1
+export const printCount=bits=>prints.filter(p=>has(bits,p.id)).length
+export const nextPrint=bits=>!has(bits,studio)?studio:prints.find(p=>!has(bits,p.id))?.id??(has(bits,tray)?-1:tray)
 export const heard=bits=>+has(bits,0)+has(bits,1)+has(bits,2)
 export const rescued=bits=>has(bits,4)
 export const noteCount=bits=>Object.keys(notes).filter(k=>has(bits,k)).length
@@ -31,6 +36,9 @@ export const nextDelivery=bits=>[31,...houses.map(h=>h.id),35].find(id=>!has(bit
 export const current=bits=>[0,1,2,3,4,17,18].find(id=>!has(bits,id))??(has(bits,30)||has(bits,31)?nextDelivery(bits):-1)
 export function interaction(id,bits){
   if(id<0)return ''
+  if(id===studio)return has(bits,studio)?'Look at Ruth’s prints':'Open the film envelope'
+  if(picture(id))return has(bits,studio)?'Raise the camera':'Inspect the brass eye'
+  if(id===tray)return has(bits,tray)?'Study the last print':nextPrint(bits)===tray?'Develop the last print':'Inspect the blank sheet'
   if(id===37)return 'Pull the bell cord'
   if(id===31)return has(bits,31)?'Check Mae’s round':'Take the three letters'
   if(id>=32&&id<=34)return !has(bits,31)?'Check the letter slot':has(bits,id)?'Knock again':'Post a letter'
@@ -51,5 +59,5 @@ export function interaction(id,bits){
 
 const sights={37:'Route 9 bell cord',31:'Mae’s mailbag',35:'Exchange Square',...Object.fromEntries(houses.map(h=>[h.id,h.name])),
   14:'Orpheum projector',15:'Glassy Point beacon',17:'Window booth',18:'Landing 3',21:'Mercy Pier wheel',26:'St. Clair belfry',27:'Luggage line',29:'Harbour tally'}
-export const nameOf=id=>receivers[id]||sights[id]||notes[id]?.[1]
+export const nameOf=id=>receivers[id]||sights[id]||notes[id]?.[1]||picture(id)?.place
 export const active=(bits,selected)=>selected>=0?selected:current(bits)

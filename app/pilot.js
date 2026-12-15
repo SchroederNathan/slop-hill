@@ -23,6 +23,11 @@ const close=(a,b,r)=>flat(a,b)<r&&Math.abs(a[1]-b[1])<.52
 function instruction(id,p,q,last){
   if(last)return nameOf(id)
   const [x,y,z]=q,up=y-p[1]>.89,down=p[1]-y>.89
+  if(x>17.83&&x<29.12&&z>91.52&&z<107.41){
+    if(z>102)return 'Wet bench'
+    if(z>99.33)return 'Behind the curtain'
+    return id===42?'Darkroom door':'Wexler Photo'
+  }
   if(x< -14&&x> -21&&z>5.9&&z<26.13)return 'Gull Line stairs'
   if(Math.abs(x+25.81)<2&&z> -2.3&&z<3.7&&y>6.2)return 'Boarding plank'
   if(y>7&&x< -14&&z> -11&&z< -1&&x> -26)return down?'Boarding plank':'Main deck'
