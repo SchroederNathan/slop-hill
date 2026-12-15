@@ -9,6 +9,7 @@ from model import (Rig, X, Y, Z, SKIN, GUM, ENAMEL, HAIR, CANVAS, WOOL, RUBBER, 
                    BRASS, CORD, INK, SHELL, THREAD, GLASS, smooth, sat, gauss, unit, vec,
                    shade, mix, blend, chain, rgb, loft)
 from glb import export
+from hands import finger_bones, hand
 
 sides = [(1, '_L'), (-1, '_R')]
 
@@ -35,6 +36,7 @@ def armature():
         r.add('Ankle'+s, 'Knee'+s, [side*.151, .121, -.014])
         r.add('Toe'+s, 'Ankle'+s, [side*.155, .057, .144])
         r.add('Tail'+s, 'Hips', [side*.122, .944, -.116])
+        finger_bones(r, side, s, 'tide', 1.314)
     return r
 
 
@@ -215,6 +217,9 @@ def neck(m):
 def sculpt(m):
     m.mark('Face')
     head(m)
+    m.mark("Hands")
+    for side, s in sides:
+        hand(m, side, s, "tide", 1.314)
 
 
 if __name__ == '__main__':
