@@ -16,10 +16,11 @@ try{
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,550))})
   await page.goto('http://127.0.0.1:5174/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:60000})
-  for(const kind of ['Clerk','Creel','Toller']){
-    const data=await page.evaluate(({kind,images})=>{
+  for(const quality of ['balanced','eco','high','ultra','native'])for(const kind of ['Clerk','Creel','Toller']){
+    const data=await page.evaluate(({kind,quality,images})=>{
       const {view:v}=lab,{camera,cast,r}=v
       lab.freeze(true)
+      v.resize(innerWidth,innerHeight,quality,1)
       Object.assign(v.options,{rain:0,temporal:true,film:0,water:true})
       lab.shot(-1.82,0,28,.0,0,7.2)
       const f=lab.frame
@@ -60,7 +61,7 @@ try{
           swept.push(level)
         }
       }
-      for(const [d,k] of changes.slice(0,3)){
+      for(const [d,k] of changes.slice(0,changes.length/2)){
         const levels=new Set()
         one(d-.18)
         for(let i=0;i<14;i++)levels.add(one(d+Math.sin(i*2)*.029))
@@ -110,14 +111,18 @@ try{
       }
       camera.position.copy(origin)
       return {swept,changes:changes.map(([d])=>+d.toFixed(2)),zoom,far,stills,samples,gl:r.getContext().getError()}
-    },{kind,images:!!shots&&!phone})
+    },{kind,quality,images:!!shots&&!phone&&quality==='high'})
     const {stills,...result}=data
     if(stills.length)writeFileSync('.work/shots/'+shots+kind+'.png',Buffer.from(stills[0],'base64'))
-    console.log(phone?'portrait':'wide',kind,result)
-    assert.deepEqual(result.swept,[3,2,1,0,1,2,3])
+    console.log(phone?'portrait':'wide',quality,kind,result)
+    // Performance caps body meshes at the second level, even when zoomed.
+    const low=quality==='eco'
+    assert.deepEqual(result.swept,low?[3,2,1,2,3]:[3,2,1,0,1,2,3])
+    assert.equal(result.zoom,low?1:0)
     assert.equal(result.gl,0)
     assert(result.zoom<result.far)
-    for(let i=0;i<3;i++)assert(result.changes[i]<result.changes[5-i])
+    const {changes}=result
+    for(let i=0;i<changes.length/2;i++)assert(changes[i]<changes.at(-1-i))
   }
   await page.close()
  }
