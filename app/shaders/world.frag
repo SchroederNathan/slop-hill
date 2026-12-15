@@ -463,6 +463,14 @@ void main(){
         rough=.333+.319*grain.b+.136*bare;
         slopes*=.257+.53*bare;
     }
+    if(finish==F_FLYING){
+        // The airframe in flight has its original enamel finish. Use UVs
+        // for the small scuffs so they move with the plane.
+        base=pow(tint,vec3(2.2))*(.829+.188*texture(grainMap,st*1.739).r);
+        slopes*=.074;
+        metallic=.141;
+        rough=.27;
+    }
     if(finish==F_SAFETY){
         slopes*=.016;
         base=vec3(.031,.043,.037);
@@ -647,6 +655,7 @@ void main(){
         c=mix(c,colour*(vec3(.087,.131,.124)+lit*sunTint*(.292+.412*spread+.77*back)),.674);
     }
     #endif
+    if(finish==F_FLYING)c+=pow(tint,vec3(2.2))*vec3(.073,.083,.081)*(.627-.317*ng.y);
     if(finish==43.||finish==69.){
         // Intersect the sight line through a pane with the walls of a room.
         // Off-axis views expose the return walls and the back of the sill.

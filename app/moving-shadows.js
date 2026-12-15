@@ -51,6 +51,11 @@ export function movingShadows(view,world,shadow){
     draw(0,u.boatPosition.value,11.4,26,170,p,time)
     draw(1,bell,5.1,11,78,p,time-view.bellAt<26?time:-1)
     draw(2,goods,12,22,63,p,view.bagStamp)
-    draw(3,view.tallyCentre,5.14,15,47,p,time)
+    // The square is well outside the range of the market machinery.
+    // Reuse that tile for the length of the flight and the long shadow
+    // down on Quay Street. Keep enough depth to reach the road.
+    if(view.inFlight&&p.distanceToSquared(view.tallyCentre)>47*47){
+      draw(3,view.aircraftCentre,11.732,124,169,p,time)
+    }else draw(3,view.tallyCentre,5.14,15,47,p,time)
   }
 }

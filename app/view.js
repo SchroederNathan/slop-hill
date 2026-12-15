@@ -1,4 +1,5 @@
 import {goodsLine} from './luggage.js'
+import {flypast} from './flypast.js'
 import {fleet} from './fleet.js'
 import {deliveries} from './deliveries.js'
 import {positions} from '../world/reflections.js'
@@ -147,6 +148,7 @@ export class View {
     const window=material(u,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
     fleet(this,world.vehicles,window,makeGeometry)
     deliveries(this,enamel,makeGeometry)
+    flypast(this,enamel,makeGeometry)
     this.occlusion=new Occlusion(world.occluders)
     this.buildings=[]
     this.objects=[]
@@ -308,6 +310,7 @@ export class View {
     this.updateLuggage(frame,p)
     this.updateTally(frame[12],time,p)
     this.updatePost(frame,time,p)
+    this.updateFlight(time)
     this.updateShadows(p,time)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff

@@ -1,3 +1,4 @@
+import {followPlane} from './flypast.js'
 import {has,nextDelivery,postCount} from './story.js'
 
 export function posting(call,focus){
@@ -34,6 +35,7 @@ export function postEvent(j,id,was){
     audio.fx('switch',.739,.711,.037,.216)
     j.transmission(9,.717)
     view.flightAt=j.call.at
+    if(j.settings.sway)j.input.follow=followPlane(frame,j.call.at-j.t)
     hud.taskTime=0
     return
   }
