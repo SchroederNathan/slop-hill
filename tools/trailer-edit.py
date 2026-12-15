@@ -1,4 +1,5 @@
 """Cut the RGB plates, timed score and soft captions into two H.264 editions."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,12 +11,12 @@ from PIL import Image, ImageChops, ImageFilter
 
 width = int(os.getenv('W','3840'))
 height = width*9//20
-fps = 24
-plates = Path('.work/trailer-'+str(width))
-mix = Path('.work/trailer')
+fps = 30
+plates = Path(f'.work/slop-hill-{fps}-{width}')
+mix = Path(f'.work/slop-hill-{fps}-mix')
 out = Path('exports') if width == 3840 else plates
 out.mkdir(exist_ok=True)
-movie = out/'The-Bell-Below.mp4'
+movie = out/'SLOP-HILL.mp4'
 cuts = json.loads(Path('tools/trailer-cut.json').read_text())
 assert cuts[-1]['end'] == 30*fps
 ffmpeg = ['ffmpeg','-nostdin','-y','-loglevel','error']
@@ -37,13 +38,15 @@ def contrast(names, knots):
 grade = ','.join([
     contrast({'square','garden','ship','vigil','caller'},
              '0/0 .064/.045 .172/.113 .271/.215 .381/.37 .53/.567 .742/.758 1/1'),
-    contrast({'wheel','procession'},
+    contrast({'wheel'},
              '0/0 .07/.029 .154/.067 .234/.131 .367/.335 .48/.505 .71/.738 1/1'),
+    contrast({'yard','span'},
+             '0/0 .07/.058 .186/.146 .344/.355 .578/.61 .75/.777 1/1'),
     print_grade,
 ])
 tag = ',setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709'
 space = ['-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv']
-info = ['-metadata','title=The Bell Below','-metadata','comment=In-engine trailer • Morrow Quay',
+info = ['-metadata','title=SLOP HILL','-metadata','comment=In-engine trailer • Morrow Quay',
         '-metadata:s:a:0','language=eng','-movflags','+faststart']
 size = f'{width}x{height}'
 frame_length = 3*width*height
@@ -57,7 +60,7 @@ def smooth(a,b,t):
 class Title:
     """Reveal the distressed title through low, drifting sea mist."""
     def __init__(self):
-        self.word = Image.open('public/type/the-bell-below.webp').convert('RGBA')
+        self.word = Image.open('public/type/slop-hill.webp').convert('RGBA')
         rng = np.random.default_rng(417)
         mist = np.zeros((height//2,width//2),dtype='float32')
         for step in (4,8,16,32,64):
@@ -70,11 +73,12 @@ class Title:
         self.tint = [round(np.clip((v-5)*k,0,255)) for k in (.296,.379,.397) for v in range(256)]
 
     def plate(self, frame, n, count):
-        # Keep the moving sea and its in-engine reflections underneath the type.
-        t = (n+.5)/fps
-        u = t*fps/count
+        # Hold on the moving sea in silence before the first bell strike.
+        lead = cuts[-1]['lead']
+        t = (n+.5-lead)/fps
+        u = (n+.5)/count
         image = ImageChops.multiply(frame.point(self.tint),self.shade)
-        w = round(width*(.357+.019*u+.003*(1-np.exp(-t*5))))
+        w = round(width*(.357+.019*u+.003*(1-np.exp(-max(0,t)*5))))
         h = round(w*self.word.height/self.word.width)
         mark = self.word.resize((w,h),Image.Resampling.LANCZOS)
         x,y = (width-w)//2, int(height*.506-h*.5)
@@ -87,9 +91,11 @@ class Title:
         layer = Image.new('L',image.size)
         layer.paste(stencil,(x,y))
         haze = layer.resize((width//4,height//4)).filter(ImageFilter.GaussianBlur(width*.0028))
-        image.paste((183,179,148),mask=haze.point(lambda v:v*(.06+.15*np.exp(-6*t))).resize(image.size))
+        image.paste((183,179,148),mask=haze.point(lambda v:v*(.06+.15*np.exp(-6*max(0,t)))).resize(image.size))
         image.paste(mark.convert('RGB'),(x,y),stencil)
-        return image.point(lambda v: v*float(smooth(count-1,count-14,n)))
+        # Keep detail in the water until the final frame.
+        fader = (.43+.57*smooth(-.33,.16,t))*smooth(count+.9,count-18,n)
+        return image.point(lambda v: v*float(fader))
 
 
 def source(name):
@@ -115,7 +121,7 @@ def check(path, w, h):
                                        '-of','json',str(path)]))
     v,a = probe['streams'][:2]
     assert v['codec_name']=='h264' and v['pix_fmt']=='yuv420p' and v['color_space']=='bt709'
-    assert (v['width'],v['height'],v['avg_frame_rate'])==(w,h,'24/1')
+    assert (v['width'],v['height'],v['avg_frame_rate'])==(w,h,f'{fps}/1')
     assert int(v['nb_frames'])==30*fps and float(v['duration'])==30
     assert a['codec_name']=='aac' and a['channels']==2 and a['sample_rate']=='48000'
     assert abs(float(a['duration'])-30)<.002 and float(probe['format']['duration'])==30
@@ -151,17 +157,49 @@ def optional_captions(path):
         file.write(bytes([status & ~1]))
 
 
+def verify_capture():
+    # A lossless plate is only reusable with its matching lens, preset and
+    # frame count. A previous take cannot silently enter the Native master.
+    hashes = set()
+    sources = set()
+    start = 0
+    for cut in cuts:
+        scene = cut['scene']
+        log = json.loads((plates/(scene+'.json')).read_text())
+        recipe, gpu = log['recipe'], log['settings']
+        n = cut['end']-start
+        assert (recipe['cut'],recipe['frames'],recipe['fps']) == (cut,n,fps)
+        assert len(log['images']) == n
+        hashes.update(log['images'])
+        sources.add(recipe['source'])
+        assert (gpu['width'],gpu['height'],gpu['scale']) == (width,height,1)
+        assert gpu['fp'] and gpu['textures']=='full' and gpu['aa'] and gpu['bloom']>0
+        assert gpu['shadows']==gpu['detail']==gpu['reflection']==3
+        assert gpu['rays']==gpu['water']==gpu['bounce']==1 and gpu['ao']==4
+        assert recipe['native']['quality']=='native' and recipe['native']['targetFps']=='off'
+        if width==3840:
+            assert recipe['samples']==48 and recipe['exact']==Path('exact.rev').read_text().strip()
+        with (plates/(scene+'.mkv')).open('rb') as f:
+            assert hashlib.file_digest(f,'sha256').hexdigest()==log['sha256'], scene
+        start=cut['end']
+    assert len(hashes)==30*fps and len(sources)==1
+    print('Verified',len(hashes),'different exposures from one camera build',flush=True)
+
+
 def edit():
+    verify_capture()
     # Decode only one plate at a time. Passing raw RGB frames discards the
     # millisecond container timestamps, keeping all cuts at exact frame offsets.
     temp = movie.with_suffix('.partial.mp4')
+    # Convert full-range RGB to video range once. Putting fade before
+    # scale implicitly negotiates limited YUV and lifts black twice.
     convert = 'scale=in_range=full:out_range=tv:out_color_matrix=bt709:flags=lanczos+accurate_rnd'
-    args = ffmpeg+['-f','rawvideo','-framerate','24','-pix_fmt','rgb24','-video_size',size,'-i','pipe:0',
+    args = ffmpeg+['-f','rawvideo','-framerate',str(fps),'-pix_fmt','rgb24','-video_size',size,'-i','pipe:0',
                    '-i',str(mix/'master.wav'),'-i',str(mix/'trailer.srt'),
                    '-map','0:v:0','-map','1:a:0','-map','2:s:0','-filter_threads','4',
-                   '-vf',grade+',fade=in:s=0:n=6,'+convert+',format=yuv420p'+tag,
-                   '-c:v','libx264','-preset','slow' if width==3840 else 'fast','-crf','15',
-                   '-threads','7','-g','48','-profile:v','high',*space,
+                   '-vf','format=gbrp16le,'+grade+','+convert+',format=yuv420p'+tag+',fade=in:s=0:n=7',
+                   '-c:v','libx264','-preset','slow' if width==3840 else 'fast','-crf','14.5','-x264-params','aq-mode=3:aq-strength=0.85',
+                   '-threads','7','-g',str(2*fps),'-profile:v','high',*space,
                    '-c:a','aac','-ar','48000','-b:a','320k','-c:s','mov_text',
                    '-metadata:s:s:0','language=eng','-disposition:s:0','0',*info,str(temp)]
     with sp.Popen(args,stdin=sp.PIPE,bufsize=0) as enc:
@@ -169,10 +207,7 @@ def edit():
         for segment in cuts:
             name,end = segment['scene'],segment['end']
             print(f'{at:3d}  {name:10s} {(end-at)/fps:.3f} s',flush=True)
-            if name=='black':
-                for _ in range(end-at):
-                    enc.stdin.write(bytes(frame_length))
-            elif name=='coast':
+            if name=='coast':
                 title_card(enc.stdin,end-at)
             else:
                 sp.run(source(name)+['-f','rawvideo','pipe:1'],stdout=enc.stdin,check=True)
@@ -192,8 +227,8 @@ def web():
     for bitrate in [5400,4720,4120]:
         args = ffmpeg+['-threads','4','-i',str(movie),'-i',str(mix/'master.wav'),'-map','0:v:0','-map','1:a:0',
                        '-vf',f'scale={w}:{h}:flags=lanczos+accurate_rnd'+tag,'-pix_fmt','yuv420p',
-                       '-c:v','libx264','-threads','7','-g','48','-profile:v','high',
-                       '-preset','slow','-crf','16','-maxrate',f'{bitrate}k','-bufsize',f'{bitrate*2}k',
+                       '-c:v','libx264','-threads','7','-g',str(2*fps),'-profile:v','high',
+                       '-preset','slow','-crf','16','-x264-params','aq-mode=3:aq-strength=0.86','-maxrate',f'{bitrate}k','-bufsize',f'{bitrate*2}k',
                        *space,'-c:a','aac','-ar','48000','-b:a','224k',*info,str(web)]
         sp.run(args, check=True)
         check(web,w,h)
@@ -204,9 +239,9 @@ def web():
 
 
 def assets():
-    # Nine frames after the cut to the incoming call, before the turn.
-    caller = next(cuts[i-1]['end'] for i,c in enumerate(cuts) if c['scene']=='caller')
-    data = sp.check_output(ffmpeg+['-ss',str((caller+9)/fps),'-i',str(movie),'-frames:v','1',
+    # The lit call box on the second pulse leaves room for the title.
+    assert cuts[0]['scene']=='square'
+    data = sp.check_output(ffmpeg+['-ss',str(37/fps),'-i',str(movie),'-frames:v','1',
                                   '-f','rawvideo','-pix_fmt','rgb24','pipe:1'])
     still = Image.frombytes('RGB',(width,height),data)
     poster = out/'poster.webp'
