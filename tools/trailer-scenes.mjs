@@ -47,7 +47,7 @@ export const shots={
     aim:pierPoint([0,14.01,0]),aimEnd:pierPoint([0,14.71,0]),fov:58,fog:.221,rain:.603,clock:18.32},
   nave:{eye:parishPoint([.08,1.415,-10.38]),end:parishPoint([.004,1.12,-7.41]),
     aim:parishPoint([0,6.331,16.325]),aimEnd:parishPoint([0,4.061,16.325]),
-    fov:32,exposure:1.284,fog:.98,
+    fov:32,exposure:1.284,fog:.98,torch:k=>.013+.061*ramp((k-.34)/.65),
     actors:(s,k)=>[{...place('Toller',parishPoint([0,.2,-.43-.55*s]),2.931,1.768),lockFeet:false,cry:.29*ramp(k)}]},
   faces:{eye:[123.85,1.823,107.41],end:[123.54,1.971,108.212],aim:[123.217,2.373,110.678],
     aimEnd:[123.016,2.29,110.731],fov:22,torch:.084,fog:1.27,clock:11.52,exposure:1.171,
