@@ -21,7 +21,7 @@ const euler=new Euler()
 export function rot(x,y,z,order='XYZ',out=Q()){
   return out.setFromEuler(euler.set(x,y,z,order))
 }
-const line=V(),pole=V(),axis=V(),joint=V(),target=V(),local=Q(),parentQ=Q()
+const line=V(),pole=V(),axis=V(),joint=V(),startA=Q(),startB=Q(),local=Q(),parentQ=Q()
 const turn=Q(),prior=Q(),normal=V(),tangent=V()
 function aim(b,delta,rest){
   local.setFromUnitVectors(axis.copy(rest).normalize(),delta.normalize())
@@ -90,9 +90,8 @@ export class Pose {
     a.compute()
     const p=a.at,l1=b.length,l2=c.length
     if(weight<1){
-      b.compute()
-      c.compute()
-      goal=target.copy(c.at).lerp(goal,weight)
+      startA.copy(a.bone.quaternion)
+      startB.copy(b.bone.quaternion)
     }
     line.subVectors(goal,p)
     let d=line.length()
@@ -116,6 +115,12 @@ export class Pose {
       if(weight<1)prior.copy(c.bone.quaternion)
       c.bone.quaternion.copy(b.world).invert().multiply(orientation)
       if(weight<1)c.bone.quaternion.slerp(prior,1-weight)
+    }
+    if(weight<1){
+      a.bone.quaternion.slerp(startA,1-weight)
+      b.bone.quaternion.slerp(startB,1-weight)
+      a.compute()
+      b.compute()
     }
     c.compute()
     return c.at

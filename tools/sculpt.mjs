@@ -63,7 +63,7 @@ try{
     sun([1.6,3,-1.9],0xc0dbff,4.03)
     sun([2,2,1],0xffba9d,.59)
     window.studio={T,scene,mesh,bones,lods,cam,renderer}
-    window.draw=({target=[0,1.104,0],span=2.49,yaw=0,pitch=0,lod=0,pose={},move={},wire=false,exposure=1.11})=>{
+    window.draw=({target=[0,1.104,0],span=2.49,yaw=0,pitch=0,lod=0,pose={},move={},wire=false,exposure=1.11,frame})=>{
       cam.position.set(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch))
         .multiplyScalar(span/(2*Math.tan(cam.fov*Math.PI/360))).add(new T.Vector3(...target))
       cam.lookAt(...target)
@@ -73,7 +73,7 @@ try{
       renderer.toneMappingExposure=exposure
       for(const [name,r] of Object.entries(pose))bones[name].rotation.set(...r)
       for(const [name,t] of Object.entries(move))bones[name].position.add(new T.Vector3(...t))
-      if(window.beforeDraw)window.beforeDraw(window.studio)
+      if(window.beforeDraw)window.beforeDraw(window.studio,frame)
       renderer.render(scene,cam)
       return renderer.info.render.triangles
     }
