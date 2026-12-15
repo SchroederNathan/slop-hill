@@ -10,6 +10,10 @@ export class Frame {
   }
   get baking(){return this.w.baking}
   at(p){return plus(this.p,rot(p,this.yaw))}
+  toWorld(p,yaw=0){
+    const at=this.at(p),turn=this.yaw+yaw
+    return this.w instanceof Frame?this.w.toWorld(at,turn):new Frame(this.w,at,turn)
+  }
   face(a,b,c,d,m,density=0,uv=null,ns=null){
     this.w.face(this.at(a),this.at(b),this.at(c),d&&this.at(d),m,density,uv,ns&&ns.map(n=>rot(n,this.yaw)))
   }

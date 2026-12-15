@@ -70,6 +70,7 @@ export async function materials(world,mobile,progress){
   day.push(...interiors,'remnants')
   const billIndex=day.length
   day.push(...pages)
+  const insertIndex=day.push('inserts')-1
   let done=0
   function advance(){progress(++done/(day.length+layers.length+7))}
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range]=await Promise.all([
@@ -83,5 +84,5 @@ export async function materials(world,mobile,progress){
     fetch('/surface/range.bin').then(r=>r.arrayBuffer()),
   ])
   const groundChart=new T.Vector4(...apron)
-  return {siltIndex,roomIndex,billIndex,groundChart,diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,firstReflection}
+  return {insertIndex,siltIndex,roomIndex,billIndex,groundChart,diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range,firstReflection}
 }

@@ -766,6 +766,19 @@ void main(){
         rough=.114;
         slopes*=.013;
     }
+    if(finish==F_INSERT){
+        base=pow(texture(diffuseMaps,vec3(st,insertIndex)).rgb,vec3(2.2));
+        rough=paint.r<.5?.51:paint.r>2.5?.638:.194;
+        slopes*=.028;
+        metallic=.037;
+    }
+    if(finish==F_BAKELITE){
+        float stain=texture(grainMap,st*4.36).b;
+        base=pow(tint,vec3(2.2))*(.213+.48*d.g+.32*stain);
+        rough=.166+.21*stain;
+        metallic=.117;
+        slopes*=.052;
+    }
     if(finish==F_BATH||printInBath){
         vec2 drift=p.xz*1.144+vec2(.0117,-.0195)*time;
         vec2 q=texture(grainMap,drift).gb-.5;
@@ -818,6 +831,9 @@ void main(){
         c=min(vec3(.072,.036,.021),c*.48)+ash*(.472+cut*.417);
         c+=mix(vec3(.94,.033,.002),vec3(3.13,.531,.011),smoothstep(.45,1.02,pulse))*pulse;
     }
+    if(finish==F_INSERT&&paint.r>.5&&paint.r<2.5){
+        c=meterLight(base,n,v)+min(c,vec3(.37))*.144;
+    }
     if(finish==F_SAFELIGHT){
         float flutes=.5+.5*sin((p.x+p.z*.31+p.y*.89)*287.);
         c=vec3(5.84,.139,.023)*(.652+.116*flutes+.461*saturate(dot(ng,v)));
@@ -861,7 +877,14 @@ void main(){
     if(finish>=54.&&finish<=61.){
         float done=mod(floor(received/exp2(finish-54.)),2.);
         vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
-        c+=finish==61.?vec3(1.302,.827,.32):mix(amber,vec3(.196,1.573,.713),done);
+        vec3 indicator=mix(amber,vec3(.196,1.573,.713),done);
+        if(finish<58.){
+            float lentils=.5+.5*cos(856.*p.y+196.*(p.z+p.x));
+            float rim=1.-saturate(dot(ng,v));
+            float flutes=mix(1.,.72+.412*lentils,1.-smoothstep(.61,2.73,distanceToEye));
+            indicator*=flutes*mix(.493,1.,smoothstep(.82,2.3,distanceToEye))*mix(1.,.041,smoothstep(.04,.58,rim));
+        }
+        c+=finish==61.?vec3(1.302,.827,.32):indicator;
     }
     if(finish==F_POWER)c=mix(vec3(2.27,.56,.056),vec3(.101,2.387,.627),drive);
     if(finish==F_OPTIC){

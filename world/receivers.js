@@ -1,4 +1,5 @@
-import {M,mat,add,sub,rot,scale,Y,X,Z,PI,TAU,steel,tar,random} from './build.js'
+import {instrument} from './instruments.js'
+import {M,mat,add,Y,PI,steel} from './build.js'
 import {Frame} from './frame.js'
 import {shipOrigin,heading} from './channel.js'
 import {trackHeight} from './access.js'
@@ -10,25 +11,14 @@ const pale=mat('grime',0xd4d2af)
 export const lens=(id=7)=>({...M.grime,layer:54+id})
 export const band=[876,942,1028,1064]
 
-// A closed brass cover and the first length of lead remain visible from the
-// other side of each receiver. The station lamp is wired to game progress.
-function set(f,id,y=0){
-  f.prop('vintage_radio_transceiver',[0,y,0],0,1.23)
-  f.signal(id,[0,y+.292,.239],id===3?7:0,band[id])
-  f.box([.453,y+.248,-.033],[.16,.494,.313],grey)
-  f.box([.453,y+.419,.139],[.171,.096,.052],wire)
-  f.box([.453,y+.419,.172],[.117,.051,.028],lens(id))
-  f.tube([.453,y+.438,-.033],[.445,y+1.03,.034],.021,steel,8,.011)
-  f.tube([.445,y+1.03,.034],[.406,y+1.602,.124],.009,gauge,6,.005)
-  f.cable([.433,y+.233,.068],[.11,y+.129,.084],.301,.013,wire)
-  f.cable([0,y+.16,-.204],[-.716,y+.164,-.029],.174,.012,wire)
-  f.wirelight([.08,y+.638,.349],id)
-  // Short run of handwritten paper on the desk.
-  f.sign('note'+(id%4),[-.615,y+.008,.15],.236,.327,0,'paper',-PI/2,.22)
-  if(id!==0){
-    f.box([.453,y+.229,.135],[.218,.107,.022],gauge)
-    f.sign('tune'+id,[.453,y+.229,.151],.211,.096,0,'paper',0,.056)
-  }
+function set(f,id){
+  f.signal(id,[0,.292,.239],id===3?7:0,band[id])
+  f.wirelight([.08,.638,.349],id)
+  // The bridge console has a raised walnut top.
+  if(id===3)f=new Frame(f,[0,.0285,0])
+  f.prop('vintage_radio_transceiver',[0,0,0],0,1.23)
+  instrument(f,id,lens(id))
+  f.sign('note'+id,[-.615,.008,.15],.236,.327,0,'paper',-PI/2,.22)
 }
 export function desk(f,p,yaw=0){
   f.prop('metal_office_desk',p,yaw,1)
