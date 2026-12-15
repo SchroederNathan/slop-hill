@@ -1,4 +1,5 @@
-import {has,heard,notes,noteCount,receivers,active,nameOf} from './story.js'
+import {houses} from '../world/postal.js'
+import {has,heard,postCount,notes,noteCount,receivers,active,nameOf} from './story.js'
 import {surveySheet,degrees} from './cartography.js'
 import {feet,Pilot,length} from './pilot.js'
 import {approach} from '../world/bearings.js'
@@ -13,7 +14,8 @@ const landmark={25:'Lost property office',14:'Orpheum cinema',15:'Coast Radio',1
 function mark([id,x,,z],bits){
   const done=has(bits,id)
   const fill=done?blue:ink
-  const icon=id<5?`<circle r="6.7" stroke="${paper}" stroke-width=".86" fill="${fill}"/>
+  const icon=id>=31&&id<=34?`<rect x="-6" y="-4.2" width="12" height="8.4" rx=".77" fill="${done?blue:red}" stroke="${paper}" stroke-width=".82"/>
+      <path d="M-5 -3L0 .65 5 -3" fill="none" stroke="${paper}" stroke-width=".97"/>`:id<5?`<circle r="6.7" stroke="${paper}" stroke-width=".86" fill="${fill}"/>
       ${done?`<path d="M-2.73 0l1.98 2.1L3.2-2.56" stroke="${paper}" stroke-width="1.52" fill="none"/>`:
         `<text y="3.05" class="number" fill="${paper}">${id+1}</text>`}`:
     `<path d="M0 -4.35L4.35 0 0 4.35 -4.35 0Z" fill="${fill}" stroke="${paper}" stroke-width=".81"/>
@@ -23,17 +25,27 @@ function mark([id,x,,z],bits){
     ${icon}<circle r="8.27" fill="transparent"/></g>
   </g>`
 }
-function markup(world,frame){
+function markup(world,frame,focus){
   const [x,,z,yaw]=frame,bits=frame[12]
   if(!sheets.has(world))sheets.set(world,surveySheet(world))
   const selected=has(bits,3)?4:3
+  function visible([id]){
+    if(id<=2||id===selected)return true
+    if(id===17||id===18)return has(bits,4)&&(id===18||!has(bits,17))
+    // The two spots in the aircraft are less than a marker width apart.
+    const bag=(has(bits,30)&&!has(bits,31))||focus===31
+    if(id===30||id===31)return bag?id===31:id===30
+    if(id>=32&&id<=34)return has(bits,31)
+    if(id===35)return postCount(bits)===3
+    return stops.includes(id)
+  }
   return `<svg id="sheet" tabindex="-1" viewBox="-178 -185 356 356" role="img" aria-label="Nautical chart of Morrow Quay. North is up. The blue arrow marks your position." text-anchor="middle">
     ${sheets.get(world)}
     <g fill="none" stroke-linejoin="round" stroke-linecap="round">
       <path id="plotted" stroke="#fff4cf" stroke-width="4.5" vector-effect="non-scaling-stroke"/>
       <path class="trail" stroke="${red}" stroke-width="2.46" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>
     </g>
-    <g id="stops">${world.signals.filter(a=>a[0]<=2||a[0]===selected||a[0]===17&&has(bits,4)&&!has(bits,17)||a[0]===18&&has(bits,4)||stops.includes(a[0])).sort((a,b)=>b[0]-a[0]).map(a=>mark(a,bits)).join('')}</g>
+    <g id="stops">${world.signals.filter(visible).sort((a,b)=>b[0]-a[0]).map(a=>mark(a,bits)).join('')}</g>
     <g id="arrival" pointer-events="none"><g class="marker">
       <circle stroke="${paper}" stroke-width="2.16" r="9.08" fill="none"/>
       <circle stroke="${red}" stroke-width="1.32" r="9.08" fill="none"/>
@@ -148,11 +160,11 @@ function controls(sheet,frame,select){
   }
 }
 
-export function logbook(world,frame,tracked,touch,follow,read){
+export function logbook(world,frame,tracked,touch,follow,read,tab){
   const bits=frame[12],pilot=new Pilot(world),here=feet(frame)
   const focus=active(bits,tracked)
   const chart=$('#chart')
-  chart.innerHTML=markup(world,frame)
+  chart.innerHTML=markup(world,frame,focus)
   const sheet=$('#sheet')
   const targets=$('#targets'),places=$('#places'),papers=$('#papers')
   const plotted=$('#plotted'),line=$('.trail'),end=$('#arrival'),choose=$('#choose')
@@ -213,6 +225,16 @@ export function logbook(world,frame,tracked,touch,follow,read){
   }
   places.replaceChildren()
   for(const id of stops)row(places,id,landmark[id]||nameOf(id),focus===id?'Tracking':has(bits,id)?'Return':'Track')
+  const post=$('#post')
+  $('#post-tab').hidden=!(has(bits,30)||has(bits,31)||focus===31)
+  post.replaceChildren()
+  if(!has(bits,31))row(post,31,nameOf(31),focus===31?'Tracking':'Track')
+  else{
+    for(const {id,name} of houses){
+      row(post,id,name,has(bits,id)?'Delivered':focus===id?'Tracking':'Track')
+    }
+    if(postCount(bits)===3)row(post,35,'Exchange Square',has(bits,35)?'Answered':focus===35?'Tracking':'Track')
+  }
   papers.replaceChildren()
   for(const [id,[title,place]] of Object.entries(notes)){
     const found=has(bits,id)
@@ -228,7 +250,7 @@ export function logbook(world,frame,tracked,touch,follow,read){
     }
   }
   for(const b of tabs)b.onclick=()=>index(b.dataset.tab)
-  index(focus<0||stops.includes(focus)?'places':focus<5||focus===17||focus===18?'targets':'papers')
+  index(tab??(focus>=31&&focus<=35?'post':focus<0||stops.includes(focus)?'places':focus<5||focus===17||focus===18?'targets':'papers'))
   plot(focus)
   $('#bindings').textContent=touch?'Drag to pan. Pinch to zoom. Tap a point to plot a route. Use the antenna while walking to check your bearing.':
     'Drag or use arrows to pan  ·  Scroll or +/− to zoom  ·  Home to find yourself  ·  R for a bearing  ·  M to close'

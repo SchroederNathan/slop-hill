@@ -1,7 +1,7 @@
 import {clamp} from '../world/build.js'
 import {Tuner} from './tuner.js'
 import {Pilot} from './pilot.js'
-import {objective,interaction,heard,rescued,has,nameOf,notes,noteCount} from './story.js'
+import {active,postCount,objective,interaction,heard,rescued,has,nameOf,notes,noteCount} from './story.js'
 import voices from '../world/voices.js'
 
 const $=s=>document.querySelector(s)
@@ -85,9 +85,16 @@ export class Hud {
     const nav=time<this.taskTime&&!tuning&&!riding
     show(this.task,nav)
     if(nav){
-      text(this.header,rescued(bits)?'Notes   '+noteCount(bits)+' / '+Object.keys(notes).length:
-        heard(bits)<3?'Receivers   '+heard(bits)+' / 3':has(bits,3)?'Anthea   /   Pilot channel':'Frequencies linked')
-      text(this.goal,objective(bits))
+      const tracking=active(bits,this.picked)
+      if(tracking>=31&&tracking<=35){
+        text(this.header,'Air Post   '+postCount(bits)+' / 3')
+        text(this.goal,tracking===31?'Find Mae’s mailbag':tracking===35?'Check the telephone':
+          has(bits,tracking)?'Return to '+nameOf(tracking):'Deliver to '+nameOf(tracking))
+      }else{
+        text(this.header,rescued(bits)?'Notes   '+noteCount(bits)+' / '+Object.keys(notes).length:
+          heard(bits)<3?'Receivers   '+heard(bits)+' / 3':has(bits,3)?'Anthea   /   Pilot channel':'Frequencies linked')
+        text(this.goal,objective(bits))
+      }
     }
     const goal=!tuning&&!riding&&time<this.guideTime&&this.pilot.bearing(f,this.picked)
     show(this.location,goal)

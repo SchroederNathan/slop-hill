@@ -1,3 +1,5 @@
+import {houses} from '../world/postal.js'
+
 export const receivers=['Last Stop Diner','St. Irene Clinic','Gull Line tram','Hesper bridge','Fog signal']
 export const notes={
   30:['Flight 715','East Boulevard','Three houses left on my round. I could see all three from the air this morning. Their roofs, anyway.\n\nThe mail is dry. I put the last three letters in the little red bag by the hatch. If the water goes down enough to see the numbers on the doors, will you finish my round?','Mae Dobson, Harbour Air Post'],
@@ -23,9 +25,14 @@ export const heard=bits=>+has(bits,0)+has(bits,1)+has(bits,2)
 export const rescued=bits=>has(bits,4)
 export const noteCount=bits=>Object.keys(notes).filter(k=>has(bits,k)).length
 export const objective=bits=>rescued(bits)?has(bits,18)?'Explore Morrow Quay':has(bits,17)?'Return the boat to Ben':'Find Ben’s tin boat':has(bits,3)?'Sound the foghorn twice':heard(bits)===3?'Reach the bridge of the Hesper':'Trace the distress call'
-export const current=bits=>[0,1,2,3,4,17,18].find(id=>!has(bits,id))??-1
+export const postCount=bits=>houses.filter(h=>has(bits,h.id)).length
+export const nextDelivery=bits=>[31,...houses.map(h=>h.id),35].find(id=>!has(bits,id))??-1
+export const current=bits=>[0,1,2,3,4,17,18].find(id=>!has(bits,id))??(has(bits,30)||has(bits,31)?nextDelivery(bits):-1)
 export function interaction(id,bits){
   if(id<0)return ''
+  if(id===31)return has(bits,31)?'Check Mae’s round':'Take the three letters'
+  if(id>=32&&id<=34)return !has(bits,31)?'Check the letter slot':has(bits,id)?'Knock again':'Post a letter'
+  if(id===35)return has(bits,35)?'Listen again':postCount(bits)===3?'Answer the phone':'Check the telephone'
   if(id===17)return 'Take Ben’s tin boat'
   if(id===18)return has(bits,18)?'Listen to Anthea':has(bits,17)?'Send the boat to Ben':'Check the messenger line'
   if(id===27)return has(bits,27)?'Stop the luggage line':'Start the luggage line'
@@ -40,6 +47,7 @@ export function interaction(id,bits){
   return has(bits,id)?'Replay transmission':'Tune receiver'
 }
 
-const sights={14:'Orpheum projector',15:'Glassy Point beacon',17:'Window booth',18:'Landing 3',21:'Mercy Pier wheel',26:'St. Clair belfry',27:'Luggage line',29:'Harbour tally'}
+const sights={31:'Mae’s mailbag',35:'Exchange Square',...Object.fromEntries(houses.map(h=>[h.id,h.name])),
+  14:'Orpheum projector',15:'Glassy Point beacon',17:'Window booth',18:'Landing 3',21:'Mercy Pier wheel',26:'St. Clair belfry',27:'Luggage line',29:'Harbour tally'}
 export const nameOf=id=>receivers[id]||sights[id]||notes[id]?.[1]
 export const active=(bits,selected)=>selected>=0?selected:current(bits)
