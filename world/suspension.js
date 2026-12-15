@@ -18,7 +18,8 @@ const safety=mat('grime',0xe4a448,1.136)
 const tideMark=mat('moss',0x63796d,2.71)
 const boards=[0x92836e,0xb3a28c,0x909791,0x8f8e7f,0x82776c].map(c=>mat('boards',c,2.672))
 const gate=westPath-3.902
-const start=gate-14*.287
+const flight=4.018
+const start=gate-flight
 const end=spur+3.094
 const span=start-end
 const sides=[-1,1]
@@ -128,7 +129,7 @@ function passage(f){
 
 export function crossing(w){
   const f=new Frame(w,[gate,0,wallZ],PI/2)
-  steps(f,0,.13,0,3.117,deck-.13,14,.287,M.stone)
+  steps(f,0,.13,0,3.117,deck-.13,12,flight/12,M.stone)
   for(const side of sides){
     f.box([side*1.674,-2.838,-2.008],[.398,5.429,4.087],grey)
     f.beam([1.518*side,-.209,0],[1.518*side,deck-.31,-4.016],.382,.397,steel,X)

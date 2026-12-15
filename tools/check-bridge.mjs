@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {Harbour} from '../app/routes.js'
 import {build} from '../world/index.js'
 import {simulation} from '../app/simulation.js'
 import {wallZ} from '../world/channel.js'
@@ -41,4 +42,9 @@ for(const side of [-1,1])for(let x=-130.161;x< -106.7;x+=1.04){
   }
   leaps++
 }
-console.log({crossed,leaps,delta})
+const harbour=new Harbour(readFileSync('public/trails.bin').buffer)
+const path=harbour.path([westPath,.13,-80],[spur,deck,-134])
+assert(path&&path.at(-1).distance<.04)
+assert(path.some(({p:[x,,z]})=>Math.abs(x+98)<4&&Math.abs(z-wallZ)<3.7))
+assert(path.some(({p:[x,,z]})=>Math.abs(x-spur)<3.25&&Math.abs(z-wallZ)<3.9))
+console.log({crossed,leaps,delta,route:path.length})

@@ -25,6 +25,8 @@ float shore(vec2 p){
     dist=min(dist,box(p-vec2(-2.777,-92.85),vec2(3.18,12.843)));
     dist=min(dist,box(p-vec2(88.,-116.95),vec2(3.93,36.97)));
     dist=min(dist,box(p-vec2(-98.,-102.7),vec2(3.91,22.71)));
+    dist=min(dist,box(p-vec2(-137.45,-148.2),vec2(17.25,16.5)));
+    dist=min(dist,box(p-vec2(-134.25,-121.5),vec2(3.18,3.19)));
     dist=min(dist,box(p-vec2(39.41,-121.5),vec2(44.66,3.933)));
     dist=min(dist,box(p-vec2(-61.77,-121.5),vec2(32.32,3.926)));
     dist=min(dist,box(p-vec2(77.,-150.52),vec2(11.07,3.395)));

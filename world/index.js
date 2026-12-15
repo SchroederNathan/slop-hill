@@ -24,6 +24,7 @@ import {viaduct} from './viaduct.js'
 import {avenues} from './avenues.js'
 import {bluff} from './bluff.js'
 import {glassyPoint} from './point.js'
+import {echoRock} from './echo.js'
 import {crossing} from './suspension.js'
 import {wharf} from './wharf.js'
 import {bakery} from './bakery.js'
@@ -60,6 +61,7 @@ export function build(bake=false){
   winterGarden(w)
   wharf(w)
   crossing(w)
+  echoRock(w)
   pier(w)
   gantries(w)
   yard(w)

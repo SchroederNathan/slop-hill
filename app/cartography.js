@@ -85,6 +85,11 @@ export function surveySheet(world){
   <rect x="-178" y="-185" width="356" height="105" fill="url(#waves)"/>
   <g class="depths" fill="${blue}">${soundings()}</g>
   <path d="M-178 -80H-102V-125.4H-29.4V-117.6H-94V-80H-5.97V-105.66H.41V-80H84V-117.6H-5.25V-125.4H84V-147.4H67.2V-141.62H40.4V-167.02H67.2V-154.38H92V-80H99.46V-117.81H151.52V-80H178" fill="${shore}" stroke="${ink}" stroke-width=".91" stroke-linejoin="miter"/>
+  <g fill="${shore}" stroke="${ink}" stroke-width=".71">
+    <path d="M-102 -120H-131V-118.39H-137.3V-124.61H-135.9V-132H-154.5V-164.35H-120.4V-132H-132.6V-124.61H-131V-123H-102Z"/>
+    <rect x="-150" y="-158.2" width="25.1" height="18.9" fill="url(#hatch)"/>
+    <path d="M-106 -123.8V-119.2M-131 -123.8V-119.2M-104 -121.5H-130.9" stroke-width=".57" stroke-dasharray=".93 .64"/>
+  </g>
   <path d="M-170 -78H170M-163 153V-80M163 153V-80" stroke="${ink}" stroke-width=".35" fill="none"/>
   <path d="M-150 -72H149M3 -77V116M29.5 -72V54M-56 84H146M-149 37H148M94 87V-75M-96 74V-6M68 -39V86M-55 3H-150M-54 4H149" stroke="#f6ebc8" opacity=".66" stroke-width="9.4" fill="none"/>
   <path d="M-157 64Q-124 69 -78 68Q-71 86 -65 107L-68 154H-157Z" fill="#9aaa82" opacity=".63"/>
@@ -120,6 +125,7 @@ export function surveySheet(world){
     <text x="-28" y="-139.6">HARBOUR OFFICE   /   SHEET 09</text>
     <path d="M-67 -146h78" stroke="${ink}" stroke-width=".46"/>
     <text class="district" x="-55" y="-101">THE NARROWS</text>
+    <text class="coast" x="-137.45" y="-168">ECHO ROCK</text>
     <text class="coast" x="12" y="-170">GLASSY POINT</text>
     <text class="coast" x="127" y="-124">MERCY PIER</text>
     <text class="coast" x="-86" y="-5">GULL LINE</text>
@@ -144,7 +150,7 @@ export function surveySheet(world){
     <text x="2" y="155.3">50 M</text>
     <path d="M-23 158v3h50v-3M-13 158v3M-3 158v3M7 158v3M17 158v3" fill="none" stroke="${ink}" stroke-width=".77"/>
   </g>
-  ${compass(-137,-143)}
+  <g transform="translate(-94 -151) scale(.748)">${compass(0,0)}</g>
   <rect ${area} fill="url(#fold)"/>
   <rect ${area} fill="url(#fold)" opacity=".69" transform="rotate(90 0 -7)"/>
   <rect x="-173" y="-180" width="346" height="346" fill="none" stroke="${ink}" stroke-width=".36"/>
