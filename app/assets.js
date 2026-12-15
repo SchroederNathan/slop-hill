@@ -60,10 +60,11 @@ export async function stack(size,suffix,progress,keys=layers,dir="surface"){
 }
 
 export async function materials(world,mobile,progress){
+  const interiors=Array.from({length:6},(_,i)=>`interior-${i}`)
   let done=0
-  function advance(){progress(++done/(2*layers.length+9+pools.length+maps.length))}
+  function advance(){progress(++done/(2*layers.length+10+pools.length+maps.length+interiors.length))}
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,range]=await Promise.all([
-    stack(mobile?512:1024,'',advance,[...layers,'mariners',...pools,...maps,(n,data)=>silt(world,n,data)]),stack(mobile?256:512,'-n',advance),
+    stack(mobile?512:1024,'',advance,[...layers,'mariners',...pools,...maps,(n,data)=>silt(world,n,data),...interiors,'remnants']),stack(mobile?256:512,'-n',advance),
     ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp'].map(async(path,i)=>{
       const t=await picture('/'+path,i<2||i>=4)
       if(i===4)t.anisotropy=4

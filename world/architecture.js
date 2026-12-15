@@ -16,8 +16,10 @@ const drain=mat('rust',0x7c8e8b,.631)
 const shop=[mat('red',0x916c58),mat('brick',0xa29e8d),mat('panel',0x70776c),mat('ruin',0xb1a08b),mat('red',0x8c5f51),mat('brick',0x746f69),mat('stucco',0x92a595)]
 const trim=[chalk,sandstone,teal,M.cement,M.stone,dirty]
 const uv=[[0,1],[1,1],[1,0],[0,0]]
-export function pane(w,x,y,z,width,h,k=0,m=69){
-  const material={...M.grime,layer:m,t:[95+k%156,112+(k*3)%131,83+k%139]}
+export function pane(w,x,y,z,width,h,k=0,m=69,lookout=0){
+  // Only sealed rooms need a virtual interior. Supply a room number and the
+  // aperture dimensions in centimetres / 2 using the spare tint bytes.
+  const material={...M.grime,layer:m,lookout,t:[Math.abs(k)%252,Math.round(50*width),Math.round(50*h)]}
   w.rect([x-width*.5,y-h*.5,z],[width,0,0],[0,h,0],material,0,uv)
 }
 function awning(w,x,y,width,k){
@@ -90,6 +92,7 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39){
   const mid=Math.floor(count*.5)
   const heavy=k%3!==2
   const service=front||rear
+  const lookout=front?w.lookout([-.025*span,1.899,1.567]):0
   const pipe=k%2?-.5*span+.5:.5*span-.47
   if(service||k%3===1)drainpipe(w,pipe,h,.358)
   if(sills)cornice(w,span,h,corn)
@@ -109,7 +112,7 @@ function wall(w,span,stories,k,ground,rng,m,sills,top=4.39){
     }else if(ground!==3){
       const glass=rear?1.124:2.04
       const y=rear?2.484:2.004
-      pane(w,x,y,.081,step*.772,glass,15*code)
+      pane(w,x,y,.081,step*.772,glass,front?(k+style)%6+12*(i%21):31*code,69,lookout)
       w.box([x,y-glass*.5-.088,.133],[step*.863,.163,.32],moss)
       w.box([x,y+glass*.5+.057,.128],[step*.839,.164,.322],M.stone)
       if(rng()<.53){

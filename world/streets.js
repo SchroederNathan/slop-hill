@@ -15,8 +15,6 @@ const charcoal=mat('brick',0x554e4c,2.31)
 const cinder=mat('cement',0x393c3c,1.53)
 const shopTints=[0x30746e,0xb94b2f,0x556771,0xd9d5a8,0x95854f]
 const bricks=[M.red,mat('brick',0xcdac96),M.panel,mat('red',0x956253),mat('brick',0x948775),M.ruin]
-const highWindow=mat('grime')
-highWindow.layer=43
 const billboard=mat('plate',0x2f5553)
 const iron=mat('rust',0x59605d,.96)
 
@@ -81,7 +79,7 @@ function windowBay(w,x,y,width,h,seed,depth){
   const low=y-h/2
   const trimWidth=width+.38
   w.box([x,y,.056],[width+.173,h+.168,.172],cinder)
-  w.rect([x-width/2,low,.146],[width,0,0],[0,h,0],{...highWindow,t:[Math.floor(156+seed*99),216,205]},0,[[0,1],[1,1],[1,0],[0,0]])
+  pane(w,x,y,.146,width,h,Math.floor(252*seed),43)
   w.box([x,low-.146,.107],[trimWidth,.213,.368],trim)
   w.box([x,y+h/2+.109,.093],[trimWidth,.186,.283],seed<.38?M.brick:trim)
   w.box([x,y+.067,.175],[width,.071,.113],iron)
