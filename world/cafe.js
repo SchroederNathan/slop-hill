@@ -83,16 +83,17 @@ function backrest(g,vinyl){
     return [x*w,y,z+crown*(roll-gather)]
   }))
   loft(g,rows,vinyl,{span:.646})
-  const bands=[[1.092,.063,1.814],[1.121,.097,1.829],[1.163,.111,1.838],
-    [1.218,.103,1.834],[1.252,.073,1.779],[1.267,.014,1.717],[1.266,-.099,1.682],
-    [1.244,-.164,1.72],[1.197,-.174,1.784],[1.107,-.173,1.823]]
-  loft(g,bands.map(([y,z,w])=>[[-w*.5,y,z],[w*.5,y,z]]),vinyl,{span:.648})
+  const bands=[[1.116,.072],[1.123,.097],[1.163,.111],
+    [1.218,.103],[1.252,.073],[1.267,.014],[1.266,-.099],
+    [1.244,-.164],[1.197,-.174],[1.087,-.173]]
+  const half=.912
+  loft(g,bands.map(([y,z])=>[[-half,y,z],[half,y,z]]),vinyl,{span:.648})
   for(const s of sides){
-    const top=bands.map(([y,z,w])=>[s*w*.5,y,z])
+    const top=bands.map(([y,z])=>[s*half,y,z])
     const side=rows.map(row=>row[s>0?n:0])
-    const ends=[...side,...top,[s*.911,.457,-.171]]
-    cap(g,[s*.913,.802,-.056],s>0?ends.slice().reverse():ends,vinyl,scale(X,s))
-    trim(g,[...side,...top,[s*.911,.436,-.171]],.0102,chrome,8)
+    const ends=[...side.slice(0,-1),...top,[s*half,.457,-.171]]
+    cap(g,[s*half,.833,-.056],s>0?ends.slice().reverse():ends,vinyl,scale(X,s))
+    trim(g,[...side.slice(0,-1),...top,[s*half,.436,-.171]],.0102,chrome,8)
   }
   const start=[-.904,1.114,.098]
   g.tube(start,[.904,1.114,.098],.0078,piping,8)
@@ -116,7 +117,7 @@ export function banquette(f,k){
     f.obstacle([s*.891,.208,0],[.556,.414,1.838],mat('grime',0x292a26))
     const g=new Frame(f,[s*1.105,0,0],-s*PI/2)
     const skin=hides[(k+(s>0?1:0))%4]
-    g.box([0,.564,-.094],[1.822,1.125,.153],wood)
+    g.box([0,.548,-.094],[1.816,1.096,.156],wood)
     g.box([0,.171,.217],[1.853,.321,.455],wood)
     g.box([0,.334,.252],[1.856,.063,.471],chrome)
     g.detail(33,()=>{
