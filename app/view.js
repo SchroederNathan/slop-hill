@@ -31,6 +31,7 @@ import {lightPoint,tide,passage} from '../world/channel.js'
 import {launch} from '../world/launch.js'
 import {projector} from './cinema.js'
 import * as T from 'three'
+import {hardware} from './benches.js'
 import {roomAt} from './space.js'
 import {lighting} from './lights.js'
 import {firelight} from './fire.js'
@@ -220,6 +221,7 @@ export class View {
     observationWheel(this,makeGeometry,shadow)
     peal(this,world,makeGeometry)
     goodsLine(this,makeGeometry)
+    hardware(this,world,makeGeometry)
     tally(this,makeGeometry)
     wildlife(this)
     movingShadows(this,world,shadow)
@@ -379,6 +381,7 @@ export class View {
     u.stopCord.value.w=stop.pull
     u.stopPower.value=stop.power
     this.updateReceivers(frame,time,p)
+    this.updateBench(frame,time,p)
     this.updateRecorder(frame,time,p)
     this.updatePost(frame,time,p)
     this.updateFlight(time)
