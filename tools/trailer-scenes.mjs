@@ -40,8 +40,8 @@ export const shots={
   // floating over the same street in the High Water photograph.
   ship:{eye:[-1.201,.328,29.744],end:[-2.234,.813,28.116],aim:[-2.743,6.713,-10.112],
     aimEnd:[-2.671,9.187,-10.711],fov:39,rain:.637,fog:.481,clock:19.34,hearth:true,flash:2.127},
-  vigil:{eye:[-2.234,6.683,28.116],end:[-1.073,6.153,26.631],aim:[-2.671,12.742,-10.711],
-    aimEnd:[-1.61,7.674,-6.731],fov:39,rain:.451,fog:.457,clock:21.59,flood:true,flash:-.123},
+  vigil:{eye:[-2.234,6.683,28.116],end:[-1.073,6.471,26.631],aim:[-2.671,12.742,-10.711],
+    aimEnd:[-1.61,8.437,-6.731],fov:39,rain:.451,fog:.457,clock:21.59,flood:true,flash:-.123},
   // Match the hub on Mercy Pier to the centre of St Clair's rose.
   wheel:{eye:pierPoint([-5.04,9.062,-74.39]),end:pierPoint([-.8,12.117,-69.173]),
     aim:pierPoint([0,14.01,0]),aimEnd:pierPoint([0,14.71,0]),fov:58,fog:.221,rain:.603,clock:18.32},
