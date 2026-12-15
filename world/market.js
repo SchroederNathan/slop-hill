@@ -62,7 +62,7 @@ function gate(w,back){
   f.box([0,h+.012,0],[span*2+.611,.162,.245],girder)
   for(let i=-16;i<16;i++){
     f.beam(arc(i),arc(i+1),.189,.192,teal)
-    if(i%2===0){
+    if(i>-16&&i%2===0){
       const a=arc(i)
       f.beam([a[0],h,0],a,.051,.086,brass)
     }
