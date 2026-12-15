@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {lightDefines} from './lights.js'
+import {Breath} from './breath.js'
 import common from './shaders/common.glsl?raw'
 import grid from './shaders/fog-grid.glsl?raw'
 import fixtures from './shaders/fixtures.glsl?raw'
@@ -12,6 +13,7 @@ import compose from './shaders/fog.frag?raw'
 // to be sampled at full resolution, including at silhouette edges.
 export function seaFog(view,post){
   const {u,fp}=view
+  const breath=new Breath(view)
   const type=fp?T.HalfFloatType:T.UnsignedByteType
   const target=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type})
   const a=target(),b=target(),dims=new T.Vector2()
@@ -29,6 +31,7 @@ export function seaFog(view,post){
   const resolve=post(format+grid+compose)
   const returning=post('#define RETURNING\n'+format+grid+compose)
   function integrate(one,two){
+    breath.gather(u.fogEye.value)
     u.scattering.value=null
     view.screen(inject,one)
     for(const n of [1,4,16]){
@@ -39,7 +42,7 @@ export function seaFog(view,post){
     u.scattering.value=two.texture
   }
   return {
-    a,b,scan,inject,resolve,left,right,image,returning,
+    a,b,scan,inject,resolve,left,right,image,returning,breath,
     resize(w,h,low,high){
       const pitch=Math.max(low?16:high?8:12,Math.sqrt(w*h/46200))
       dims.set(Math.ceil(w/pitch),Math.ceil(h/pitch))

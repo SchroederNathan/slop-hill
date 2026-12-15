@@ -394,6 +394,7 @@ export class View {
     this.updateFlock(frame,time,p)
     this.updateCetaceans(frame,time,p)
     this.cast?.refresh(p)
+    this.fog.breath.update(time)
     this.updatePrints(p,frame)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff

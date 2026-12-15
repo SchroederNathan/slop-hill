@@ -21,6 +21,41 @@ uniform float mirrorPlane;
 uniform float sampleOffset;
 uniform float mist;
 uniform vec3 saltLight;
+uniform vec4 breathSpheres[6];
+uniform vec4 breathFlow[6];
+uniform vec3 breathBand;
+
+// Integrate (1-r^2)^2 over the part of the ray inside each cloud.
+// A puff can be smaller than a single radial step. Sampling it only
+// at the layer's jittered point makes the plume blink in and out.
+float chord(float x,float k){
+    float x2=x*x;
+    return x*(k*k+x2*(.2*x2-.66666667*k));
+}
+float breathDepth(vec3 dir,float a,float b){
+    if(breathBand.z<.5||b<breathBand.x||a>breathBand.y)return 0.;
+    float depth=0.;
+    for(int i=0;i<6;i++){
+        if(i>=int(breathBand.z))break;
+        vec4 puff=breathSpheres[i],flow=breathFlow[i];
+        if(b<flow.w-puff.w||a>flow.w+puff.w)continue;
+        float t=dot(puff.xyz,dir);
+        if(t+puff.w<a||t-puff.w>b)continue;
+        vec3 q=(dir*t-puff.xyz)/puff.w;
+        float k=1.-dot(q,q);
+        if(k<=0.)continue;
+        float h=sqrt(k);
+        float u=max(-h,(a-t)/puff.w),v=min(h,(b-t)/puff.w);
+        if(u>=v)continue;
+        vec3 p=q+dir*((u+v)*.5);
+        vec3 shift=vec3(flow.y,-flow.z*.173,flow.y*.47);
+        vec2 wisp=textureLod(banks,p*.214+shift,0.).rg-.5;
+        float curl=textureLod(banks,p*.439+shift+wisp.yxy*.17,0.).r;
+        float filament=smoothstep(.198,.791,curl+.87*wisp.x+.76*wisp.y);
+        depth+=flow.x*(chord(v,k)-chord(u,k))*(.213+1.419*filament);
+    }
+    return depth;
+}
 
 // Sky visibility already includes occlusion by overpasses, canopies, the
 // underside of the ship and holes in the roofs. Sample its zeroth moment.
@@ -143,7 +178,8 @@ void main(){
     // Ease the first few metres so fingers, faces and the wet ground
     // still separate in the thickest part of a bank.
     float sigma=vapour(p,inside,sky)*mix(.126,1.,smoothstep(.23,12.6,r));
-    float a=exp(-sigma*dt);
+    float local=breathDepth(dir,start,end);
+    float a=exp(-sigma*dt-local);
     vec3 n=projectTo(sunNearVP,p);
     float lit=border(n)<.996?min(texture(nearSun,n),castLeaves(n)):texture(farSun,projectTo(sunFarVP,p));
     float sun=dot(dir,sunDir);

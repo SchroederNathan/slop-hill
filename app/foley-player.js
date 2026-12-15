@@ -34,6 +34,7 @@ export class BodySound {
   }
   reset(){
     for(const node of this.live)stop(node,this.j.audio.ctx.currentTime)
+    this.j.view.fog.breath.reset()
     this.live.length=0
     this.breathe=this.beat=-1
     this.sounds=0
@@ -140,6 +141,7 @@ export class BodySound {
     }
     if(t>this.breathe&&(p.effort>.563||p.health<28)){
       this.breathe=t+r(1.926,2.424)-pressure*.513
+      this.j.view.fog.breath.emit(this.j.view.cast.members.get(-1),t,.57+.64*pressure)
       this.play('breath'+Math.floor(r(0,3)),.322*pressure,soft()+p.effort*.24)
     }
   }
@@ -155,7 +157,10 @@ export class BodySound {
     const g=actor.motion.stance
     const clerk=a.kind==='Clerk',crab=a.kind==='Creel'
     const shift=clamp(1/a.scale,.874,1.167)
-    const voice=(action,volume)=>this.play(a.kind.toLowerCase()+action,volume,shift*r(.874,1.061),0,0,a,long.has(action))
+    const voice=(action,volume)=>{
+      if(long.has(action))j.view.fog.breath.emit(actor,t,action==='Air'?.68:1)
+      this.play(a.kind.toLowerCase()+action,volume,shift*r(.874,1.061),0,0,a,long.has(action))
+    }
     if(prev.serial!==a.serial){
       const action=voices[a.notice]
       if(action){
@@ -181,9 +186,8 @@ export class BodySound {
   }
   step(before){
     const {audio,frame:f,t}=this.j
-    if(!audio.ctx||!audio.buffers.foley)return
     const p=f.pulse,q=before.pulse
-    this.spatial(audio.ctx.currentTime,p)
+    if(audio.ctx)this.spatial(audio.ctx.currentTime,p)
     this.player(p,q,t)
     for(const a of p.visitors)this.creature(a,q.visitors[a.id-1],t)
   }
