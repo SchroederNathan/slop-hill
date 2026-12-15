@@ -7,7 +7,7 @@ import {windfall} from './leaves.js'
 import {tree,bed,turf} from './reclamation.js'
 
 export const streetTrees=[
-  [16.3,77.36,-1.232],[28.9,90.03,0.588],[47.147,88.548,-1.542],
+  [16.3,77.36,-1.232],[29.71,89.472,.588,5.791],[47.147,88.548,-1.542],
   [68.87,77.8,0.633],[78.4,90.78,0.93],[99.7,76.1,0.885],
   [116.981,75.4,0.821],[136.23,87.414,0.853],[-19.482,79,0.612],
   [-37.123,91.276,0.956],[-48.239,79.74,0.772],[-30.877,86.912,-1.23],
@@ -63,9 +63,10 @@ function brokenBed(w,p,size,r,surface){
 }
 export function gutters(w){
   const count=w.plants.length
-  for(const [x,z,scale] of streetTrees){
+  // The low bough at Wexler Photo reaches across the street, clear of the glass.
+  for(const [x,z,scale,heading] of streetTrees){
     const rng=random(79338+Math.floor(x*719+z*434))
-    tree(w,[x,0,z],Math.abs(scale),rng(0,TAU),scale>0)
+    tree(w,[x,0,z],Math.abs(scale),heading??rng(0,TAU),scale>0)
   }
   const surface=w.baking?null:streetLevel(w)
   if(!w.baking)for(const {id,p,s} of w.plants.slice(0,count)){
