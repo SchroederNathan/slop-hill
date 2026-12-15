@@ -5,6 +5,32 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
     <meta name="theme-color" content="#101615">
     <meta name="description" content="Follow a distress call through an abandoned port. A first-person exploration game set in Morrow Quay.">
+    <script>
+      // The entry can fail before the game's own loading UI has started.
+      // A failed module URL stays failed for this document, so retry at
+      // fresh URLs. Do not reload the page or repeat successful requests.
+      document.addEventListener('error', event => {
+        const tag = event.target
+        if (tag.tagName !== 'SCRIPT' || tag.type !== 'module' || !tag.src) return
+        const attempts = Number(tag.dataset.retry || 0)
+        if (attempts < 2) {
+          setTimeout(() => {
+            const src = new URL(tag.src)
+            src.searchParams.set('retry', String(attempts + 1))
+            const next = document.createElement('script')
+            next.type = 'module'
+            next.dataset.retry = String(attempts + 1)
+            next.src = src.href
+            tag.replaceWith(next)
+          }, attempts ? 2100 : 650)
+          return
+        }
+        const retry = document.getElementById('retry')
+        document.getElementById('load').textContent = 'Could not load the game'
+        retry.hidden = false
+        retry.onclick = () => location.reload()
+      }, true)
+    </script>
     <link rel="icon" href="/quay.svg">
     <link rel="preload" href="/type/low-water.webp" as="image">
     <link rel="preload" href="/type/text.woff2" as="font" type="font/woff2" crossorigin>
