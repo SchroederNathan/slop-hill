@@ -23,6 +23,7 @@ async function run(width,height,steady){
       const {sim,world,journey:j}=lab
       if(j.mode!=='play')j.resume()
       j.t=5.91
+      j.save.elapsed=0
       j.settings.sway=!steady
       j.input.clear()
       j.accum=0
@@ -96,7 +97,20 @@ async function run(width,height,steady){
     assert.equal(await p.textContent('#ending h2'),titles[id])
     await picture(id,'Book')
     await p.click('#ending [data-resume]')
-    console.log('Signed',width,height,id,steady?'locked camera':'moving camera',out.at(-1))
+    await p.keyboard.down('q')
+    const time=await p.evaluate(()=>{
+      const j=lab.journey
+      advance(94)
+      j.checkpoint()
+      const hand=j.view.cast.members.get(-1).pose.q('Seconds')
+      return {angle:2*Math.asin(hand.x),time:document.querySelector('#condition span').textContent,
+        saved:JSON.parse(localStorage.getItem('the-bell-below/1')).elapsed}
+    })
+    assert.equal(time.time,id===48?'04.17.31':'04.17')
+    assert(Math.abs(time.angle+(id===48?Math.PI/30:0))<.0001)
+    assert(id===48?time.saved>1.55:time.saved===0)
+    await p.keyboard.up('q')
+    console.log('Signed',width,height,id,steady?'locked camera':'moving camera',out.at(-1),time)
   }
 }
 try{

@@ -1,5 +1,6 @@
 import {act,Usher,listeningHere} from './encounters.js'
 import {operator} from './cast/company.js'
+import {has} from './story.js'
 import {Spray} from './spray.js'
 import {BodySound} from './foley-player.js'
 import {clamp} from '../world/build.js'
@@ -11,6 +12,11 @@ const smooth=(a,b,x)=>{
 }
 const struck=p=>['contact','graze','wall','down'].includes(p.contact)
 const loss=(s)=>smooth(.092,.986,s)
+export function displayTime(elapsed){
+  const seconds=Math.floor(elapsed)+4*3600+17*60+30
+  return [Math.floor(seconds/3600)%24,Math.floor(seconds/60)%60,seconds%60]
+    .slice(0,elapsed>0?3:2).map(v=>String(v).padStart(2,'0')).join('.')
+}
 
 function level(el,value){
   const n=Math.round(value*10)*.001
@@ -75,7 +81,7 @@ export class Survival {
     // straight ahead. A fixed puzzle camera has no body attached.
     if(!f[126]&&!rail.active&&!f[121]&&!f[133]&&!f.panel.id&&p.death<.468){
       const kit=operator(f,t,{
-        ...p,connect:+struck(p),jolt:this.shiver,sway:+settings.sway,
+        ...p,elapsed:this.j.save.elapsed,connect:+struck(p),jolt:this.shiver,sway:+settings.sway,
         stowed:!!(photos.active||optics.active),
       })
       states.push(kit)
@@ -139,8 +145,8 @@ export class Survival {
       this.meter.classList.toggle('hurt',p.health<35)
       level(this.health,p.health)
       level(this.energy,p.energy)
-      const title=this.here?(p.health<100?'Recovering':'Shelter'):p.spent?'Winded':
-        p.inspect?'04.17':p.health<35?'Injured':''
+      const title=p.inspect?displayTime(this.j.save.elapsed):
+        this.here?(p.health<100?'Recovering':'Shelter'):p.spent?'Winded':p.health<35?'Injured':''
       if(this.label.textContent!==title)this.label.textContent=title
     }
     if(!this.tips||p.death||p.safe||this.j.call&&p.danger<.291||t<hud.messageTime||this.j.photos.active)return
@@ -163,6 +169,14 @@ export class Survival {
   step(dt,before){
     const j=this.j,{frame:f,t,save,view,input,hud}=j
     const p=f.pulse,q=before.pulse
+    if(!j.coda.active&&has(before[12],48)){
+      const then=Math.floor(save.elapsed)
+      save.elapsed=(save.elapsed+dt)%86400
+      if(p.inspect>.47&&then!==Math.floor(save.elapsed)){
+        const parity=then%2
+        j.audio.fx('metal'+(2+2*parity),.092,2.316+.175*parity,-.28)
+      }
+    }
     this.warn=Math.max(0,this.warn-dt*1.33)
     if(p.impactSerial!==q.impactSerial){
       this.shock=p.impactType===3?1:p.impactType===2?.461:.215

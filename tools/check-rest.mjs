@@ -51,6 +51,11 @@ c.update(sim.spawn())
 const next=new Checkpoint(world)
 assert(next.pose.every((v,i)=>Math.abs(v-start[i])<1e-5))
 assert(!next.rest&&!next.losses&&next.health===100)
+c.elapsed=1843.58
+c.update(sim.spawn(start,progress+2**48))
+assert.equal(new Checkpoint(world).elapsed,c.elapsed)
+c.reset()
+assert.equal(c.elapsed,0)
 file='{'
 assert.equal(new Checkpoint(world).pose,undefined)
 globalThis.localStorage.setItem=()=>{throw Error('Quota exceeded')}

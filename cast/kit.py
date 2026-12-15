@@ -7,7 +7,7 @@ from scipy.interpolate import PchipInterpolator
 from model import (Rig, X, Y, Z, CANVAS, WOOL, RUBBER, LEATHER, BRASS, CORD, THREAD,
                    GLASS, INK, smooth, gauss, vec, rgb, shade, mix, blend, chain, loft)
 from glb import export
-from gloves import glove, cuff, dial
+from gloves import glove, cuff, dial, watch_origin
 from hands import finger_bones
 from tailor import shoe, trouser_leg, patch, stud
 
@@ -35,6 +35,8 @@ def armature():
         r.add('Ankle'+s, 'Knee'+s, [.151*side, .121, -.014])
         r.add('Toe'+s, 'Ankle'+s, [.155*side, .057, .144])
         r.add('Cord'+s, 'Chest', [.074*side, 1.432, .112])
+    for hand in ('Hours', 'Minutes', 'Seconds'):
+        r.add(hand, 'Cuff_L', watch_origin(r))
     return r
 
 

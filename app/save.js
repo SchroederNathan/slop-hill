@@ -36,6 +36,7 @@ export class Checkpoint {
       this.health=Number.isFinite(c.health)?clamp(c.health,1,100):100
       this.rest=world?.shelters?.find(s=>s.name===c.rest)
       this.losses=Number.isSafeInteger(c.losses)?Math.max(0,c.losses):0
+      this.elapsed=Number.isFinite(c.elapsed)&&c.elapsed>0?c.elapsed%86400:0
       this.pose=p
       this.progress=c.progress<0?c.progress>>>0:c.progress
       this.lamp=!!c.lamp
@@ -49,7 +50,7 @@ export class Checkpoint {
     this.persisted=true
     this.picked=-1
     this.pose=this.rest=this.line=undefined
-    this.progress=this.losses=0
+    this.elapsed=this.progress=this.losses=0
     this.health=100
     this.lamp=this.lost=false
   }
@@ -91,7 +92,7 @@ export class Checkpoint {
     this.lamp=!!frame[11]
     this.line=Array.from(frame.subarray(128,132))
     this.persisted=store(slot,{pose:this.pose,progress:this.progress,lamp:this.lamp,line:this.line,
-      picked:this.picked,rest:this.rest?.name,losses:this.losses,health:this.health})
+      picked:this.picked,rest:this.rest?.name,losses:this.losses,health:this.health,elapsed:this.elapsed})
   }
   resume(sim,returning=false){
     const f=sim.spawn(returning?this.wake:this.pose,this.progress,this.line,

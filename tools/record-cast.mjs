@@ -23,7 +23,7 @@ const kitScenes=[
   ['Run',3,({t})=>({z:t*4.8,stride:t*4.8/(.7+.074*4.8),moving:4.8})],
   ['Reach',2,({t})=>({ready:.88,strike:clamp((t-.21)/.643),hand:-1})],
   ['Brace',2.4,({t})=>({guard:clamp(Math.min((t-.28)/.36,(2.17-t)/.37)),shock:clamp((t-.81)/.712)})],
-  ['Watch',3.4,({t})=>({inspect:clamp(Math.min((t-.2)/.94,(3.2-t)/.7))})]
+  ['Watch',3.4,({t})=>({elapsed:t,inspect:clamp(Math.min((t-.2)/.94,(3.2-t)/.7))})]
 ]
 const names=process.argv.slice(2)
 for(const name of names.length?names:Object.keys(actors)){

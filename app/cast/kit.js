@@ -129,6 +129,16 @@ export class Kit {
     const heave=.024*walk*sin(angle*2)+.06*jump
     const cable=this.cord.drive(-.21*step-.38*roll+.11*hit,10.1,dt,.38)
     p.reset()
+    // The clock hands share the cuff's axis. Take up slack at every
+    // second, then settle a fraction back against the next tooth.
+    const elapsed=state.elapsed||0
+    if(elapsed){
+      const whole=Math.floor(elapsed),part=elapsed-whole
+      const tick=whole<1?0:whole-Math.exp(-56*part)*Math.cos(112*part)
+      p.rotate('Seconds',-tick*PI/30)
+      p.rotate('Minutes',-whole*PI/1800)
+      p.rotate('Hours',-whole*PI/21600)
+    }
     p.offset('Hips',-.019*step-.012*roll,-lowerBody+heave,-.187*crouch-.049*guard-.029*walk)
     p.rotate('Hips',.182*crouch,.37*roll+.15*step,-.046*step)
     p.rotate('Belly',.195*crouch+.098*run+.13*guard+.084*backstep,.304*roll,.054*step)

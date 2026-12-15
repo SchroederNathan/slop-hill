@@ -1,4 +1,4 @@
-"""The operator's leather gloves, wrinkled cuffs and stopped wristwatch."""
+"""The operator's leather gloves, wrinkled cuffs and three-hand wristwatch."""
 from functools import lru_cache
 from math import pi, tau
 
@@ -133,9 +133,13 @@ def cuff(m, side, s):
         patch(m, base+[-.044, .046, 0.], -X, [.016, .012], .006, '433631', LEATHER, joint)
 
 
+def watch_origin(r):
+    return r['Wrist_L']+np.array([.044, .0455, 0.])
+
+
 def dial(m):
     joint = 'Cuff_L'
-    p = m.rig['Wrist_L']+np.array([.044, .0455, 0.])
+    p = watch_origin(m.rig)
     def at(x, y, z):
         return p+vec(z, -x, -y)
     def latitude(r, depth):
@@ -178,13 +182,16 @@ def dial(m):
             size = .00023+.00038*abs(np.sin(j*1.14))
             m.tube([at((j-4)*.000767, .00488+t, .0042) for t in [-size, size]],
                    .000252, 'a7b0a4', THREAD, joint, 4)
-    # Fourth hour, seventeenth minute. A snapped second hand at the six.
-    for h, width, reach, z, dye, surface in [(4+17/60., .00107, .0109, .00456, 'efe1aa', LUME),
-            (17/5., .000761, .0156, .00493, 'efe1aa', LUME), (6.1, .00033, .0076, .00543, 'df6235', THREAD)]:
+    # At rest it's 04.17 and thirty seconds. Thin red seconds hand above
+    # the lume and below the bent pin and split crystal.
+    for bone, h, width, reach, z, dye, surface in [
+            ('Hours', 4+17.5/60., .00107, .0109, .00456, 'efe1aa', LUME),
+            ('Minutes', 17.5/5., .000761, .0156, .00493, 'efe1aa', LUME),
+            ('Seconds', 6., .000413, .0131, .00543, 'fb6930', THREAD)]:
         a = h*tau/12.
-        radius = np.array([-.0037, .0074, reach]) if reach>.008 else np.array([-.0015, .0019, reach])
+        radius = np.array([-.0037, .0074, reach])
         m.tube(at(np.sin(a)*radius, np.cos(a)*radius, z), [width*.62, width, width*.3],
-               dye, surface, joint, 8, flatten=.57)
+               dye, surface, bone, 8, flatten=.57)
     stud(m, at(0., 0., .00566), X, .00149, joint, 'd3a862', False)
     # A fine split in the crystal coming from eleven o'clock.
     fractures = [[[-11.6, 12.7], [-7.2, 9.82], [-6.94, 6.05], [-4.33, 4.1], [-3.16, -2.07]],
