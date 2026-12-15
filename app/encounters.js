@@ -2,6 +2,11 @@
 // simulation decides what each visitor knows and where it wants to go.
 export const castNames=['Clerk','Creel','Toller']
 export const act={swing:256,guard:512,watch:1024,hold:2048,gentle:4096,severe:8192,quiet:16384,shelter:32768}
+// Stay with the apparatus to listen safely. A carbon copy from the
+// exchange book can be played while walking but grants no refuge.
+export function listeningHere(f,origin){
+  return !!origin&&(f[0]-origin[0])**2+(f[1]-origin[1])**2+(f[2]-origin[2])**2<2.21**2
+}
 export const results=['','graze','contact','down','wall','miss','spent']
 export const notices=['','notice','reach','miss','hurt','drop','stir','rise','contact']
 export function register(game,actors,shelters){

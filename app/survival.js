@@ -1,4 +1,4 @@
-import {act,Usher} from './encounters.js'
+import {act,Usher,listeningHere} from './encounters.js'
 import {operator} from './cast/company.js'
 import {Spray} from './spray.js'
 import {BodySound} from './foley-player.js'
@@ -58,7 +58,7 @@ export class Survival {
   flags(){
     const {input,photos,optics,frame,call,settings}=this.j
     let code=settings.difficulty==='story'?act.gentle:settings.difficulty==='severe'?act.severe:0
-    if(this.j.coda.active||input.tuning||frame.panel.id||frame[126]||call||this.j.rail.active)code|=act.shelter|act.quiet
+    if(this.j.coda.active||input.tuning||frame.panel.id||frame[126]||listeningHere(frame,call?.point)||this.j.rail.active)code|=act.shelter|act.quiet
     if(photos.active||optics.active||optics.amount>.32)code|=act.quiet
     return code
   }
@@ -143,7 +143,7 @@ export class Survival {
         p.inspect?'04.17':p.health<35?'Injured':''
       if(this.label.textContent!==title)this.label.textContent=title
     }
-    if(!this.tips||p.death||p.safe||this.j.call||t<hud.messageTime||this.j.photos.active)return
+    if(!this.tips||p.death||p.safe||this.j.call&&p.danger<.291||t<hud.messageTime||this.j.photos.active)return
     const tip=(id,msg)=>{
       this.tips.add(id)
       hud.say(msg,t,5.7)

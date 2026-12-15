@@ -273,7 +273,7 @@ export class Journey {
     $('#read').classList.toggle('transcript',!!voice)
     play.onclick=voice?()=>{
       this.resume()
-      this.transmission(track,.27)
+      this.transmission(track,.27,false)
     }:null
     $('#read .place').textContent=place
     $('#read h2').textContent=title
@@ -330,9 +330,9 @@ export class Journey {
     if(!this.save.persisted)this.hud.say('Saving is unavailable in this browser.',this.t)
     this.resume()
   }
-  transmission(id,delay=0){
+  transmission(id,delay=0,onSite=true){
     this.audio.stopVoice()
-    this.call={id,at:this.t+delay,started:false}
+    this.call={id,at:this.t+delay,started:false,point:onSite?this.frame.slice(0,3):null}
     this.hud.helpTime=this.hud.guideTime=0
     this.hud.taskTime=this.t+5.2
   }
