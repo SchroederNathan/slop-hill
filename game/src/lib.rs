@@ -348,8 +348,23 @@ fn walk(w: &mut World, e: Entity, s: &mut Walker, cmd: Controls, sources: &[&dyn
     } else {
         0.
     };
-    let step =
-        s.vital.push + Quat::from_axis_angle(Vec3::Y, s.yaw).rotate(-Vec3::Z) * s.vital.lunge();
+    let forward = Quat::from_axis_angle(Vec3::Y, s.yaw).rotate(-Vec3::Z);
+    let mut stride = s.vital.lunge(cmd.forward, s.grounded && !hop);
+    if stride > 0. {
+        // Voluntary movement can still step off a pier. The automatic part
+        // of a swing should never carry a stationary player over that lip.
+        let feet = w.require::<Transform>(e).0.translation - Vec3::Y * CENTRE;
+        let support = collide::among(w, sources).raycast(&Ray {
+            origin: feet + forward * (RADIUS + dt * stride) + Vec3::Y * 0.29,
+            direction: -Vec3::Y,
+            max: 0.64,
+            filter: Filter::ALL,
+        });
+        if support.is_none() {
+            stride = 0.;
+        }
+    }
+    let step = s.vital.push + forward * stride;
     let moved = kinematic::walk_among(w, e, (flat + step) * dt + Vec3::Y * y, sources);
     s.grounded = moved.grounded && dy <= 0.;
     s.impact *= 0.81;

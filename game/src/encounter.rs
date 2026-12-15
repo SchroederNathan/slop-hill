@@ -658,6 +658,47 @@ fn targets(a: &Visitor, pos: Vec3) -> [(Vec3, f32); 3] {
     spheres.map(|(height, z, r)| (pos + (Vec3::Y * height + front * z) * s, r * s))
 }
 
+// A target has to be in front, within one step and visible from the eyes.
+// Keep the player's yaw. A bent elbow can follow a low shape without moving
+// the camera, including when the creature is just below the aiming point.
+fn line_up(w: &mut World, turn: &Turn, s: &mut Walker) {
+    let v = &mut s.vital;
+    v.approach = 0.;
+    if v.strike > 0 && v.contact != survivor::EMPTY {
+        return;
+    }
+    v.tilt = 0.;
+    if v.quiet || v.health <= 0. || turn.crowd.is_empty() {
+        return;
+    }
+    let forward = Quat::from_axis_angle(Vec3::Y, s.yaw).rotate(-Vec3::Z);
+    let mut nearest = 2.08 + if v.strike > 0 { 0.21 * v.force } else { 0. };
+    for (_, a, foot) in &turn.crowd {
+        if a.down != 0 || (foot.y - turn.me.feet.y).abs() > 0.68 {
+            continue;
+        }
+        let delta = flat(*foot - turn.me.feet);
+        let along = delta.dot(forward);
+        let across = (delta - forward * along).length();
+        if along < 0.2 || along > nearest || across > 0.148 + a.radius() {
+            continue;
+        }
+        let low = a.kind == CREEL;
+        let point = *foot + Vec3::Y * (a.pick(1.55, 0.84, 1.76) * a.scale);
+        let vertical = math::atan2(point.y - turn.me.eye.y, along);
+        let offset = vertical - s.pitch;
+        if low && s.pitch > 0.064 && s.crouch < 0.4
+            || offset.abs() > if low { 0.94 } else { 0.53 }
+            || !between(w, turn.me.eye, point, turn.ground)
+        {
+            continue;
+        }
+        nearest = along;
+        v.approach = along;
+        v.tilt = offset.clamp(if low { -0.71 } else { -0.18 }, 0.127);
+    }
+}
+
 fn contact(w: &mut World, turn: &mut Turn, s: &mut Walker) {
     use survivor::{CONTACT, DROP, EMPTY, GLANCE, HIT, MISS, WALL};
     let v = &mut s.vital;
@@ -665,7 +706,9 @@ fn contact(w: &mut World, turn: &mut Turn, s: &mut Walker) {
     if v.contact != EMPTY || !(CONTACT - 2..=CONTACT + 2).contains(&phase) {
         return;
     }
-    let aim = turn.me.aim;
+    let aim = (Quat::from_axis_angle(Vec3::Y, s.yaw)
+        * Quat::from_axis_angle(Vec3::X, s.pitch + v.tilt))
+    .rotate(-Vec3::Z);
     let right = Quat::from_axis_angle(Vec3::Y, s.yaw).rotate(Vec3::X);
     let extra = if phase < CONTACT {
         0.083 * (CONTACT - phase) as f32
@@ -673,7 +716,7 @@ fn contact(w: &mut World, turn: &mut Turn, s: &mut Walker) {
         0.
     };
     let from = turn.me.eye - Vec3::Y * 0.034 - right * (v.hand * (0.043 + extra));
-    let length = 0.769 - 0.041 * s.pitch.max(0.) - 0.049 * phase.abs_diff(CONTACT) as f32;
+    let length = 0.873 - 0.034 * s.pitch.max(0.) - 0.026 * phase.abs_diff(CONTACT) as f32;
     let wall = collide::among(w, turn.ground)
         .raycast(&Ray {
             origin: from,
@@ -695,7 +738,8 @@ fn contact(w: &mut World, turn: &mut Turn, s: &mut Walker) {
                 continue;
             }
             let side = (delta - aim * d).length();
-            let total = radius + 0.098;
+            // Include the full padded hand and the travel between samples.
+            let total = radius + 0.161;
             if side >= total {
                 continue;
             }
@@ -726,7 +770,7 @@ fn contact(w: &mut World, turn: &mut Turn, s: &mut Walker) {
         } else {
             HIT
         };
-        v.result(kind, (nearest + 0.078).clamp(0.308, 0.798), a.id);
+        v.result(kind, (nearest + 0.112).clamp(0.308, 0.858), a.id);
         v.push = -flat(aim) * (0.292 + v.force * 0.326);
     } else if let Some(distance) = wall {
         v.result(WALL, distance.clamp(0.247, 0.778), 0);
@@ -810,6 +854,7 @@ pub fn step(
             a.route = 26;
         }
     }
+    line_up(w, &turn, s);
     contact(w, &mut turn, s);
     let mut threat = 0_f32;
     let mut push = Vec3::ZERO;

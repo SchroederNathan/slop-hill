@@ -190,3 +190,84 @@ fn a_lit_room_is_safe_and_a_mid_swing_save_replays() {
     assert_eq!(game.hash(), loaded.hash());
     assert_eq!(visitor(game), visitor(&mut loaded));
 }
+
+#[test]
+fn release_steps_into_visible_reach_without_steering_the_camera() {
+    for (kind, pitch) in [(CLERK, 0.), (CREEL, 0.), (CREEL, -0.16), (TOLLER, 0.)] {
+        for d in [1.05, 1.45, 1.73, 1.95] {
+            let mut layout = block(kind, d);
+            layout.pitch = pitch;
+            let mut game = launch(layout);
+            play(&mut game, 1, 0., SWING);
+            let mut contacts = 0;
+            let mut previous = 0;
+            for _ in 1..34 {
+                let state = play(&mut game, 1, 0., 0);
+                let v = state.state.vital;
+                if v.contact_serial != previous {
+                    assert_eq!(v.contact, HIT, "kind {kind} range {d} pitch {pitch} {v:?}");
+                    assert_eq!(v.body, 1);
+                    assert!((14..=18).contains(&v.strike));
+                    assert_eq!(state.state.yaw, 0.);
+                    assert_eq!(state.state.pitch, pitch);
+                    assert!(state.position.z >= -0.71);
+                    if d < 1.1 {
+                        assert!(state.position.z >= -0.08);
+                    }
+                    if kind == CREEL {
+                        assert!(v.tilt < -0.2);
+                    }
+                    contacts += 1;
+                    previous = v.contact_serial;
+                }
+            }
+            assert_eq!(contacts, 1);
+        }
+    }
+}
+
+#[test]
+fn the_step_respects_backpedalling_cover_and_footing() {
+    for case in 0..5 {
+        let mut layout = block(CLERK, 1.92);
+        match case {
+            0 => layout.blocks.push(terrain(0., 1., -0.89, 8., 2., 0.14)),
+            1 => layout.yaw = std::f32::consts::PI,
+            2 => {
+                layout.blocks[0] = terrain(0., -0.5, 1.8, 8., 1., 4.);
+                layout.blocks.push(terrain(0., -0.5, -3.4, 8., 1., 4.));
+            }
+            3 => layout.yaw = 0.6,
+            _ => {}
+        }
+        let mut game = launch(layout);
+        play(&mut game, 1, 0., SWING);
+        let result = play(&mut game, 23, if case == 4 { -1. } else { 0. }, 0);
+        let v = result.state.vital;
+        assert_eq!(v.body, 0, "{case} {v:?}");
+        assert_eq!(v.contact_serial, 1);
+        assert!(result.state.grounded);
+        if case == 2 {
+            assert!(result.position.z > -0.01);
+        } else if case == 4 {
+            assert!(result.position.z > 0.5);
+        } else {
+            assert!(result.position.z > -0.17);
+        }
+    }
+}
+
+#[test]
+fn a_full_release_can_cover_a_longer_gap_but_still_needs_contact() {
+    for (range, hold, expected) in [(2.35, false, MISS), (2.35, true, HIT), (3.2, true, MISS)] {
+        let mut game = launch(block(CLERK, range));
+        play(&mut game, 1, 0., SWING);
+        if hold {
+            let prep = play(&mut game, 24, 0., HOLD);
+            assert!(prep.position.z.abs() < 0.002);
+        }
+        let s = play(&mut game, 29, 0., 0);
+        assert_eq!(s.state.vital.contact, expected);
+        assert!(s.position.z > -0.84);
+    }
+}

@@ -247,8 +247,8 @@ fn torso(a: survivor::Vital, count: usize) -> [f32; WIDTH] {
         a.braced as f32 / 60.,
         a.push.x,
         a.push.z,
-        0.,
-        0.,
+        a.tilt,
+        a.approach,
         0.,
     ]
 }

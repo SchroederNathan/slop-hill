@@ -40,6 +40,8 @@ pub struct Vital {
     pub hand: f32,
     pub force: f32,
     pub reach: f32,
+    pub approach: f32,
+    pub tilt: f32,
     pub contact: u32,
     pub contact_serial: u32,
     pub swing_serial: u32,
@@ -239,8 +241,19 @@ impl Vital {
         self.fatigue += ((1. - self.energy * 0.01) - self.fatigue) * 0.046;
     }
 
-    pub fn lunge(&self) -> f32 {
-        if (10..=17).contains(&self.strike) && self.contact == EMPTY && self.pause == 0 {
+    pub fn lunge(&self, forward: f32, grounded: bool) -> f32 {
+        if !grounded || forward < -0.12 || self.contact != EMPTY || self.pause != 0 {
+            return 0.;
+        }
+        if self.approach > 0. && (WIND + 1..=CONTACT + 2).contains(&self.strike) {
+            // A planted step is part of the release. Closing the gap with the
+            // capsule keeps the reach of the visible glove anatomical.
+            let t = (self.strike - WIND) as f32 / (CONTACT + 3 - WIND) as f32;
+            let speed = (5.21 + 1.22 * self.force) * math::sin(t * std::f32::consts::PI);
+            return speed.min((self.approach - 0.99).max(0.) * 39.);
+        }
+        // A swing at empty space keeps its small weight transfer.
+        if (10..=17).contains(&self.strike) {
             let t = (self.strike - 10) as f32 / 8.;
             (1.82 + 0.86 * self.force) * math::sin(t * std::f32::consts::PI)
         } else {
