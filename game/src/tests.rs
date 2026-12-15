@@ -506,3 +506,5 @@ fn wrong_pitch_rewinds_and_cancel_wins_over_a_keypress() {
     play(&mut sim, 1, 0., 4);
     assert_eq!(view(&mut sim).state.recorder.mode, recorder::LISTEN);
 }
+
+mod encounters;

@@ -8,6 +8,7 @@ use exact_game_spatial::Grid;
 
 mod bounce;
 mod conveyor;
+mod encounter;
 pub mod host;
 mod photograph;
 mod radio;
@@ -69,6 +70,10 @@ impl Ground {
 
 #[derive(Clone, Default, Data)]
 pub struct District {
+    #[data(owned)]
+    haunts: Vec<encounter::Haunt>,
+    #[data(owned)]
+    shelters: Vec<encounter::Shelter>,
     survival: bool,
     initial_health: f32,
     mercy: u32,
@@ -169,6 +174,7 @@ impl Game for BellBelow {
         let reg = Registration::new()
             .hz(60)
             .list(list())
+            .list(encounter::list())
             .list(exact_game_3d::list())
             .list(exact_game_3d::lamp_list());
         kinematic::register::<Streets>(collide::register::<Streets>(reg))
@@ -191,6 +197,7 @@ impl Game for BellBelow {
             Transform(Pose::IDENTITY),
             Surface(Vec3::new(0.12, 0.104, 0.069)),
         ));
+        encounter::populate(w, args);
         let mut character = Character::new(RADIUS, HEIGHT);
         character.skin = SKIN;
         character.step = 0.285;
@@ -235,7 +242,10 @@ impl Game for BellBelow {
             if riding {
                 motion.buttons |= survivor::QUIET;
             }
-            s.vital.prepare(&mut motion, s.speed, s.grounded, riding);
+            let base = w.require::<Transform>(e).0.translation - Vec3::Y * CENTRE;
+            let secure = encounter::refuge(base, &args.shelters, s.progress);
+            s.vital
+                .prepare(&mut motion, s.speed, s.grounded, riding || secure);
         }
         s.yaw += motion.turn;
         s.pitch = (s.pitch + motion.tilt).clamp(-1.54, 1.54);
@@ -249,7 +259,7 @@ impl Game for BellBelow {
         } else {
             &[&field]
         };
-        let position = if s.ride.tick != 0 {
+        let mut position = if s.ride.tick != 0 {
             wheel::advance(w, e, &mut s, args.wheel, motion)
         } else {
             let at = walk(w, e, &mut s, motion, sources);
@@ -263,6 +273,10 @@ impl Game for BellBelow {
             }
             at
         };
+        if args.survival {
+            encounter::step(w, &mut s, e, args, input, sources);
+            position = w.require::<Transform>(e).0.translation;
+        }
         s.line
             .advance(w.dt(), args.circuit, s.progress & (1 << 27) != 0);
         let eye = eyes(position, &s);
@@ -275,6 +289,7 @@ impl Game for BellBelow {
     }
 
     fn present(w: &Read, out: &mut Present, _: &Settings) {
+        encounter::present(w, out);
         out.global(|out| {
             out.instance("dusk").look(
                 Sun::new(Vec3::new(0.17, -0.429, -0.805).normalize_or_zero(), 42000.)
