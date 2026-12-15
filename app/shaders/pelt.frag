@@ -226,7 +226,15 @@ void main(){
     c+=plush*image*pow(1.-saturate(dot(ng,v)),2.1)*.147;
     c*=occ*(.917+.116*grit);
     c+=vec3(.0021,.0031,.0037)*sqrt(base)*(.5+.5*edge);
-    if(iron&&tissue.a>.5)c+=vec3(.877,.159,.048)*(.026+1.69*tension.y);
+    if(iron&&tissue.a>.5){
+        // Fire shows through worn patches in the scale as the bell rings.
+        // Between swings, leave the clapper in the shadow of the bronze.
+        float scale=smoothstep(.21,.754,tone.g+speckle*.372+rot*.179);
+        float exposed=mix(.122,1.,1.-scale)*(.37+.63*grit);
+        float warmth=saturate(.42-.52*n.y+.21*n.x)*exposed;
+        c+=vec3(.613,.224,.071)*(.014*warmth+.004*grazing);
+        c+=vec3(1.,.197,.043)*tension.y*(.093+2.11*exposed);
+    }
     #ifdef OPERATOR
     // Very close to the eyes the jacket sees the whole envelope
     // of light carried back from the fog, including behind the camera.
