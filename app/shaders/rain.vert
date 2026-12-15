@@ -26,7 +26,7 @@ void main(){
     float floorY=max(tide,rainHeight(p));
     float age=(floorY-p.y)/speed;
     #ifdef RINGS
-        if(age<0.||age>.628||floorY>.137)return;
+        if(age<0.||age>.628||floorY>highWater+.137)return;
         vec2 impact=p.xz-velocity.xz*age;
         float radius=.013+(.289+.113*density)*age;
         local=position.xy*((.104+radius)*2.);

@@ -51,6 +51,8 @@ uniform mat4 flashVP;
 uniform float flashOn;
 uniform float lightning;
 uniform float mirrorPass;
+uniform float highWater;
+uniform float immersed;
 const float PI = 3.14159265;
 float saturate(float a) { return clamp(a,0.,1.); }
 float max3(vec3 c){return max(c.r,max(c.g,c.b));}

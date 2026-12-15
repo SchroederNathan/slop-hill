@@ -330,7 +330,7 @@ vec3 radar(vec2 p){
 }
 void main(){
     vec3 p=worldPos;
-    if(mirrorPass>.5&&p.y<mirrorPlane+.016)discard;
+    if(mirrorPass>.5&&(mirrorPass>1.5?p.y>mirrorPlane-.016:p.y<mirrorPlane+.016))discard;
     vec3 ng=normalize(geom)*(gl_FrontFacing?1.:-1.);
     vec3 eye=cameraPosition-p;
     float distanceToEye=length(eye);
@@ -740,7 +740,7 @@ void main(){
     }
     #endif
     c*=1.-.652*contact;
-    if(finish==F_CINDER){
+    if(finish==F_CINDER&&highWater==0.){
         vec2 q=st*vec2(.916,.642)+tint.b;
         vec3 fibre=texture(grainMap,q).rgb;
         vec3 scale=texture(grainMap,q*vec2(2.219,6.123)).rgb;
@@ -856,7 +856,7 @@ void main(){
             c=mix(c,.011*glow,.917)+glow*(.036*grid+trail*(stroke+.062*exp(-line*7.)));
         }
     }
-    if(mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
+    if(highWater==0.&&mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
         vec2 q=projectTo(mirrorVP,p+vec3(0.,2.*mirrorPlane,0.)).xy;
         vec2 warp=n.xz*vec2(.045,.085);
         vec3 reflection=texture(waterImage,clamp(q+warp,vec2(.003),vec2(.997))).rgb;

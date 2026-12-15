@@ -54,7 +54,7 @@ export function wildlife(view){
       const {pos,yaw,pitch,roll,flap,tip,spread,tuck,bob,head,nod,breath}=pose(bird,t,eye)
       const [x,y,z]=pos
       const d2=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2
-      if(d2>260*260||view.skipVehicle!=null)continue
+      if(y<view.u.highWater.value&&view.highWater||d2>260*260||view.skipVehicle!=null)continue
       if(d2<47*47)close=true
       const d=Math.sqrt(d2)/limit
       const {wing,neck,mesh}=models[d<8.764?0:d<29.69?1:2]

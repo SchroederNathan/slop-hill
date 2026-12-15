@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {oceanSpectrum} from './fft.js'
 import {patch} from '../world/spectrum.js'
+import {crest,span,wake,soundings} from '../world/flood.js'
 import {tide} from '../world/channel.js'
 import {clamp} from '../world/build.js'
 import surface from './shaders/sea.frag?raw'
@@ -19,9 +20,12 @@ export function sampleWave(x,z,t){
   }
   return y
 }
-export function ocean(view){
+export function ocean(view,blocks){
   const u=view.u,grid=view.mobile?124:220
   const spectrum=oceanSpectrum(view)
+  u.inundation={value:view.dummy}
+  u.highWater={value:0}
+  u.immersed={value:0}
   u.swell={value:spectrum?.height||view.dummy}
   u.slopes={value:spectrum?.slope||view.dummy}
   u.tileOrigin={value:new T.Vector2()}
@@ -30,7 +34,7 @@ export function ocean(view){
   u.mirrorPlane={value:0}
   const material=new T.ShaderMaterial({
     vertexShader:swell,fragmentShader:common+surface,uniforms:u,
-    side:T.DoubleSide,defines:{PATCH:patch,...(spectrum?{SPECTRUM:1}:{})}
+    side:T.DoubleSide,defines:{PATCH:patch,EXTENT:span.toFixed(1),BREAK:wake.toFixed(2),...(spectrum?{SPECTRUM:1}:{})}
   })
   const sea=new T.Mesh(new T.PlaneGeometry(2,2,grid,grid),material)
   sea.frustumCulled=false
@@ -43,6 +47,27 @@ export function ocean(view){
   view.add(sea,0,false)
   view.waterSurface=sea
   view.updateSea=(p,dir,t)=>{
+    const flood=!!view.highWater
+    if(flood&&u.inundation.value===view.dummy){
+      const n=view.mobile?1024:2048
+      const chart=new T.DataTexture(soundings(blocks,n),n,n,T.RedFormat,T.UnsignedByteType)
+      chart.minFilter=chart.magFilter=T.LinearFilter
+      chart.needsUpdate=true
+      u.inundation.value=chart
+    }
+    u.tide.value=flood?crest:tide
+    u.highWater.value=flood?crest:0
+    u.immersed.value=+(flood&&p.y<crest)
+    boat.visible=!flood
+    if(flood){
+      u.mirrorPlane.value=crest
+      u.tileOrigin.value.set(p.x,p.z)
+      u.headingSpeed.value.set(0,0,0)
+      u.boatPosition.value.set(1e5,0,1e5)
+      sea.visible=true
+      spectrum?.update(t)
+      return
+    }
     const {x,z,heading,speed}=view.boat
     const yaw=heading+.024*Math.sin(t*.56)*clamp(1-speed/3)
     const a=Math.sin(yaw),b=Math.cos(yaw)

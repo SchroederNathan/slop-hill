@@ -1,4 +1,5 @@
 uniform sampler2D slopes;
+uniform sampler2D inundation;
 uniform sampler2D waterImage;
 uniform mat4 mirrorVP;
 uniform vec3 headingSpeed;
@@ -14,6 +15,7 @@ float box(vec2 p,vec2 halfSide){
     return length(max(d,0.))+min(max(d.x,d.y),0.);
 }
 float shore(vec2 p){
+    if(highWater>0.)return texture(inundation,p/EXTENT+.5).r*BREAK;
     float dist=box(p-vec2(0.,40.),vec2(160.,120.3));
     dist=min(dist,box(p-vec2(-2.777,-92.85),vec2(3.18,12.843)));
     dist=min(dist,box(p-vec2(88.,-116.95),vec2(3.93,36.97)));

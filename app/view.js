@@ -199,7 +199,7 @@ export class View {
     tally(this,makeGeometry)
     wildlife(this)
     movingShadows(this,world,shadow)
-    ocean(this)
+    ocean(this,world.blocks)
     messenger(this,world,makeGeometry)
     firelight(this)
     this.rain=downpour(this)
@@ -267,7 +267,7 @@ export class View {
     const shadow=pass==='sun'||pass==='torch'
     const mirror=pass==='mirror'
     const oc=this.occlusion
-    if(!shadow)oc.from(camera.position,mirror?this.u.mirrorPlane.value+.027:-Infinity)
+    if(!shadow)oc.from(camera.position,mirror&&!this.u.immersed.value?this.u.mirrorPlane.value+.027:-Infinity)
     const zoom=shadow?1:magnification(camera)
     const scale=mirror?2.05/this.mirror.height:shadow?.00134:1.05/this.height
     for(const {mesh,bounds,range,counts} of this.buildings){
@@ -292,7 +292,7 @@ export class View {
     c.up.negate()
     c.lookAt(c.position.x+dir.x,c.position.y-dir.y,c.position.z+dir.z)
     matrixOf(c,u.mirrorVP.value)
-    u.mirrorPass.value=1
+    u.mirrorPass.value=this.u.immersed.value?2:1
     u.waterImage.value=this.dummy
     const visible=this.waterSurface.visible
     this.waterSurface.visible=false
@@ -326,7 +326,7 @@ export class View {
     this.swingBell(time)
     this.updateWheel(frame[127]||0)
     this.updateSea(p,dir,time)
-    this.updateFire(time,p)
+    if(!this.highWater)this.updateFire(time,p)
     this.updateLine(frame[12],time,p)
     this.updateLuggage(frame,p)
     this.updateTally(frame[12],time,p)
@@ -356,7 +356,7 @@ export class View {
     const nearFires=this.fires.slice().sort((a,b)=>vec(...a.p).distanceToSquared(p)-vec(...b.p).distanceToSquared(p))
     for(let i=0;i<3;i++){
       const fire=nearFires[i]
-      if(!fire){u.firePos.value[i].setScalar(1e4);continue}
+      if(!fire||this.highWater){u.firePos.value[i].setScalar(1e4);continue}
       const t=time+fire.phase
       u.fireRoot.value.setComponent(i,fire.root)
       const jiggle=.93+.075*Math.sin(t*9)+.065*Math.sin(t*16+.5)+.054*Math.sin(t*31)
@@ -364,7 +364,8 @@ export class View {
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
     const zoom=magnification(camera)
-    for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range*zoom
+    for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range*zoom&&
+      (!this.highWater||!mesh.userData.hearth)
     const gatherRain=rain>0&&this.eaves.needs(p)
     if(gatherRain||!this.cacheFar||p.distanceTo(this.lastSun)>10)this.prepare(camera,'sun')
     if(gatherRain)this.eaves.update(p)
@@ -387,7 +388,7 @@ export class View {
     this.updateRings(rain,p)
     this.rain.visible=false
     if(o.water)this.reflection(dir)
-    this.rain.visible=rain>.001
+    this.rain.visible=rain>.001&&!u.immersed.value
     this.prepare(camera,'colour')
     for(const k of ['steps','ao','film'])u[k].value=o[k]
     this.room=roomAt(this.rooms,p)

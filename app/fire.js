@@ -85,6 +85,7 @@ export function firelight(view){
     const far=material(false),near=flow?material(true):far
     const fire=new T.Mesh(box,far)
     fire.name='Flame'
+    fire.userData.hearth=true
     fire.onBeforeRender=mask.copy
     stoves.push({fire,near,far})
     fire.position.fromArray(f.p)
@@ -98,6 +99,7 @@ export function firelight(view){
         transparent:true,premultipliedAlpha:true
       })
       const mesh=new T.Mesh(ember?sparks:smoke,mat)
+      mesh.userData.hearth=true
       mesh.name=ember?'Sparks':'Smoke'
       if(!ember)mesh.onBeforeRender=mask.copy
       mesh.position.copy(fire.position)
