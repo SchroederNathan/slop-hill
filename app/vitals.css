@@ -1,0 +1,48 @@
+#injury{position:absolute;inset:0;opacity:0;--source:50%;background:
+  radial-gradient(ellipse at var(--source) 50%,transparent 34%,#160403a0 70%,#200705 91%),
+  radial-gradient(ellipse at var(--source) 50%,transparent 48%,#a54423 99%)}
+#condition{opacity:0;position:absolute;left:max(4.3vw,env(safe-area-inset-left));bottom:var(--bottom);
+ display:flex;align-items:center;gap:11px;transition:opacity .55s;filter:drop-shadow(0 2px 4px #0009)}
+#condition.on{opacity:1;transition-duration:.1s}
+#condition svg{width:29px;height:26px;color:#efd7b8}
+#condition .fine{font-size:10.5px;white-space:nowrap;color:var(--paper)}
+.level{height:3px;background:#17161690;width:clamp(74px,10.3vw,182px);box-shadow:0 0 2px #151515b0}
+.level+.level{margin-top:5px;height:2px}
+.level i{display:block;height:100%;transform-origin:0 0}
+#health{background:linear-gradient(90deg,#bf6552,#ecab8f)}
+#energy{background:#eee4c9}
+#condition.hurt #health{background:#c74d3d}
+#condition.hurt svg{color:#df684a}
+#condition.spent #energy{background:#c07f4b}
+#hud:has(#condition.on) #help{opacity:0}
+#hud:is(.looking,.shooting) #condition{display:none}
+#controls button[data-action=swing]{width:65px;height:65px;background:#22171196;border-color:#ffd9b075}
+#controls button[data-action=swing] svg{width:27px;height:27px}
+#controls button[data-action=swing]:active{border-color:var(--gold)}
+#controls .toprow [data-action=watch],#controls .toprow [data-action=crouch]{position:relative}
+#hud.falling>:not(#injury){opacity:0!important;transition:opacity .35s;pointer-events:none}
+#hud.falling #controls button,#hud.falling #pad{pointer-events:none}
+.touch #condition{left:50%;bottom:max(3.85vh,env(safe-area-inset-bottom));transform:translateX(-50%)}
+.touch #condition span{position:absolute;top:100%;left:50%;transform:translateX(-50%)}
+.touch #condition .level{width:104px}
+@media(max-height:560px) and (orientation:landscape){
+  #controls button[data-action=swing]{width:53px;height:53px}
+  #controls button[data-action=swing] svg{width:23px;height:23px}
+  .touch #condition{bottom:max(5.74vh,env(safe-area-inset-bottom))}
+  .touch #hud:has(#captions:not([hidden])) #condition{opacity:0}
+}
+@media(orientation:portrait){
+  #controls .toprow [data-action=watch],#controls .toprow [data-action=crouch]{position:absolute;top:64px;right:0}
+  #controls .toprow [data-action=watch]{right:60px}
+  .touch #condition{bottom:max(3.14vh,env(safe-area-inset-bottom))}
+  .touch #task{max-width:58vw}
+  .touch #help,.touch #toast{width:78%}
+  .touch #captions{bottom:max(32dvh,232px)}
+}
+@media(max-height:700px) and (orientation:portrait){
+  #controls button{width:42px;height:42px}
+  #controls button[data-action=swing],#controls button[data-action=use]{width:51px;height:51px}
+  #controls .toprow [data-action=watch],#controls .toprow [data-action=crouch]{top:52px}
+  #controls .toprow [data-action=watch]{right:52px}
+  .touch #captions{bottom:35dvh}
+}

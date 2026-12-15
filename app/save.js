@@ -13,11 +13,12 @@ function store(key,data){
 }
 export function preferences(mobile,still){
   const saved=read(prefs)||{}
-  const settings={weather:still?'still':'tide',quality:mobile?'eco':'high',volume:70,sensitivity:100,brightness:100,
+  const settings={difficulty:'normal',weather:still?'still':'tide',quality:mobile?'eco':'high',volume:70,sensitivity:100,brightness:100,
     sway:!still,flashes:!still,subtitles:true,gi:true,reflection:true,fireShadows:!mobile}
   for(const key in settings){
     if(typeof saved[key]===typeof settings[key])settings[key]=saved[key]
   }
+  if(!['normal','story','severe'].includes(settings.difficulty))settings.difficulty='normal'
   if(!forecasts.includes(settings.weather))settings.weather=still?'still':'tide'
   if(!['high','ultra','eco','native'].includes(settings.quality))settings.quality='high'
   settings.volume=clamp(settings.volume,0,100)

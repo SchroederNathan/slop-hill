@@ -38,6 +38,7 @@
     <link rel="stylesheet" href="/app/style.css">
     <link rel="stylesheet" href="/app/camera.css">
     <link rel="stylesheet" href="/app/listening.css">
+    <link rel="stylesheet" href="/app/vitals.css">
     <title>Low Water — Morrow Quay</title>
   </head>
   <body>
@@ -56,6 +57,10 @@
       <symbol id="glasses" viewBox="0 0 24 24"><circle cx="6" cy="16" r="4.4"/><circle cx="18" cy="16" r="4.4"/><path d="M1.8 14.8 5 5.7Q6 4 8 4h2l.8 11.6m11.4-.8L19 5.7Q18 4 16 4h-2l-.8 11.6M11 10h2"/></symbol>
       <symbol id="camera" viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/><path d="M18.4 9.4h.7"/></symbol>
       <symbol id="landscape" viewBox="0 0 24 24"><path d="M2 4h20v16H2zM3 17l6-7 6 6 3-4 4 5"/><circle cx="16" cy="8" r="1.6"/></symbol>
+      <symbol id="strike" viewBox="0 0 24 24"><path d="M7 21v-2L3 13V7q0-3 4-2 2-3 5-1 3-1 5 1 4 0 4 3v7l-4 4v2M7 5v5m5-6v6m5-5v6m-2 4q1-4-3-4H7l-1 2 3 3m-2 3h10"/></symbol>
+      <symbol id="brace" viewBox="0 0 24 24"><path d="M4 5q4 0 8-3 4 3 8 3v6q0 6-8 11-8-5-8-11zM9 8l6 7m0-7-6 7"/></symbol>
+      <symbol id="wrist" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><path d="m8 6 1-4h6l1 4m0 12-1 4H9l-1-4m4-10v4l3 2"/></symbol>
+      <symbol id="duck" viewBox="0 0 24 24"><circle cx="17" cy="5" r="2"/><path d="m20 13-5-1-2-4-6 5 8 2-4 6m-9-2 5 1 3-4M3 3h7"/></symbol>
       <symbol id="turn" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
     </svg>
     <canvas id="view" aria-label="Explore Morrow Quay in first person. Use WASD to walk, the mouse to look and E to interact."></canvas>
@@ -78,6 +83,15 @@
     </div>
 
     <main id="hud" hidden>
+      <div id="injury"></div>
+      <div id="condition" role="group" aria-label="Condition">
+        <svg viewBox="0 0 32 28"><path id="heart" d="M1 15h6l3-6 5 13 4-19 4 12h8"/></svg>
+        <div>
+          <div class="level" role="meter" aria-label="Health"><i id="health"></i></div>
+          <div class="level" role="meter" aria-label="Stamina"><i id="energy"></i></div>
+        </div>
+        <span class="fine"></span>
+      </div>
       <div id="north-fade"></div>
       <div id="aim"></div>
       <div id="hint"><kbd>E</kbd><span></span></div>
@@ -113,6 +127,8 @@
         <button class="icon" data-action="glasses" aria-label="Binoculars"><svg><use href="#glasses"/></svg></button>
         <button class="icon" data-action="camera" aria-label="Camera" aria-pressed="false"><svg><use href="#camera"/></svg></button>
         <div class="toprow">
+          <button class="icon actions" data-action="watch" aria-label="Check watch"><svg><use href="#wrist"/></svg></button>
+          <button class="icon actions" data-action="crouch" aria-label="Crouch"><svg><use href="#duck"/></svg></button>
           <button class="icon camera-only" data-action="album" aria-label="View photographs"><svg><use href="#landscape"/></svg></button>
           <button class="icon" data-action="map" aria-label="Field map"><svg><use href="#map"/></svg></button>
           <button class="icon" data-action="pause" aria-label="Pause"><svg><use href="#pause"/></svg></button>
@@ -129,6 +145,8 @@
         <div class="rightpad actions">
           <button class="icon" data-action="torch" aria-label="Flashlight"><svg><use href="#light"/></svg></button>
           <button class="icon" data-action="compass" aria-label="Find signal"><svg><use href="#bearing"/></svg></button>
+          <button class="icon" data-action="guard" aria-label="Guard"><svg><use href="#brace"/></svg></button>
+          <button class="icon" data-action="swing" aria-label="Strike"><svg><use href="#strike"/></svg></button>
           <button class="icon" data-action="jump" aria-label="Jump"><svg><use href="#jump"/></svg></button>
           <button class="icon" data-action="use" aria-label="Interact"><svg><use href="#hand"/></svg></button>
         </div>
@@ -179,7 +197,7 @@
           <button data-open="journal">Field map</button>
           <button data-open="album">Photographs</button>
           <button data-open="settings">Settings</button>
-          <button id="recover">Return to street</button>
+          <button id="recover">Return to shelter</button>
           <button id="quit">Save and exit</button>
         </nav>
       </section>
@@ -213,6 +231,7 @@
           <label>Look speed<input id="sensitivity" type="range" min="25" max="220" step="5"></label>
           <label>Brightness<input id="brightness" type="range" min="65" max="165" step="5"></label>
           <label>Resolution<select id="quality"><option value="eco">Performance</option><option value="high">High</option><option value="ultra">Ultra</option><option value="native">Native</option></select></label>
+          <label>Encounters<select id="difficulty"><option value="story">Story · no death</option><option value="normal">Normal</option><option value="severe">Severe</option></select></label>
           <label>Weather<select id="weather"><option value="tide">Changing tide</option><option value="still">Quiet fog</option><option value="nightRain">Night rain</option></select></label>
           <label>Head movement<input id="sway" type="checkbox"></label>
           <label>Captions<input id="subtitles" type="checkbox"></label>

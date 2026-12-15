@@ -1,12 +1,14 @@
 import {clamp} from '../world/build.js'
+import {act} from './encounters.js'
 
 const motions=['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyC',
-  'ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
+  'ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyJ','KeyK']
 const actions={Space:'jump',KeyE:'use',KeyF:'torch',KeyG:'gi',KeyR:'compass',KeyV:'glasses',Equal:'closer',Minus:'wider',NumpadAdd:'closer',NumpadSubtract:'wider',
   KeyP:'camera',KeyO:'album',KeyQ:'aperture',KeyT:'stock',KeyM:'map',Tab:'map',Escape:'pause'}
 const pitches={KeyA:1,KeyS:2,KeyD:3,Digit1:1,Digit2:2,Digit3:3,
   Numpad1:1,Numpad2:2,Numpad3:3,KeyR:4,KeyE:0,Escape:0}
-const bits={jump:2,use:4,torch:8,cancel:32}
+const bits={jump:2,use:4,torch:8,cancel:32,swing:act.swing}
+const held={swing:act.hold,guard:act.guard,watch:act.watch,crouch:16}
 const $=s=>document.querySelector(s)
 
 // Aggregate impulses until a tick consumes them. A key on a 144 Hz display
@@ -17,6 +19,7 @@ export class Controls {
     this.settings=settings
     this.touch=mobile
     this.keys=new Set()
+    this.fingers=new Map()
     this.view=$('#view')
     this.pad=$('#pad')
     this.nub=$('#pad i')
@@ -45,9 +48,11 @@ export class Controls {
       if(!(e.code in actions)&&!motions.includes(e.code))return
       e.preventDefault()
       if(e.repeat)return
-      if(e.code in actions)action(actions[e.code])
+      if(e.code==='KeyQ'&&!this.photoPower)this.keys.add(e.code)
+      else if(e.code in actions)action(actions[e.code])
       else{
         this.keys.add(e.code)
+        if(e.code==='KeyJ')action('swing')
         // Short taps still advance exactly one notch between fixed ticks.
         if(this.tuning){
           if(e.code==='KeyA'||e.code==='ArrowLeft')this.nudge(-1)
@@ -73,11 +78,15 @@ export class Controls {
     })
     this.view.addEventListener('contextmenu',e=>e.preventDefault())
     this.view.addEventListener('mousedown',e=>{
-      if(this.photoPower&&this.locked&&e.button===0&&playing())action('shutter')
-      if(e.button===2&&playing()&&!this.tuning){e.preventDefault();dispatch('raise')}
+      if(!playing()||this.tuning||this.touch)return
+      if(e.button===0&&this.locked){
+        if(this.photoPower)action('shutter')
+        else{this.keys.add('Mouse0');action('swing')}
+      }
+      if(e.button===2){e.preventDefault();this.keys.add('Mouse2')}
     })
     addEventListener('mouseup',e=>{
-      if(e.button===2&&playing())dispatch('lower')
+      this.keys.delete('Mouse'+e.button)
     })
     const dragStart=e=>{
       if(!playing()||this.locked||this.finger||e.button!==0)return
@@ -100,6 +109,7 @@ export class Controls {
         if(this.finger?.id!==e.pointerId)return
         if(this.finger.len<4&&!this.touch&&!this.tuning){
           if(this.photoPower)action('shutter')
+          else if(this.noLock)action('swing')
           this.capture()
         }
         this.finger=null
@@ -116,8 +126,16 @@ export class Controls {
     this.pad.addEventListener('lostpointercapture',e=>{if(this.stick===e.pointerId)this.releaseStick()})
     for(const btn of document.querySelectorAll('[data-action]')){
       btn.addEventListener('pointerdown',e=>{
-        if(playing()){e.preventDefault();action(btn.dataset.action)}
+        if(!playing())return
+        e.preventDefault()
+        const name=btn.dataset.action
+        if(name in held){
+          btn.setPointerCapture(e.pointerId)
+          this.fingers.set(e.pointerId,held[name])
+        }
+        if(name==='swing'||!(name in held))action(name)
       })
+      btn.addEventListener('lostpointercapture',e=>this.fingers.delete(e.pointerId))
     }
     $('#hint').addEventListener('pointerdown',()=>{if(this.touch&&playing())action('use')})
     $('#leave-radio').onclick=()=>action('cancel')
@@ -199,10 +217,11 @@ export class Controls {
     $('#controls').hidden=!touch||this.tuning
   }
   capture(){
-    if(this.atTape||this.touch||!this.view.requestPointerLock||this.locked)return
+    if(this.atTape||this.touch||this.locked)return
+    if(!this.view.requestPointerLock){this.noLock=true;return}
     // Some embeds and browsers disallow cursor capture. Drag and arrow look
     // remain available with no change to the in-game pause state.
-    try{this.view.requestPointerLock()?.catch(()=>{})}catch{}
+    try{this.view.requestPointerLock()?.catch(()=>{this.noLock=true})}catch{this.noLock=true}
   }
   release(){
     if(document.pointerLockElement===this.view)document.exitPointerLock()
@@ -212,6 +231,7 @@ export class Controls {
     this.follow=null
     this.releaseStick()
     this.keys.clear()
+    this.fingers.clear()
     this.scroll=this.turn=this.tilt=this.dial=this.buttons=this.held=0
     this.finger=null
     this.repeat=0
@@ -230,7 +250,7 @@ export class Controls {
       this.release()
     }else if(wasTape&&this.relock&&this.playing())this.capture()
   }
-  drive(sim){
+  drive(sim,extra=0){
     if(this.atTape){
       const key=this.queue.shift()||0
       sim.drive(0,0,0,0,this.buttons|(key?128:0),key)
@@ -255,7 +275,11 @@ export class Controls {
       }
     }
     const delta=Math.trunc(this.dial)
-    const buttons=this.buttons|+(this.run||down('ShiftLeft')||down('ShiftRight'))|(down('KeyC')*16)
+    let buttons=this.buttons|+(this.run||down('ShiftLeft')||down('ShiftRight'))|(down('KeyC')*16)|extra
+    if(down('KeyQ'))buttons|=act.watch
+    if(down('KeyJ')||down('Mouse0'))buttons|=act.hold
+    if(down('KeyK')||down('Mouse2'))buttons|=act.guard
+    for(const value of this.fingers.values())buttons|=value
     const zoom=this.zoom||1
     sim.drive(this.right+right,this.forward+down('KeyW')-down('KeyS'),
       this.turn-h*.036/zoom,this.tilt+(down('ArrowUp')-down('ArrowDown'))*.028/zoom,buttons,delta)
