@@ -39,7 +39,7 @@ export function pressure(view){
 // Four small perspective images share one motion tile. Only a light
 // whose volume actually intersects a figure needs a moving occluder.
 // These are in addition to the static octahedra and fire ray queries.
-export function localShadows(view,lights,span){
+export function localShadows(view,lights){
   const camera=new T.PerspectiveCamera()
   camera.layers.set(8)
   const {r,u,scene,motionAtlas:map}=view
@@ -50,7 +50,7 @@ export function localShadows(view,lights,span){
     p:new T.Vector3(...p),radius,id,power:Math.max(...colour)
   }))
   for(let i=0;i<3;i++)bulbs.push({p:u.firePos.value[i],radius:u.fireRange.value,id:-2-i,power:.8})
-  const side=span/2,centroid=new T.Vector3()
+  const centroid=new T.Vector3()
   const candidates=[]
   const next=new Set(),previous=new Set()
   return cast=>{
@@ -89,6 +89,7 @@ export function localShadows(view,lights,span){
       a.mesh.geometry=a.levels[a.distance<7.3?2:3]
     }
     scene.overrideMaterial=view.depthMaterial
+    const side=map.height/4
     const budget=Math.min(view.mobile?2:4,1+view.shadows)
     for(let i=0;i<Math.min(budget,candidates.length);i++){
       const {p,actor,height,d2,radius,id}=candidates[i]

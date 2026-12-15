@@ -7,12 +7,13 @@ import {pressure,localShadows} from './cast/umbra.js'
 
 const vec=()=>new T.Vector3()
 export function movingShadows(view,world,shadow){
-  const {u,r,scene}=view,span=view.mobile?512:1024
-  const map=view.motionAtlas=shadow(4*span,2*span)
+  const {u,r,scene}=view
+  // Defer allocation until the saved preset is known. Four moving
+  // shadow tiles and the canopy share the same texture and sampler.
+  const map=view.motionAtlas=shadow(4,2)
   map.scissorTest=true
-  r.initRenderTarget(map)
   pressure(view)
-  const local=localShadows(view,world.lights,span)
+  const local=localShadows(view,world.lights)
   const matrices=Array.from({length:4},()=>new T.Matrix4())
   const bounds=matrices.map(()=>new T.Vector4(0,0,0,0))
   Object.assign(u,{
@@ -25,6 +26,17 @@ export function movingShadows(view,world,shadow){
   const goods=vec().fromArray(world.freight)
   const bell=vec().fromArray(world.peal.p)
   const tiles=matrices.map(()=>({lastSun:vec(),stamp:-Infinity,centre:vec()}))
+  view.resizeMotion=quality=>{
+    const span=(view.mobile?[384,512,512,512]:[512,768,1024,1024])[quality]
+    // Keep the projected canopy at its previous density. The other
+    // tiles can now shrink without reducing detail on tree silhouettes.
+    const leaves=[768,1280,1536,2048][quality]*(view.mobile?.5:1)
+    u.canopyScale.value=leaves/(2*span)
+    if(map.height===span*2)return
+    map.setSize(4*span,2*span)
+    r.initRenderTarget(map)
+    for(const tile of tiles)tile.stamp=-Infinity
+  }
   function draw(i,centre,radius,reach,range,eye,stamp){
     const bound=bounds[i],tile=tiles[i],sun=u.sunDir.value
     if(eye.distanceToSquared(centre)>range*range){
@@ -45,6 +57,7 @@ export function movingShadows(view,world,shadow){
     camera.lookAt(centre)
     camera.updateMatrixWorld()
     matrices[i].multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
+    const span=map.height/2
     map.viewport.set((i%2)*span,(i>>1)*span,span,span)
     map.scissor.copy(map.viewport)
     scene.overrideMaterial=view.depthMaterial

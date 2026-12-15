@@ -127,8 +127,7 @@ export class View {
     const nearSize=mobile?2048:4096,farSize=mobile?1536:3072
     this.nearSun=shadow(nearSize)
     this.farSun=shadow(farSize)
-    this.spot=shadow(mobile?640:1024)
-    r.initRenderTarget(this.spot)
+    this.spot=shadow(1)
     this.lastSun=vec(1e5,0,1e5)
     this.image=target(fp,true)
     this.mirror=target(fp,true)
@@ -278,7 +277,7 @@ export class View {
     this.options.water=wet>0
     this.options.rays=s.fireShadows
     this.options.bounce=s.gi
-    this.u.canopyScale.value=[.375,.625,.75,1][shade]
+    this.resizeMotion(shade)
     const near=Math.min(this.mobile?2048:4096,[1536,2560,3584,4096][shade])
     const far=Math.min(this.mobile?1536:3072,[1024,1792,2560,3072][shade])
     const spot=Math.min(this.mobile?768:1280,[448,704,1024,1280][shade])

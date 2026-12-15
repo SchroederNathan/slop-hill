@@ -53,6 +53,7 @@ try{
         if(window.lab){
           const {view:v}=lab
           Object.assign(s,{mirror:v.mirror.width,map:v.spot.width,fog:v.fog.a.width,detail:v.detail,
+            atlas:v.motionAtlas.height,canopy:v.motionAtlas.height*v.u.canopyScale.value,
             aa:v.options.temporal,ao:v.options.ao,bloom:v.options.bloom,rays:v.options.rays,gi:v.options.bounce,
             shadow:v.nearSun.width,wet:v.options.water,reflection:v.reflectionLevel})
         }
@@ -82,6 +83,9 @@ try{
         assert(await page.isHidden('#modified'))
         if(s.map){
           if(last)assert(last.map>=s.map&&last.mirror>=s.mirror&&last.fog>=s.fog)
+          const i=['eco','balanced','high','ultra','native'].indexOf(tier)
+          assert.equal(s.atlas,(touch?[768,1024,1024,1024,1024]:[1024,1536,2048,2048,2048])[i])
+          assert.equal(s.canopy,[768,1280,1536,2048,2048][i]*(touch?.5:1))
           assert.equal(s.wet,tier!=='eco')
           if(tier==='eco')assert(s.map===448&&s.mirror===1&&s.ao===0&&!s.rays)
         }
