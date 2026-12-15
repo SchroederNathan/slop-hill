@@ -7,7 +7,7 @@
     "engine": "node tools/engine.mjs",
     "wasm": "node tools/engine.mjs build",
     "survey": "node tools/survey.mjs public/trails.bin",
-    "dev": "npm run survey && vite --host 127.0.0.1",
+    "dev": "npm run wasm && npm run survey && vite --host 127.0.0.1",
     "build": "npm run wasm && npm run survey && vite build",
     "test": "node tools/engine.mjs test"
   },
