@@ -9,6 +9,7 @@ from model import (Rig, X, Y, Z, SKIN, GUM, ENAMEL, HAIR, CANVAS, WOOL, RUBBER, 
                    BRASS, CORD, INK, SHELL, THREAD, GLASS, smooth, sat, gauss, unit, vec,
                    shade, mix, blend, chain, rgb, loft)
 from glb import export
+from tailor import shoe, trouser_leg, stud, patch, tangent_basis
 from hands import finger_bones, hand
 
 sides = [(1, '_L'), (-1, '_R')]
@@ -220,6 +221,10 @@ def sculpt(m):
     m.mark("Hands")
     for side, s in sides:
         hand(m, side, s, "tide", 1.314)
+    m.mark("Lower")
+    for side, s in sides:
+        trouser_leg(m, side, s)
+        shoe(m, side, s)
 
 
 if __name__ == '__main__':
