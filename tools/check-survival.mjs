@@ -16,6 +16,14 @@ try{
   await page.addStyleTag({content:'*{transition:none!important}'})
   await page.click('#enter')
   await page.waitForFunction(()=>document.pointerLockElement)
+  await page.evaluate(async()=>{
+    await lab.journey.audio.ready
+    if(!lab.journey.audio.buffers.foley)throw Error('Missing foley')
+    window.played=[]
+    const sound=lab.journey.survival.noise
+    const play=sound.play.bind(sound)
+    sound.play=(...args)=>{played.push(args[0]);return play(...args)}
+  })
   const press=key=>page.keyboard.press(key)
   const start=async(id,d,pitch=0,extra=0)=>page.evaluate(([id,d,pitch,extra])=>{
     const {journey:j,world,sim}=lab
@@ -140,5 +148,10 @@ try{
   const footfalls=await page.evaluate(()=>lab.view.steps.geo.instanceCount)
   assert(footfalls>0)
   console.log(footfalls,'water impacts')
+  const playback=await page.evaluate(()=>window.played)
+  for(const cue of ['swing','strike','boot','catch','creelHeard','tollerCall','hurt','collapse','heart']){
+    assert(playback.some(name=>name.startsWith(cue)),cue+' '+playback)
+  }
+  console.log(playback.length,'positional and operator cues')
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
