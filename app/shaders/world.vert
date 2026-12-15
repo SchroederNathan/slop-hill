@@ -25,6 +25,7 @@ void main(){
       if(ink.a==47.)paint.rgb*=instanceColor;
     #endif
     #ifndef SALVAGE
+      if(ink.a==F_PRISM)st=position.xy;
       if(ink.a==F_DRIVE){
         worldPos.y-=drive*smoothstep(1.33,1.47,worldPos.y)*.344;
       }

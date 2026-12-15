@@ -396,6 +396,20 @@ void main(){
         metallic=.111;
         rough=.172;
     }
+    if(finish==F_PRISM){
+        // A pressed glass lens divides the silver reflector into narrow
+        // vertical facets. Filter the fluting when the whole lamp is small.
+        vec2 q=local*vec2(659.,203.);
+        float resolved=1.-smoothstep(1.2,3.1,fwidth(q.x));
+        float rib=(.68*sin(q.x)+.32*sin(q.x*3.))*resolved;
+        float ridge=abs(fract(q.y*.15915)-.5);
+        float tarnish=smoothstep(.582,.71,dry*.62+d.r*.43);
+        slopes=vec2(.271*rib,.119*cos(q.y)*resolved)+.041*slopes;
+        vec3 crown=vec3(.439,.421,.349)*(.812+.196*rib+ridge*.114);
+        base=mix(crown,vec3(.122,.069,.037),tarnish);
+        rough=.163+.283*tarnish;
+        metallic=.412;
+    }
     float porous=0.;
     #ifdef SALVAGE
     if(layer==62.||layer==63.||(layer>=83.&&layer<=85.)){
@@ -622,9 +636,9 @@ void main(){
           c+=glow;
       }
     #endif
-    if(finish==47.||finish==48.||finish==49.||finish==F_NICKEL){
+    if(finish==47.||finish==48.||finish==49.||finish==F_NICKEL||finish==F_PRISM){
         vec3 ray=reflect(-v,normalize(mix(ng,n,finish==47.?.289:.071)));
-        float glass=finish==48.?1.:finish==F_NICKEL?1.7:.326;
+        float glass=finish==48.?1.:finish==F_NICKEL?1.7:finish==F_PRISM?2.1:.326;
         float visibility=.24+.761*smoothstep(.12,.65,ray.y);
         float fresnel=.074+pow5(1.-saturate(dot(ng,v)))*.67;
         vec3 env=skyLight(ray)*visibility;
