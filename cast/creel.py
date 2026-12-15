@@ -5,7 +5,7 @@ import sys
 import numpy as np
 from scipy.interpolate import PchipInterpolator, CubicSpline
 
-from model import (Rig, X, Y, Z, SKIN, GUM, SHELL, BRASS, ENAMEL, CANVAS, HAIR, THREAD,
+from model import (Model, Rig, X, Y, Z, SKIN, GUM, SHELL, BRASS, ENAMEL, CANVAS, HAIR, THREAD,
                    CORD, LEATHER, WOOL, GLASS, INK, vec, unit, gauss, sat, shade, mix,
                    chain, smooth, blend, rgb)
 from tailor import tangent_basis, patch, stud
@@ -108,7 +108,7 @@ def hide(m):
     m.grid(v, shade(dye, .912+.124*ripple), SKIN, body_weights(v), reverse=True)
     # Articulated ventral plates overlap towards the rear.
     rng = np.random.default_rng(417)
-    for i, dz in enumerate(np.linspace(-.424, .307, [10, 9, 7, 5][m.lod])):
+    for i, dz in enumerate(np.linspace(-.424, .307, 10)[::2 if m.lod==3 else 1]):
         u = np.linspace(-1., 1., m.steps(32, 9))[None, :]
         t = np.linspace(0., 1., m.steps(12, 4))[:, None]
         a = pi+u*(1.21+.21*np.cos(2.137*i))
@@ -177,28 +177,35 @@ def mouth(m):
     m.grid(v, c, np.where(k>6.8,GUM,SHELL), beak_weights(a,k), reverse=True)
     rng = np.random.default_rng(174)
     for j, (n, at, span) in enumerate([(35, 7.97, .061), (27, 9.55, .05), (23, 11.25, .032)]):
+        # Draw all four offsets per tooth at every level. Trimming a
+        # hidden row must not shift the random sequence for the lip.
+        row = rng.random((n,4))
         if j>[2,1,0,-1][m.lod]:
-            break
-        for i in range(n):
-            a = (i+rng.uniform(-.2,.2))*tau/n
-            k = at+rng.uniform(-.31,.31)
+            continue
+        for i, (u, depth, size, length) in enumerate(row):
+            a = (i+(.4*u-.2))*tau/n
+            k = at+(.62*depth-.31)
             start = face(a,k)
             v = np.array([-np.sin(a),-np.cos(a),0])
             t = np.linspace(0., 1., m.steps(9,4))
-            r = rng.uniform(.0042,.0101)
-            reach = span*rng.uniform(.43,1.19)
+            r = .0042+(.0101-.0042)*size
+            reach = span*(.43+(1.19-.43)*length)
             p = (start-v*.005+v*(.005+reach)*t[:,None]+
                  Z*(np.sin(t*pi)*.017-.014*t**2)[:,None]+np.cross(v,Z)*(.012*t**2)[:,None])
             c = mix('624132','e1c896',smooth(.183,.84,t))[:,None]
             m.tube(p, r*(1.-.97*t**1.4), c, ENAMEL, beak_weights(a,k), 8, flatten=.62)
     if m.lod<3:
+        # Keep the same pits as the mesh thins. Drawing a new distribution
+        # moves the edge of the mouth by several pixels during approach.
         # Each sucker has a raised collagen rim and a dark pit.
-        for i in range([27,15,8][m.lod]):
-            a = i*tau/[27,15,8][m.lod]+.071
+        for i in range(27):
+            a = i*tau/27+.071
             k = 4.05+.51*np.sin(a*17.03)
             p = face(a,k)
             axis = unit(vec(np.sin(a), np.cos(a), 1.02))
             radius = .012+.0083*rng.random()
+            if m.lod==2 and i%3:
+                continue
             material = beak_weights(a,k)
             m.ellipsoid(p, [radius,radius,radius*.871], 'b67a51', GUM, material, 11, 8)
             m.ring(p+axis*radius*.689, axis, .714*radius, .196*radius, 'd39769', SKIN, material, 14, 6)
@@ -324,6 +331,11 @@ def limb(m, number, side, letter):
                 f = .202 if k==0 else .744
                 v = q[int(f*(len(q)-1))]
                 m.tube(v,.00307,'3e3024',CORD,weights(f,0,0),5,closed=True)
+            # A coarse ring can put the outermost sample on the other
+            # side of the leg. Take spur roots from the master surface.
+            if m.lod:
+                q = Model(m.rig,0).tube(path,width,dye,SHELL,weights,25,51,
+                                        axis=cross,flatten=.91,deform=deform)
             for j in range(5 if not segment else 8):
                 k = round((.151+j*.09)*len(q))
                 rank = q[k]@axis
@@ -334,14 +346,14 @@ def limb(m, number, side, letter):
                 path = [start-.008*axis,start+dist*.49*axis,start+dist*(axis+Y*.68*sign)]
                 m.tube(path,[w,.76*w,.00051],'ccb58a',ENAMEL,
                        weights(k/(len(q)-1),0,0),7,7)
-            if not m.lod:
-                for i in range(3):
-                    start = int(rng.uniform(.052, .12)*len(q))
-                    stop = int(rng.uniform(.82, .96)*len(q))
-                    segment_id = rng.integers(0,q.shape[1])
-                    path = q[start:stop,segment_id]
+            for i in range(3):
+                start = int(rng.uniform(.052, .12)*len(q))
+                stop = int(rng.uniform(.82, .96)*len(q))
+                segment_id = rng.integers(0,q.shape[1])
+                if not m.lod:
+                    ridge = q[start:stop,segment_id]
                     t_values = np.arange(start,stop)[:,None]/(len(q)-1)
-                    m.tube(path,.00221,'805234',CORD,weights(t_values,0,0),6)
+                    m.tube(ridge,.00221,'805234',CORD,weights(t_values,0,0),6)
     joint(0)
     joint(1)
     frame = basis(number,side)
@@ -394,7 +406,7 @@ def ribbon(m, p, normal, width, thick, dye, skin, loop=False):
     if m.lod<2:
         coords = [[-.98,.5],[-.86,.99],[.86,.99],[.98,.5],[.98,-.5],[.86,-1.],[-.86,-1.],[-.98,-.5]]
         if m.lod:
-            coords = [[-.95,.85],[.95,.85],[.95,-.85],[-.95,-.85]]
+            coords = [[-.94,.97],[.94,.97],[.94,-.97],[-.94,-.97]]
         x,d = np.asarray(coords).T
         q = p[:,None]+right[:,None]*(x[None,:,None]*width)+front[:,None]*(d[None,:,None]*thick)
         m.grid(q, shade(dye, .837+.149*d[None,:]), CORD, skin, closed=loop)
@@ -406,7 +418,10 @@ def ribbon(m, p, normal, width, thick, dye, skin, loop=False):
 def creel(m):
     rng = np.random.default_rng(41704)
     # Warped willow pot. Every crossing changes which strand goes over.
-    n,rows = [(32,24),(28,22),(22,17),(14,11)][m.lod]
+    # The torn stakes, dye, edge of the hole and intersections must not
+    # move between LODs. Change the cross section and samples per crossing
+    # before thinning the pattern to alternate reeds in the distance.
+    n,rows = 32,24
     z0, z1 = -.756, .363
     step = (z1-z0)/rows
     span = tau/n
@@ -421,25 +436,27 @@ def creel(m):
             elif i%3==2:
                 length = .71
                 snag = .139
-        v = np.linspace(0.,length, [91,49,22,11][m.lod])
+        c = mix('4e3826','a38960',rng.uniform(.08,.82))
+        if m.lod==3 and i%2 and not snag:
+            continue
+        v = np.linspace(0.,length, [91,49,25,11][m.lod])
         z = z0+v*(z1-z0)
-        bow = .0081*np.cos(pi*(v*rows+i)) if m.lod<2 else .0042*np.cos(pi*7.2*v)
+        bow = .0081*np.cos(pi*(v*rows+i)) if m.lod<3 else 0.
         rise = np.maximum(0.,(v/length-.767)/.233)**1.91
         q = willow(a+.011*np.sin(6.781*z),z,bow+snag*rise)
         if snag>0:
             q[:,1] += rise*.117
-        c = mix('4e3826','a38960',rng.uniform(.08,.82))
-        radius = .0186 if m.lod<2 else (.0246 if m.lod==2 else .0363)
+        radius = [.0186,.0189,.0197,.0363][m.lod]
         ribbon(m,q,vec(np.sin(a),np.cos(a),.12),radius,.00361,c,'Wicker')
     for j in range(rows+1):
         is_open = .31<j/rows<.75
         z = z0+j*step
         if is_open:
             a = np.linspace(-.554+np.cos(j*5.)*.161,3.84+.087*np.sin(j*8.),
-                            [88,60,31,15][m.lod])
+                            [88,55,25,15][m.lod])
         else:
-            a = np.linspace(0.,tau,[124,81,42,21][m.lod],endpoint=False)
-        bow = -.0073*np.cos(pi*(a/span+j)) if m.lod<2 else -.0038*np.sin(7.*a)
+            a = np.linspace(0.,tau,[124,72,32,21][m.lod],endpoint=False)
+        bow = -.0073*np.cos(pi*(a/span+j)) if m.lod<3 else 0.
         p = willow(a,z+.00372*np.sin(a*5.+j*3.6),bow)
         if is_open:
             p[:,0]-=.057*np.exp(-np.linspace(3.,0.,len(a))**2)
@@ -448,7 +465,9 @@ def creel(m):
             c = mix('345052','85886c',rng.random())
         if j in [4,rows-3]:
             c = 'b6ac88'
-        radius = .01693 if m.lod<2 else (.022 if m.lod==2 else .036)
+        if m.lod==3 and j%2:
+            continue
+        radius = [.01693,.0173,.0184,.034][m.lod]
         ribbon(m,p,vec(np.sin(a),np.cos(a),.14),radius,.0034,c,'Wicker',not is_open)
     # Lashed hoops, a wooden hatch and its tarred lifting loop.
     a = np.linspace(0.,tau,m.steps(93,18),endpoint=False)
@@ -465,11 +484,13 @@ def creel(m):
         radius = .107 if z==z0 else .156
         core = np.mean(willow(a,z),axis=0)+Z*(.031 if z==z0 else -.091)
         m.ring(core,Z,radius,.012,'5f4c38',CORD,'Wicker',50,8)
-        for k in range([19,16,12,8][m.lod]):
-            angle = k*tau/[19,16,12,8][m.lod]
+        for k in range(19):
+            angle = k*tau/19
             p = willow(angle,z)
             end = core+radius*vec(np.sin(angle),np.cos(angle),0.)
             c = mix('483729','83613f',rng.random())
+            if m.lod>=2 and k%2:
+                continue
             m.tube([p,(p+end)*.5-Z*.023,end],[.0127,.011,.0081],c,CORD,'Wicker',6,8,flatten=.51)
     core = np.array([-.012,.776,-.657])
     m.ellipsoid(core,[.151,.179,.063],'413327',CANVAS,'Wicker',21,13)
@@ -501,12 +522,14 @@ def fouling(m):
     rng = np.random.default_rng(277)
     for i in range(7):
         a0,z0 = [(1.611,.073),(.68,.216),(5.11,-.62),(2.664,-.707),(.52,-.717),(1.661,-.276),(4.917,.311)][i]
-        for j in range([15,7][m.lod]):
+        for j in range(15):
             a = a0+rng.normal()*.146
             z = z0+rng.normal()*.043
             p = willow(a,z,.0091)
             normal = unit(vec(np.sin(a),np.cos(a),.18))
             size = rng.uniform(.0065,.0227)
+            if m.lod and size<.012:
+                continue
             axes = tangent_basis(normal)
             u = np.linspace(0.,tau,m.steps(10,6),endpoint=False)[None]
             v = np.array([0.,.59,.88,.98,.707])[:,None]
@@ -515,7 +538,7 @@ def fouling(m):
             dye = mix('a09578','e8dabc',v*.76+.19*np.cos(5*u))
             dye[-1]=rgb('352c28')
             m.grid(p+q@axes,dye,SHELL,'Wicker',reverse=True)
-    for i in range([26,12][m.lod]):
+    for i in range(26):
         a = rng.choice([-1,1])*rng.uniform(1.18,2.69)
         z = rng.uniform(-.762,-.367) if a<0 else rng.uniform(-.739,.351)
         p = willow(a,z,.009)

@@ -14,7 +14,7 @@ The Blender materials use the same hand-authored surface fields and colour infor
 | Character | Bones | Closest | Near | Middle | Far |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Clerk | 63 | 271,210 | 83,132 | 22,048 | 8,358 |
-| Creel | 74 | 332,336 | 90,216 | 16,628 | 5,610 |
+| Creel | 74 | 332,336 | 95,748 | 17,534 | 5,824 |
 | Toller | 71 | 439,142 | 137,122 | 37,420 | 11,514 |
 | Kit | 58 | 204,352 | 65,750 | 16,866 | 8,982 |
 
