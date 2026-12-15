@@ -897,6 +897,13 @@ void main(){
     if(finish==F_INSERT&&paint.r>.5&&paint.r<2.5){
         c=meterLight(base,n,v)+min(c,vec3(.37))*.144;
     }
+    if(finish==F_OPAL){
+        vec2 uv=vec2(p.x+p.y*.277,p.z-.179*p.y);
+        float dust=texture(grainMap,uv*4.67).r;
+        float haze=.732+.116*dry+.293*dust;
+        float incidence=.517+.583*abs(dot(ng,v));
+        c=mix(tint,vec3(1.),.118)*(1.36*haze*incidence);
+    }
     if(finish==F_SAFELIGHT){
         float flutes=.5+.5*sin((p.x+p.z*.31+p.y*.89)*287.);
         c=vec3(5.84,.139,.023)*(.652+.116*flutes+.461*saturate(dot(ng,v)));

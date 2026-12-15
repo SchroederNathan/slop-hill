@@ -1,6 +1,7 @@
+export {lamp} from './pendant.js'
 export {bottle,mug} from './tableware.js'
 import {Frame} from './frame.js'
-import {M,mat,X,Y,Z,add,rot,PI,TAU,random,steel,tar} from './build.js'
+import {M,mat,Y,Z,add,PI,TAU,random,tar} from './build.js'
 import catalogue from './catalogue.js'
 import {lens} from './receivers.js'
 
@@ -46,15 +47,6 @@ export function chart(w,p,width,h,name='poster',yaw=0){
   const a=new Frame(w,p,yaw)
   a.box([0,0,0],[width+.071,h+.071,.062],dark)
   a.sign(name,[0,0,.036],width,h,0,'paper')
-}
-export function lamp(w,p,radius=.233,long=1.54,colour=[.257,.166,.069]){
-  const t=add(p,Y,long)
-  w.tube(add(p,Y,.024),t,.009,rubber,6)
-  w.tube(add(p,Y,.14),add(p,Y,.262),.046,steel,7,.036,true)
-  w.tube(p,add(p,Y,.158),radius,green,14,radius*.24)
-  w.tube(add(p,Y,-.006),add(p,Y,.022),radius+.007,steel,14)
-  w.tube(add(p,Y,.011),add(p,Y,.023),radius*.946,colour?lens():dirty,14,radius*.893,true)
-  if(colour)w.light(add(p,Y,-.109),colour,4.103)
 }
 export function wallLamp(w,p,colour=[.116,.082,.046]){
   w.box(p,[.269,.486,.157],frame)
