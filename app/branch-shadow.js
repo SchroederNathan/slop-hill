@@ -57,11 +57,12 @@ export function branchShadows(view,groups,depth){
       }
     }
   }
-  let stamp=-Infinity,wet=-1
+  let stamp=-Infinity,wet=-1,side=0
   view.shadowLeaves=(time,atlas,width)=>{
     const {u,r}=view
-    const move=!vp.equals(u.sunNearVP.value)
-    const period=low||view.eco?1/14:1/31
+    const requested=width*u.canopyScale.value
+    const move=requested!==side||!vp.equals(u.sunNearVP.value)
+    const period=low||view.eco?1/15.1:1/30.5
     if(!move&&time>=stamp&&time-stamp<period&&Math.abs(u.rain.value-wet)<.08)return
     if(move){
       vp.copy(u.sunNearVP.value)
@@ -69,7 +70,8 @@ export function branchShadows(view,groups,depth){
     }
     stamp=time
     wet=u.rain.value
-    atlas.viewport.set(width,0,width,width)
+    side=requested
+    atlas.viewport.set(width,0,side,side)
     atlas.scissor.copy(atlas.viewport)
     r.setRenderTarget(atlas)
     r.render(scene,view.shadowCamera)

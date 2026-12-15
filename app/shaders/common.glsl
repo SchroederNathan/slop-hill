@@ -41,6 +41,7 @@ const vec3 beaconTint=vec3(1.,.763,.39);
 uniform mat4 sunNearVP;
 uniform mat4 sunFarVP;
 uniform vec2 sunPixel;
+uniform float canopyScale;
 uniform float time;
 uniform vec3 flashDir;
 uniform vec3 flashOrigin;
@@ -120,7 +121,7 @@ float movingShadow(vec3 p){
 }
 float castLeaves(vec3 tc){
     // Right half of the motion atlas uses the exact near cascade matrix.
-    return texture(motionMap,vec3(.5+.5*tc.x,tc.y,tc.z-.000027));
+    return texture(motionMap,vec3(.5+.5*tc.x*canopyScale,tc.y*canopyScale,tc.z-.000027));
 }
 float sunTap(vec3 p) {
     vec3 a=projectTo(sunNearVP,p);

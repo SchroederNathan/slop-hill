@@ -151,7 +151,7 @@ export class View {
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
       fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,
       sunNearVP:matrix(),sunFarVP:matrix(),nearSun:this.nearSun.depthTexture,farSun:this.farSun.depthTexture,
-      sunPixel:new T.Vector2(1/nearSize,1/farSize),
+      sunPixel:new T.Vector2(1/nearSize,1/farSize),canopyScale:1,
       flashVP:matrix(),flashDir:vec(),flashOrigin:vec(),flashColour:vec(),flashMap:this.spot.depthTexture,
       flashCone:vec(initial[37],initial[38],initial[36]),flashOn:0,lightning:0,
       bPosition:vectors(9),bNormal:vectors(9),bPower:vectors(9),
@@ -247,6 +247,7 @@ export class View {
     this.temporal.resize(x,y)
     const low=ratio==='eco',high=ratio==='native'||ratio==='ultra'
     this.eco=low
+    this.u.canopyScale.value=low?(this.mobile?.75:.5):high?1:.75
     this.options.steps=low?10:high?28:20
     this.u.reliefQuality.value=low?.56:high?1.5:1
     this.u.aoSlices.value=low?2:high?4:3
