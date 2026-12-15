@@ -1,3 +1,4 @@
+import {surveyMarks} from './marks.js'
 import {depot,centre} from './depot.js'
 import {airframe} from './flight.js'
 import {wings} from './spar.js'
@@ -99,6 +100,7 @@ export function build(bake=false){
   camp(w)
   gutters(w)
   drifts(w)
+  surveyMarks(w)
   lettering(w)
   return w.finish()
 }

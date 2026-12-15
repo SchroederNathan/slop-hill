@@ -1,3 +1,4 @@
+import {prints} from './exposures.js'
 import {busPoint,platform} from './omnibus.js'
 import {caller} from './exchange.js'
 import {airPoint,floor} from './flight.js'
@@ -6,6 +7,7 @@ import {houses,stepsTo} from './postal.js'
 // Standing positions in front of each interaction. Their marker can be
 // behind a counter, in a piece of machinery or above the walking surface.
 export const approach={
+  ...Object.fromEntries(prints.map(p=>[p.id,p.here])),
   0:[14.86,.152,15.897],
   1:[33.571,.152,-11.64],
   2:[-32.182,7.787,3.366],
