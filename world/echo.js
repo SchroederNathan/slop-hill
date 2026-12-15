@@ -2,6 +2,7 @@
 import {M,mat,X,Y,Z,PI,TAU,add,scale,random,steel,tar} from './build.js'
 import {Frame} from './frame.js'
 import {deck,nearEdge,spur} from './suspension.js'
+import {research} from './research.js'
 import {guard} from './wharf.js'
 import {coil,mooring} from './seamanship.js'
 import {furniture} from './objects.js'
@@ -136,4 +137,5 @@ export function echoRock(w){
   quay(f)
   edge(f)
   gear(f)
+  research(w,f)
 }

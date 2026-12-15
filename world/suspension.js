@@ -54,9 +54,16 @@ function trestle(f,d,i){
         f.tube(add(a,Y,.182),add(add(a,Y,.182),Z,.048*face),.048,steel,6,.042,true)
       }
     })
-    const foot=add([x,top+.11,-d],Z,i?-5.782:5.452)
-    foot[1]=i?-2.067:-2.872
-    foot[0]=i&&side<0?-3.711:x
+    // The landing turns north. Carry both backstays over head height
+    // until they meet the buttresses behind the pedestrian rail.
+    const foot=i?[side*2.629,2.087,-d-5.702]:[x,-2.872,-d+5.452]
+    if(i){
+      const centre=[foot[0],0,foot[2]]
+      f.box(centre,[.667,3.731,.65],grey,true)
+      f.box(add(centre,Y,1.843),[.741,.281,.773],rail)
+      f.tube(add(foot,X,-.223),add(foot,X,.223),.164,tar,9,.163,true)
+      f.beam(add(centre,Y,.33),add(foot,Z,.423),.179,.192,steel,X)
+    }
     f.cable([x,top+.141,-d],foot,.337,.044,tar,10)
     f.beam([x,3.822,-d],[0,5.681,-d],.193,.251,steel,Z)
     f.beam([x,3.417,-d],[side*.973,5.582,-d],.091,.134,rail,Z)
