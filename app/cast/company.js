@@ -59,6 +59,7 @@ export class Company {
         a=null
       }
       if(!a)a=this.add(id,kind,scale,seed)
+      if(!a.active)a.motion.stance.init=false
       a.revision=this.revision
       a.state=state
       a.active=!state.hidden
@@ -102,7 +103,7 @@ export class Company {
         const s=a.state
         const colour=pass==='colour'
         const hands=s.inspect||s.guard||s.strike||s.ready||s.moving>3
-        a.mesh.visible=!colour||hands||s.pitch<-.178||camera.fov>77
+        a.mesh.visible=!colour||!s.stowed&&(hands||s.pitch<-.178||camera.fov>77)
         a.mesh.geometry=a.levels[colour?(this.view.eco&&!s.inspect?1:0):2]
         continue
       }

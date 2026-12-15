@@ -16,7 +16,7 @@ import {QuayAudio} from './audio.js'
 import {notes,has,rescued,noteCount} from './story.js'
 import {logbook} from './chart.js'
 import voices from '../world/voices.js'
-import {start} from './simulation.js'
+import {Survival} from './survival.js'
 import {clamp,random} from '../world/build.js'
 
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
@@ -33,13 +33,14 @@ export class Journey {
     this.frame=frame
     this.audio=new QuayAudio(world)
     this.offshore=new Offshore(this.audio)
-    this.save=new Checkpoint()
+    this.save=new Checkpoint(world)
     this.hud=new Hud(world)
     this.listening=new Listening()
     this.input=new Controls(playing,code=>this.command(code),settings,view.mobile)
     this.optics=new Optics(this.input,view)
     this.photos=new CameraKit(this)
     this.rail=new NorthRail(this)
+    this.survival=new Survival(this)
     this.t=0
     this.accum=0
     this.endTime=Infinity
@@ -61,6 +62,22 @@ export class Journey {
     if(!this.started)return
     this.save.update(this.frame,this.hud.picked)
     this.lastSave=this.t
+  }
+  returnToLight(){
+    this.rail.finish()
+    this.call=null
+    this.audio.stopVoice()
+    this.frame=this.save.resume(this.sim,true)
+    this.input.clear()
+    this.input.tune(false)
+    this.listening.reset()
+    this.receiverShot=null
+    this.view.temporal.stable=0
+    this.survival.reset()
+    this.survival.animate(0)
+    this.hud.bearing(this.t)
+    this.hud.say(this.save.rest?.name??'Morrow Quay',this.t,2.8)
+    this.checkpoint()
   }
   apply(){
     const s=this.settings,o=this.view.options
@@ -101,14 +118,7 @@ export class Journey {
     $('#new').onclick=()=>this.open('confirm')
     $('#reset').onclick=()=>this.start(true)
     $('#recover').onclick=()=>{
-      this.rail.finish()
-      this.frame=this.sim.spawn(start,this.frame[12],this.frame.subarray(128,132))
-      this.input.tune(false)
-      this.listening.reset()
-      this.receiverShot=null
-      this.view.temporal.stable=0
-      this.hud.bearing(this.t)
-      this.checkpoint()
+      this.returnToLight()
       this.resume()
     }
     $('#quit').onclick=()=>{
@@ -146,6 +156,7 @@ export class Journey {
       if(code==='Escape'&&this.mode!=='title'||code==='KeyM'&&this.mode==='journal')this.back()
       return
     }
+    if(this.survival.caught&&code!=='pause')return
     if(code==='leave-watch'){this.rail.finish();return}
     if(this.rail.active&&code==='compass')this.rail.finish()
     if(this.photos.command(code))return
@@ -206,6 +217,7 @@ export class Journey {
   toTitle(){
     this.history=[]
     this.showTitle=true
+    this.survival.reset()
     this.rail.finish()
     this.offshore.stop()
     this.view.passageAt=null
@@ -267,7 +279,10 @@ export class Journey {
     this.hud.reset()
     this.showTitle=false
     this.started=true
+    if(fresh)this.save.reset()
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
+    this.survival.reset(true)
+    this.survival.animate(0)
     if(!fresh&&this.world.signals.some(s=>s[0]===this.save.picked))this.hud.picked=this.save.picked
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
     this.printDue=Infinity
@@ -434,12 +449,14 @@ export class Journey {
     this.accum+=dt
     const before=this.frame
     this.rail.input()
+    const flags=this.accum>=step?this.survival.controls(before):0
     while(this.accum>=step){
       if(this.rail.active)this.rail.hold(sim)
-      else input.drive(sim)
+      else input.drive(sim,flags)
       this.accum-=step
     }
     const f=this.frame=sim.frame()
+    if(this.survival.step(dt,before)){this.draw();return}
     this.listening.update(this,before)
     if(f[121]!==before[121]){
       input.tune(!!f[121])
@@ -494,7 +511,8 @@ export class Journey {
     const c=view.camera
     c.position.fromArray(f)
     let pitch=f[4],yaw=f[3],roll=0
-    const fade=f[126]<0?1-Math.abs(1+f[126]):0
+    const fade=Math.max(f[126]<0?1-Math.abs(1+f[126]):0,
+      !this.showTitle&&!this.frozen?this.survival.darkness:0)
     if(fade||this.lastFade){
       $('#black').style.transition='none'
       $('#black').style.opacity=String(fade)
@@ -518,6 +536,10 @@ export class Journey {
       c.position.z-=Math.sin(yaw)*.019*side
       roll=side*.009
       pitch+=(breath*.334+pace*.0038*Math.cos(stride*2)-f[8]*.021)*steady
+    }
+    if(!this.frozen&&!this.showTitle&&!f[126]&&!f[121]&&!f[133]&&!this.rail.active){
+      const [x,y,z]=this.survival.camera(c.position)
+      pitch+=x;yaw+=y;roll+=z
     }
     c.rotation.set(pitch,yaw,roll,'YXZ')
     if(!this.frozen&&this.rail.active)this.rail.draw()
