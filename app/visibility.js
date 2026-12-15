@@ -50,11 +50,37 @@ export function partition(groups,mobile){
   return bins
 }
 
+// Only planes that cut the cell can reject an individual placement.
+// Keep the exact far-corner test on the original box (including wind).
+function clipCell({min:a,max:b},planes,out){
+  let n=0
+  for(let i=0;i<6;i++){
+    const plane=planes[i],{x,y,z}=plane.normal,k=plane.constant
+    if(x*(x>0?b.x:a.x)+y*(y>0?b.y:a.y)+z*(z>0?b.z:a.z)+k<0)return -1
+    if(x*(x>0?a.x:b.x)+y*(y>0?a.y:b.y)+z*(z>0?a.z:b.z)+k<0)out[n++]=plane
+  }
+  return n
+}
+function outside(planes,count,{min:a,max:b}){
+  for(let i=0;i<count;i++){
+    const plane=planes[i],{x,y,z}=plane.normal
+    if(x*(x>0?b.x:a.x)+y*(y>0?b.y:a.y)+z*(z>0?b.z:a.z)+plane.constant<0)return true
+  }
+  return false
+}
+function beyond(planes,count,x,y,z,radius){
+  for(let i=0;i<count;i++){
+    const plane=planes[i],n=plane.normal
+    if(n.x*x+n.y*y+n.z*z+plane.constant< -radius)return true
+  }
+  return false
+}
+
 export function culler(groups,occlusion,mobile,receivers){
   const bins=partition(groups,mobile)
   const meshes=groups.flatMap(g=>g.meshes.flatMap(m=>m.fireBatch?[m,m.fireBatch]:[m]))
-  const faces=[]
-  const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
+  const faces=[],cuts=[]
+  const frustum=new T.Frustum(),vp=new T.Matrix4()
   return (camera,pass,clip=null,mist=0,reach=Infinity,bias=1)=>{
     const sun=pass==='sun',shadow=sun||pass==='torch',mirror=pass==='mirror'
     const p=camera.position
@@ -63,14 +89,14 @@ export function culler(groups,occlusion,mobile,receivers){
     const gain2=zoom*zoom
     const thin=bias>1
     const litter=gain2/(bias*bias)
-    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-    planes.setFromProjectionMatrix(vp)
+    if(!sun)frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const light=pass==='colour'?receivers?.active:0
     for(const mesh of meshes){mesh.count=0;mesh.fireContact=false}
     let visited=0
     for(const bin of bins){
       if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
-      if(!sun&&(!planes.intersectsBox(bin.box)||bin.box.distanceToPoint(p)>reach+bin.margin))continue
+      const n=sun?0:clipCell(bin.box,frustum.planes,cuts)
+      if(n<0||!sun&&bin.box.distanceToPoint(p)>reach+bin.margin)continue
       if(clip&&bin.scans&&(clip.below?bin.box.min.y>clip.y:bin.box.max.y<clip.y))continue
       const local=!shadow&&bin.items.length>=24?occlusion.candidates(bin.box,faces):null
       visited+=bin.items.length
@@ -84,14 +110,13 @@ export function culler(groups,occlusion,mobile,receivers){
         if(mirror&&size<.14&&d2>10*gain2)continue
         const hull=item.hull
         if(hull){
-          if(!sun&&!planes.intersectsBox(hull))continue
+          if(n&&outside(cuts,n,hull))continue
           if(clip&&(clip.below?hull.min.y>clip.y:hull.max.y<clip.y))continue
           if(!shadow&&d2>9&&occlusion.box(hull,local))continue
         }else{
-          sphere.center.set(item.x,item.y+size*.32,item.z)
-          sphere.radius=size*.96
-          if(!sun&&!planes.intersectsSphere(sphere))continue
-          if(!shadow&&d2>9&&occlusion.hides(item.x,sphere.center.y,item.z,size,size,size,local))continue
+          const y=item.y+size*.32
+          if(n&&beyond(cuts,n,item.x,y,item.z,size*.96))continue
+          if(!shadow&&d2>9&&occlusion.hides(item.x,y,item.z,size,size,size,local))continue
         }
         const metres=item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2)
         if(metres>reach+size)continue
