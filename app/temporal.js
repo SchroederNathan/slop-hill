@@ -14,17 +14,27 @@ function halton(n,base){
   return v
 }
 
+// Fit the quadratic through three neighbouring taps and integrate it
+// over the pixel. All pixels in a frame share these two sets of weights.
+function coverage(out,s){
+  const w=s*s+1/12
+  return out.set(.5*(w-s),1-w,.5*(w+s))
+}
+
 export class Temporal {
   constructor(view){
     this.input=target()
     this.prev=target()
     this.out=target()
     this.last=new T.Matrix4()
+    this.jitter=new T.Vector2()
     this.index=0
     this.stable=0
     this.u={
       pixel:view.u.pixel,film:view.u.film,time:view.u.time,
       depthTex:view.u.sceneDepth,scene:view.u.sceneImage,nowTex:{value:this.input.texture},prevTex:{value:null},
+      sampleShift:{value:new T.Vector2()},
+      filterX:{value:new T.Vector3()},filterY:{value:new T.Vector3()},
       history:{value:0},toPrev:{value:new T.Matrix4()},sharpen:{value:.443},resolved:{value:null},eyepiece:{value:0}
     }
     const screen=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:this.u,
@@ -41,8 +51,17 @@ export class Temporal {
     const offset=1+this.index%12
     this.index++
     const m=camera.projectionMatrix
-    m.elements[8]=(halton(offset,2)-.5)*2/width
-    m.elements[9]=(halton(offset,3)-.5)*2/height
+    const x=halton(offset,2)-.5,y=halton(offset,3)-.5
+    m.elements[8]=x*2/width
+    m.elements[9]=y*2/height
+    coverage(this.u.filterX.value,-x)
+    coverage(this.u.filterY.value,-y)
+    // Motion vectors use the sampled projection for both frames, but
+    // history already estimates the colour at the centre of each pixel.
+    // Remove only the change in lens jitter before looking it up.
+    const old=this.jitter
+    this.u.sampleShift.value.set((m.elements[8]-old.x)*.5,(m.elements[9]-old.y)*.5)
+    old.set(m.elements[8],m.elements[9])
     camera.projectionMatrixInverse.copy(m).invert()
   }
   finish(view){
@@ -61,7 +80,7 @@ export class Temporal {
       this.last.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
       camera.updateProjectionMatrix()
     }else u.resolved.value=this.input.texture
-    u.sharpen.value=options.temporal?.446:.09
+    u.sharpen.value=options.temporal?.254:.09
     if(view.finder)view.finder.preview(view)
     view.screen(this.present,null)
   }

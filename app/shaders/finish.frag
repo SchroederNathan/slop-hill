@@ -42,7 +42,8 @@ void main(){
             uv+=pixel*noise*heat*min(18.,55./along);
         }
     }
-    vec3 colour=texture(sceneImage,uv).rgb;
+    vec4 sceneSample=texture(sceneImage,uv);
+    vec3 colour=sceneSample.rgb;
     if(film>.0){
         vec2 j=vignetteUV*pixel*(.135+.11*edge)*film;
         colour.r=texture(sceneImage,uv+j).r;
@@ -80,5 +81,10 @@ void main(){
         // would already have clipped on a display.
         colour=clamp(colour,vec3(0.),vec3(360.));
     #endif
-    gl_FragColor=vec4(colour,1.);
+    #ifdef PLATE
+        gl_FragColor=vec4(colour,1.);
+    #else
+        // The temporal pass gathers this coverage with its colour taps.
+        gl_FragColor=vec4(colour,float(sceneSample.a>0.));
+    #endif
 }
