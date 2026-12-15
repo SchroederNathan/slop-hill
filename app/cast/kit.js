@@ -126,6 +126,7 @@ export class Kit {
     const backstep=this.balance.drive(.33*run+.54*guard+.27*jolt+.35*lift,14.,dt)
     const lowerBody=.468*crouch+.046*run+.025*walk+.059*backstep+stumble+.067*jump
     const roll=-hand*(.463*thrust-.309*wind)+side*.234*hit-.11*step
+    const lean=thrust*clamp((reach-.57)/.27)
     const heave=.024*walk*sin(angle*2)+.06*jump
     const cable=this.cord.drive(-.21*step-.38*roll+.11*hit,10.1,dt,.38)
     p.reset()
@@ -139,12 +140,12 @@ export class Kit {
       p.rotate('Minutes',-whole*PI/1800)
       p.rotate('Hours',-whole*PI/21600)
     }
-    p.offset('Hips',-.019*step-.012*roll,-lowerBody+heave,-.187*crouch-.049*guard-.029*walk)
+    p.offset('Hips',-.019*step-.012*roll,-lowerBody+heave,-.187*crouch-.049*guard-.029*walk+.046*lean)
     p.rotate('Hips',.182*crouch,.37*roll+.15*step,-.046*step)
     p.rotate('Belly',.195*crouch+.098*run+.13*guard+.084*backstep,.304*roll,.054*step)
     p.rotate('Chest',.016+.164*crouch+.141*run-.058*thrust+.19*hit-.061*wind,
       .419*roll-.093*step,-hand*.093*thrust+.128*side*hit)
-    p.offset('Chest',.036*hand*thrust,gasp+.016*thrust-.013*guard,.038*thrust-.029*wind)
+    p.offset('Chest',.036*hand*thrust,gasp+.016*thrust-.013*guard,.038*thrust-.029*wind+.04*lean)
     p.rotate('Hood',-pitch-.482*crouch-.11*guard-.15*run,-.803*roll,.04*step)
     for(const [sign,s] of sides){
       const flex=(sign===hand?thrust-.4*wind:-.34*guarding)+(sign>0?.877*inspect:0)
@@ -162,7 +163,9 @@ export class Kit {
     p.fk()
     const eyeY=state.eyeY??(1.62-.59*crouch)
     const liftAngle=clamp(pitch,-1.14,.966)
-    const targetAngle=clamp(pitch+glance,-1.17,.888)
+    // The fixed-step simulation supplies a shoulder angle for low bodies.
+    // It affects the active hand, never the view, watch or guarding arm.
+    const targetAngle=clamp(pitch+glance*protectAt(strike),-1.17,.888)
     for(const [k,[sign,s]] of sides.entries()){
       const main=sign===hand,watch=sign===1?inspect:0
       const attack=main?thrust:0
@@ -184,7 +187,7 @@ export class Kit {
       goal.lerp(guide,brace)
       if(main){
         const lateral=sign*(.056+.09*wind-.014*thrust+follow*.286)
-        const range=Math.min(.692,reach-.113)-.057*bounce
+        const range=Math.min(.723,reach-.108)-.057*bounce
         toward(aim,lateral,-.031-.037*weight+.011*step-.069*bounce,range,eyeY,targetAngle)
         goal.lerp(aim,thrust)
       }

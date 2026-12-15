@@ -78,6 +78,9 @@ export class Hud {
     this.tuner.render(f,time,touch)
     this.aim.hidden=tuning||riding||conversation
     this.aim.classList.toggle('active',interact)
+    const p=f.pulse
+    const near=p.approach>0&&p.approach<=1.89+(p.strike?.16*p.weight:0)
+    this.aim.classList.toggle('close',near&&!interact&&!p.spent&&p.energy>=16&&f[10]>0)
     show(this.hint,interact||f[126]>1.8&&f[126]<6.54)
     if(riding)text(this.action,'Finish ride')
     if(interact)text(this.action,focus===4&&f[125]>0?'Let the signal fade…':interaction(focus,bits))

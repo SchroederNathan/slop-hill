@@ -28,7 +28,7 @@ export function readPulse(game,count){
     strike:f[7],weight:f[8],reach:f[9],contact:results[f[10]],contactSerial:f[11],
     swingSerial:f[12],shock:f[13],side:f[14],impactType:f[15],impactSerial:f[16],
     pause:f[17],death:f[18],danger:f[19],safe:!!f[20],effort:f[21],loss:f[22],
-    target:f[23],mercy:f[24],spent:!!f[25],braced:f[26],pushX:f[27],pushZ:f[28],visitors:[]}
+    target:f[23],mercy:f[24],spent:!!f[25],braced:f[26],pushX:f[27],pushZ:f[28],glance:f[29],approach:f[30],visitors:[]}
   for(let k=32;k<f.length;k+=32){
     const id=f[k]
     pulse.visitors.push({id,kind:castNames[f[k+1]],x:f[k+2],y:f[k+3],z:f[k+4],yaw:f[k+5],

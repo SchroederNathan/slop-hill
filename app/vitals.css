@@ -1,3 +1,7 @@
+#aim.close{background:#ffdbab;box-shadow:0 0 5px #000}
+#aim.close:before{content:"";position:absolute;inset:-5px;border:1.5px solid #ffd59e;
+  border-block-color:transparent;border-radius:50%;filter:drop-shadow(0 1px 2px #100907)}
+.touch #hud:has(#aim.close:not([hidden])) #controls [data-action=swing]{border-color:var(--gold);color:var(--gold)}
 #injury{position:absolute;inset:0;opacity:0;--source:50%;background:
   radial-gradient(ellipse at var(--source) 50%,transparent 34%,#160403a0 70%,#200705 91%),
   radial-gradient(ellipse at var(--source) 50%,transparent 48%,#a54423 99%)}

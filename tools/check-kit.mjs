@@ -34,12 +34,13 @@ for(const mode of ['raise','run','strike','inspect','guard','climb']){
   assert(rate<.34&&bend<.69&&gap<1.e-6)
 }
 const reach=[]
-for(const pitch of [-.83,-.56,-.31,0,.32])for(const hand of [1,-1]){
+for(const [pitch,glance=0] of [[-.83],[-.56],[-.31],[0],[.32],[0,-.566],[0,-.71],[0,.127]])for(const hand of [1,-1]){
   const m=new Kit(p)
-  for(let k=0;k<30;k++)m.update(1/60,{x:0,y:0,z:0,yaw:0,time:k/60,pitch,hand,ready:1,strike:contact*k/29})
-  const point=m.points[hand>0?0:1].clone().sub(V(0,1.62,lead)).applyAxisAngle(X,pitch)
+  for(let k=0;k<30;k++)m.update(1/60,{x:0,y:0,z:0,yaw:0,time:k/60,pitch,glance,hand,ready:1,strike:contact*k/29})
+  const point=m.points[hand>0?0:1].clone().sub(V(0,1.62,lead)).applyAxisAngle(X,pitch+glance)
   assert(Math.abs(point.x)<.09&&Math.abs(point.y)<.081)
   assert(point.z>.642&&point.z<.835)
+  assert(m.extension.every(distance=>distance<.59))
   reach.push(point.z)
 }
 console.log({poses,metres:[Math.min(...reach),Math.max(...reach)]})

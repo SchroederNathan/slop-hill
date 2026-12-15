@@ -53,8 +53,9 @@ try{
       if(gl.getError())throw Error('Drawing the company failed')
       if(!f.every(Number.isFinite))throw Error('Invalid observer')
       const fields=['strike','health','energy','side','impactType','impactSerial','danger','contact','contactSerial',
-        'swingSerial','hand','guard','inspect','weight','death','safe','mercy','target']
+        'swingSerial','hand','guard','inspect','weight','death','safe','mercy','target','glance','approach']
       return {...Object.fromEntries(fields.map(k=>[k,p[k]])),pose:[f[0],f[16],f[2]],progress:f[12],
+        look:[f[3],f[4]],close:j.hud.aim.classList.contains('close'),
         visitor:a,player:player?.toArray(),jolt:j.survival.shiver,light:f[11],members:j.view.cast.closest.length}
     }
     return window.step(1)
@@ -82,6 +83,39 @@ try{
   assert(f.guard>.99)
   await shot('Guard')
   await page.mouse.up({button:'right'})
+  // Check real street geometry, animation and the on-screen range cue
+  // together. A level look must also let the operator follow a low body.
+  for(const id of [6,17,5]){
+    const a=await start(id,1.84)
+    console.log('Ready',a.visitor.kind,a.approach,a.close,a.look)
+    assert(a.close&&a.approach>1.7)
+    await shot('Aim'+id)
+    await page.mouse.down()
+    await page.mouse.up()
+    for(let k=0;k<21;k++){
+      f=await step(1)
+      if(f.contactSerial)break
+    }
+    const travel=Math.hypot(a.pose[0]-f.pose[0],a.pose[2]-f.pose[2])
+    const glove=f.player[1]-f.pose[1]
+    console.log('Step',f.contact,f.target,travel,glove,f.glance,f.look)
+    assert.equal(f.target,id)
+    assert.equal(f.contact,'contact')
+    assert(f.visitor.resistance<a.visitor.resistance)
+    assert(travel>.34&&travel<.78)
+    assert.deepEqual(f.look,a.look)
+    assert(id===5?glove<1.25&&f.glance<-.4:glove>1.28)
+    await shot('Step'+id)
+    f=await step(24)
+    assert.equal(f.contactSerial,1)
+  }
+  const far=await start(6,3.13)
+  assert(!far.close)
+  await press('KeyJ')
+  f=await step(24)
+  assert.equal(f.contact,'miss')
+  assert.equal(f.approach,0)
+  assert.equal(f.visitor.resistance,far.visitor.resistance)
   f=await start(6,1.186,-.037)
   await press('KeyF')
   const impacts=[]
