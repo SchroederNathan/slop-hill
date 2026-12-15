@@ -2,6 +2,7 @@ import {showPrints,filmEvent,finalPrint} from './wexler.js'
 import {Listening} from './listening.js'
 import {NorthRail} from './north-rail.js'
 import {Offshore} from './offshore.js'
+import {opening} from './opening.js'
 import {FinalReturn} from './final-return.js'
 import {NightShift} from './shift.js'
 import {frameEvidence} from './inspection.js'
@@ -304,6 +305,8 @@ export class Journey {
     this.audio.stopVoice()
     this.hud.reset()
     this.showTitle=false
+    this.coverTime=null
+    this.view.surge=0
     this.started=true
     if(fresh)this.save.reset()
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
@@ -528,13 +531,7 @@ export class Journey {
       this.lastFade=fade
       if(fade>.84)view.temporal.stable=0
     }
-    if(!this.frozen&&this.showTitle){
-      const vertical=innerHeight>innerWidth
-      const drift=this.settings.sway?Math.sin(t*.129):0
-      c.position.x+=.178*drift
-      yaw=(vertical?-.012:.195)+.009*drift
-      pitch=(vertical?.047:.111)+.004*drift
-    }else if(!this.frozen&&f[126]){
+    if(!this.frozen&&f[126]){
       if(this.settings.sway)roll=.011*Math.sin(f[127])+.003*Math.sin(t*2.2)
     }else if(!this.frozen&&this.settings.sway&&!f[121]&&!f[133]){
       const pace=clamp(f[5]/4.7),stride=f[6]*pi,side=pace*Math.sin(stride)
@@ -551,7 +548,8 @@ export class Journey {
       pitch+=x;yaw+=y;roll+=z
     }
     c.rotation.set(pitch,yaw,roll,'YXZ')
-    if(!this.frozen&&this.coda.active)this.coda.draw()
+    if(!this.frozen&&this.showTitle)opening(this)
+    else if(!this.frozen&&this.coda.active)this.coda.draw()
     else if(!this.frozen&&f.panel.id)frameEvidence(this)
     else if(!this.frozen&&this.rail.active)this.rail.draw()
     else if(!this.frozen&&!this.showTitle)atReceiver(this)

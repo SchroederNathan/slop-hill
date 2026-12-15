@@ -1,52 +1,78 @@
-"""Letterpress title, distressed with the same oxide and concrete as the harbour."""
-from PIL import Image,ImageDraw,ImageFont
-import numpy as np
-from scipy.ndimage import gaussian_filter, map_coordinates
+"""The parish printer's impression, salt bitten and running at the foot."""
 from pathlib import Path
-base=Path('.work/type')
-font=ImageFont.truetype(base/'BarlowCondensed-Black.ttf',642)
-def letters(txt,spacing):
-    img=Image.new('L',(2560,896))
-    d=ImageDraw.Draw(img)
-    x=32
-    for t in txt:
-        d.text((int(x),0),t,255,font)
-        x+=font.getlength(t)+spacing
-    return img.crop(img.getbbox())
-a=letters('LOW',-9)
-b=letters('WATER',-7)
-h=522
-w=round(h*b.width/b.height)
-mask=Image.new('L',(w+32,2*h+61))
-mask.paste(a.resize((round(h*a.width/a.height),h),Image.Resampling.LANCZOS),(12,10))
-mask.paste(b.resize((w,h),Image.Resampling.LANCZOS),(12,h+31))
-W,H=mask.size
-def layer(name):
-    return np.array(Image.open('public/surface/'+name+'.webp').resize((W,H)).convert('L'),dtype='float32')/255
-a=np.array(mask,dtype='float32')/255
-rng=np.random.default_rng(7133)
-y,x=np.mgrid[:H,:W].astype('float32')
-grain=rng.standard_normal(a.shape,dtype=np.float32)
-coarse=layer('grime')
-rust=layer('iron')
-haze=layer('noise')
-dirt=np.minimum(coarse*1.3,.386+rust*.851)+.22*(haze-.5)+grain*.049
-scale=np.clip((dirt-.182)*2.97,0,1)
-worn=map_coordinates(a,[y+7*(haze-.5)+.642*grain,x+4*(rust-.48)+.753*grain],order=1,mode='constant')
-alpha=.82*worn+.18*a
-alpha*=scale*.87+.13
-alpha*=np.clip(.907+.126*coarse+.043*grain,.607,1.)
-# A broken tide mark across the lower word.
-water=886+7.8*np.sin(x/97)+5.27*np.sin(x/57)+14.*(haze-.5)
-alpha*=np.where(y>water,np.clip(.49+rust*.651+.114*grain+.25*(haze-.5),.041,.938),1.)
-alpha*=np.clip(np.abs(y-water)*.328,.03,1.)
-result=Image.new('RGBA',(W,H),(242,236,212,255))
-result.putalpha(Image.fromarray(np.clip(alpha*255,0,255).astype('uint8')))
-result.thumbnail((1440,820),Image.Resampling.LANCZOS)
-result.putalpha(result.getchannel('A').point(lambda v:min(255,round(v/17)*17)))
-result.save('public/type/low-water.webp',method=6,quality=83)
-ground=Image.new('RGB',result.size,'#252821')
-ground.paste(result,(0,0),result)
-ground.thumbnail((625,620))
-ground.save('.work/ref/title.jpg',quality=94)
-print(result.size)
+from PIL import Image, ImageDraw, ImageFont
+import numpy as np
+from scipy.ndimage import gaussian_filter, map_coordinates, maximum_filter1d
+
+width, height = 1890, 1430
+face = ImageFont.truetype(Path('.work/type')/'CormorantGaramond[wght].ttf', 617)
+mask = Image.new('L', (width, height))
+
+
+def set_line(copy, weight, spacing, y, w, h):
+    face.set_variation_by_axes([weight])
+    layer = Image.new('L', (3900, 1024))
+    draw = ImageDraw.Draw(layer)
+    x = 50
+    for letter in copy:
+        draw.text((int(x), 90), letter, 255, face)
+        x += face.getlength(letter)+spacing
+    letters = layer.crop(layer.getbbox())
+    mask.paste(letters.resize((w, h), Image.Resampling.LANCZOS), ((width-w)//2, y))
+
+
+set_line('THE', 654, 213, 33, 549, 114)
+set_line('BELL', 664, 13, 215, 1760, 612)
+set_line('BELOW', 613, 29, 883, 1814, 434)
+# Small ferrules and the two ends of the broken connection.
+d = ImageDraw.Draw(mask)
+for s in [-1, 1]:
+    def xy(x, y):
+        return width//2 + s*x, y
+
+    d.polygon([xy(355, 92), xy(773, 89), xy(885, 92), xy(742, 96), xy(355, 96)], 220)
+    d.polygon([xy(328, 94), xy(349, 82), xy(369, 94), xy(349, 106)], 255)
+    d.line([xy(360, 113), xy(499, 113)], 151, width=2)
+    d.line([xy(361, 78), xy(501, 78)], 159, width=2)
+
+
+def oxide(name):
+    sheet = Image.open('public/surface/'+name+'.webp').convert('L')
+    return np.array(sheet.resize(mask.size), dtype=np.float32)/255
+
+
+r = np.random.default_rng(41777)
+y, x = np.mgrid[:height, :width].astype(np.float32)
+letter = np.array(mask, dtype=np.float32)/255
+paper = oxide('grime')
+iron = oxide('iron')
+fibre = oxide('noise')
+fine = r.standard_normal(x.shape, dtype=np.float32)
+warp = gaussian_filter(fine, 2)*6
+a = map_coordinates(letter, [y+2.1*warp+1.48*fine, x+1.46*fine+5.03*(iron-.5)+1.9*warp], order=1)
+a = .92*a+.08*letter
+worn = .59*iron+.41*paper+.19*(fibre-.5)+.091*fine
+a *= np.clip(3.84*(worn-.097)+.139, .047, 1)
+# The damp register was stood on end, giving ink a vertical capillary trail.
+wet = gaussian_filter(r.random(width), 2.04)
+wet = np.clip((wet-.48)*5, 0, 1)
+height_at = y-.6-np.square(wet)[None, :]*r.uniform(17, 74, size=(1, width))
+ink = map_coordinates(letter, [height_at, x+.64*fine], order=1)
+ink = maximum_filter1d(ink, 25, axis=0)
+blots = ink*np.clip(wet[None, :]**2*1.76, 0, 1)*np.clip(.05+iron+.131*fine, 0, 1)
+a = np.maximum(a, .71*blots*np.clip((y-871)/397, 0, 1))
+a *= np.clip(.97+.116*fine-.227*(fibre-.5), .24, 1.)
+bloom = np.clip((y-901)*.0023, 0, 1)*(.37+.52*paper)
+tint = np.array([238, 231, 206])[None, None, :]-bloom[:, :, None]*np.array([21, 46, 66])
+tint += (16*(iron-.42)+6*fine)[:, :, None]
+rgba = np.concatenate([tint, np.round(a[:, :, None]*15)*17], axis=2)
+title = Image.fromarray(np.clip(rgba, 0, 255).astype('uint8'))
+title.thumbnail((1450, 1100), Image.Resampling.LANCZOS)
+title.putalpha(title.getchannel('A').point(lambda n: min(255, round(n/17)*17)))
+title.save('public/type/the-bell-below.webp', method=6, quality=88)
+sample = Image.new('RGB', title.size, '#111413')
+sample.paste(title, (0, 0), title)
+sample.thumbnail((588, 512))
+Path('.work/ref').mkdir(exist_ok=True, parents=True)
+sample.save('.work/ref/title.jpg', quality=96)
+print(title.size)

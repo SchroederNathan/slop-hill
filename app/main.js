@@ -45,6 +45,7 @@ function lab(j){
         view.camera.fov=61
         view.camera.updateProjectionMatrix()
         view.u.lightning.value=0
+        if(j.showTitle){view.cast.clear();view.surge=0}
         j.frozen=true
       }else if(!on&&j.frozen){j.frozen=false;j.modeTo(j.mode)}
     },

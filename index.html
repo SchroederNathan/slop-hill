@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#101615">
-    <meta name="description" content="Follow a distress call through an abandoned port. A first-person exploration game set in Morrow Quay.">
+    <meta name="theme-color" content="#101311">
+    <meta name="description" content="It’s 04.17 in Morrow Quay. Answer the call, find your sister and survive the night in a fogbound port. An original first-person horror game.">
     <script>
       // The entry can fail before the game's own loading UI has started.
       // A failed module URL stays failed for this document, so retry at
@@ -31,8 +31,8 @@
         retry.onclick = () => location.reload()
       }, true)
     </script>
-    <link rel="icon" href="/quay.svg">
-    <link rel="preload" href="/type/low-water.webp" as="image">
+    <link rel="icon" href="/bell.svg">
+    <link rel="preload" href="/type/the-bell-below.webp" as="image">
     <link rel="preload" href="/type/text.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="/type/type.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/app/style.css">
@@ -40,7 +40,8 @@
     <link rel="stylesheet" href="/app/listening.css">
     <link rel="stylesheet" href="/app/vitals.css">
     <link rel="stylesheet" href="/app/shift.css">
-    <title>Low Water — Morrow Quay</title>
+    <link rel="stylesheet" href="/app/opening.css">
+    <title>The Bell Below — Morrow Quay</title>
   </head>
   <body>
     <svg xmlns="http://www.w3.org/2000/svg" id="icons" aria-hidden="true">
@@ -67,7 +68,7 @@
     <canvas id="view" aria-label="Explore Morrow Quay in first person. Use WASD to walk, the mouse to look and E to interact."></canvas>
     <div id="shade"></div>
     <div id="intro" class="screen">
-      <h1><img src="/type/low-water.webp" alt="Low Water" width="1440" height="805" draggable="false"></h1>
+      <h1><img src="/type/the-bell-below.webp" alt="The Bell Below" width="1450" height="1097" draggable="false"></h1>
       <div id="loading" role="status">
         <div class="fine"><span id="load">Morrow Quay</span><span id="percent"></span></div>
         <div class="line"><i></i></div>
@@ -268,7 +269,7 @@
         </div>
       </section>
       <section id="settings" class="panel" hidden>
-        <p class="fine place">Low Water</p><h2>Settings</h2>
+        <p class="fine place">The Bell Below</p><h2>Settings</h2>
         <div class="preferences">
           <label>Sound<input id="volume" type="range" min="0" max="100" step="1"></label>
           <label>Look speed<input id="sensitivity" type="range" min="25" max="220" step="5"></label>
@@ -286,8 +287,8 @@
         <button class="back" data-back>Back</button>
       </section>
       <section id="credits" class="panel" hidden>
-        <p class="fine place">Low Water</p><h2>Credits</h2>
-        <p class="prose">An original harbour story set in Morrow Quay.</p>
+        <p class="fine place">The Bell Below</p><h2>Credits</h2>
+        <p class="prose">A ghost story set in Morrow Quay. Twenty years after the evacuation, a night operator returns to her mother’s desk.</p>
         <p class="fine">Simulation &amp; rendering</p>
         <p class="prose">Expo Exact3, Rust, WebAssembly, Three.js and custom WebGL shaders. Daylight and lamp bounces traced with a C++ path tracer.</p>
         <p class="fine">Materials &amp; sound</p>
@@ -296,7 +297,7 @@
       </section>
       <section id="confirm" class="panel" hidden>
         <p class="fine place">Morrow Quay</p><h2>Start again?</h2>
-        <p class="prose">This will replace the current journey and its collected notes on this device.</p>
+        <p class="prose">This replaces your current shift, recordings and notes in this browser. Your photographs stay in the album.</p>
         <nav class="menu"><button data-back>Keep playing</button><button id="reset">Start new game</button></nav>
       </section>
       <section id="journal" hidden>
