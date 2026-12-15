@@ -6,7 +6,7 @@ import {chromium} from 'playwright'
 const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
 try{
   for(const portrait of [false,true]){
-    const viewport=portrait?{width:435,height:845}:{width:1048,height:581}
+    const viewport=portrait?{width:435,height:845}:{width:1366,height:768}
     const page=await browser.newPage({viewport,isMobile:portrait,hasTouch:portrait})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
@@ -16,7 +16,7 @@ try{
     const stats=await page.evaluate(portrait=>{
       lab.freeze(true)
       const {view:v}=lab,{r}=v
-      const result={main:0,mirror:0,masks:0,pixels:0,changed:0,peak:0}
+      const result={main:0,mirror:0,masks:0,cutouts:0,pixels:0,changed:0,peak:0}
       const render=r.render.bind(r)
       r.render=(scene,camera)=>{
         const target=r.getRenderTarget()
@@ -27,6 +27,13 @@ try{
           if(!mesh.visible||!cover?.mask.visible)continue
           if(cover.mask.geometry.drawRange.count===0)throw Error('Empty depth draw')
           masks.push(cover.mask)
+        }
+        for(const {mesh,mask} of v.cutoutCovers){
+          if(!mesh.visible||!mask.visible)continue
+          if(target!==v.image||mesh.geometry!==mask.geometry||mesh.count!==mask.count||
+             mesh.instanceMatrix!==mask.instanceMatrix)throw Error('Cutout instances diverged')
+          masks.push(mask)
+          result.cutouts++
         }
         if(!masks.length)return
         const {width:w,height:h}=target
@@ -72,6 +79,7 @@ try{
     assert.deepEqual(errors,[])
     assert.equal(stats.gl,0)
     assert(stats.main>=12&&stats.mirror>=6&&stats.masks>100)
+    assert(portrait?stats.cutouts===0:stats.cutouts>100)
     assert(stats.changed<stats.pixels*.000001)
     await page.close()
   }

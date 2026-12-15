@@ -203,6 +203,7 @@ export class View {
     this.objects=[]
     this.leafMeshes=[]
     this.cutout=[]
+    this.cutoutCovers=[]
     const depth=earlyDepth()
     for(const g of world.groups.values()){
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
@@ -384,7 +385,16 @@ export class View {
     this.cast?.prepare(camera,pass)
     this.arrangeCars(camera,pass,mist,reach,bias)
     this.arrange?.(camera,pass,clip,mist,reach,bias)
-    if(!shadow)this.fireReceivers.select(this.scene,mirror)
+    if(!shadow){
+      // On small targets the extra vertices cost more than shading
+      // the overdraw. All resolutions retain the same colour pass.
+      const cover=!mirror&&this.width*this.height>=900000
+      for(const {mesh,mask} of this.cutoutCovers){
+        mask.visible=cover&&mesh.visible
+        if(mask.visible)mask.count=mesh.count
+      }
+      this.fireReceivers.select(this.scene,mirror)
+    }
   }
   reflection(dir){
     const {r,u,reflected:c,camera}=this

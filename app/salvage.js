@@ -1,3 +1,4 @@
+import {cutoutDepth} from './early-depth.js'
 import {spools} from './spools.js'
 import {flamePlanes} from './incidence.js'
 import bundles from '../world/bundles.js'
@@ -100,6 +101,7 @@ export function populate(view,world,pack){
   view.u.fireTree.value=view.rays.source=view.rays.finish()
   view.traceIncident=flamePlanes(view,view.u.fireTree.value)
   view.fireReceivers.index(groups,view.fires)
+  view.cutoutCovers=cutoutDepth(view.cutout,worldV,u)
   view.arrange=culler(groups,view.occlusion,view.mobile,view.fireReceivers)
   return {props,depth}
 }
