@@ -28,6 +28,11 @@ export class Controls {
     this.radio=$('#radio')
     this.clear()
     const action=name=>{
+      if(this.cinematic){
+        if(name==='use')dispatch('skip')
+        if(name==='pause')dispatch('pause')
+        return
+      }
       if(this.switches.id)return
       if(this.tuning&&['use','pause','cancel'].includes(name)){this.pulse('cancel');return}
       if(this.tuning)return
@@ -73,7 +78,7 @@ export class Controls {
     document.addEventListener('pointerlockchange',()=>{
       if(document.pointerLockElement===this.view){
         this.locked=true
-        if(this.atTape||this.switches.id)this.locked=false
+        if(this.atTape||this.switches.id||this.cinematic)this.locked=false
         if(!playing()||!this.locked)this.release()
       }else if(this.locked){
         this.locked=false
@@ -225,7 +230,7 @@ export class Controls {
     $('#controls').hidden=!touch||this.tuning||!!this.switches.id
   }
   capture(){
-    if(this.atTape||this.switches.id||this.touch||this.locked)return
+    if(this.atTape||this.switches.id||this.cinematic||this.touch||this.locked)return
     if(!this.view.requestPointerLock){this.noLock=true;return}
     // Some embeds and browsers disallow cursor capture. Drag and arrow look
     // remain available with no change to the in-game pause state.

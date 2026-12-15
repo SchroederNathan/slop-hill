@@ -43,7 +43,7 @@ async function exercise(width,height,touch){
         return r.width>0&&(r.left<-.01||r.top<-.01||r.right>innerWidth+.1||r.bottom>innerHeight+.1)
       }).map(el=>el.id||el.textContent)
       if(clipped.length)throw Error('Controls outside the device '+clipped)
-      return {...f.panel,focus:f[13],event:f[14],bits:f[12],visible:!j.shift.el.hidden,
+      return {...f.panel,scene:j.coda.active,focus:f[13],event:f[14],bits:f[12],visible:!j.shift.el.hidden,
         camera:j.view.camera.fov,open:j.openField,grip:f.pulse.guard,guard:f.pulse.safe,
         swinging:f.pulse.swingSerial,kit:!!j.view.cast.members.get(-1)?.active,
         caption:j.shift.desc.textContent,saved:JSON.parse(localStorage.getItem('the-bell-below/1')).progress}
@@ -54,7 +54,7 @@ async function exercise(width,height,touch){
     const pose=await p.evaluate(({id,bits,p})=>{
       const {journey:j,world,sim}=lab
       if(j.mode!=='play')j.resume()
-      j.t=9;j.accum=0;j.call=null;j.endTime=Infinity
+      j.t=9;j.accum=0;j.call=null;j.coda.reset()
       j.shift.reset()
       j.hud.reset()
       j.input.clear()
@@ -88,6 +88,11 @@ async function exercise(width,height,touch){
     assert.equal(result.id,0)
     assert(has(result.bits,id)&&has(result.saved,id))
     assert(!result.visible)
+    if(id===26){
+      assert(result.scene&&!result.kit)
+      await p.waitForFunction(()=>!document.pointerLockElement,null,{timeout:2300})
+      return result
+    }
     assert(Math.abs(result.camera-result.open)<.001)
     assert(result.kit)
     if(!touch)await p.waitForFunction(()=>document.pointerLockElement,{},{timeout:2500})
@@ -170,6 +175,20 @@ async function exercise(width,height,touch){
   assert((await command('use')).latch)
   await shot('Sign')
   await finish(26,48)
+  await shot('Ring')
+  if(touch)await click('#halt')
+  else await press('Escape')
+  assert(await p.isVisible('#pause-menu'))
+  assert(!await p.isVisible('#recover'))
+  await click('#pause-menu [data-resume]')
+  if(touch)await click('#skip')
+  else await press('KeyE')
+  assert(await p.isVisible('#ending'))
+  assert.equal(await p.textContent('#ending h2'),'Two entries')
+  await click('#ending [data-resume]')
+  const restored=await step(17)
+  assert(!restored.scene&&restored.kit&&Math.abs(restored.open-restored.camera)<1e-8,JSON.stringify(restored))
+  if(!touch)await p.waitForFunction(()=>document.pointerLockElement,null,{timeout:2400})
   assert.deepEqual(errors,[])
   console.log('Reread, recover controls, solve all five instruments and sign for two names',width,height)
   await p.close()

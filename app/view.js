@@ -400,14 +400,15 @@ export class View {
     u.gi.value=o.bounce?1:0
     u.waterOn.value=o.water?1:0
     u.traceFire.value=o.rays?1:0
-    const inspect=frame.panel?.id===27||frame.panel?.id===26
-    u.flashOn.value=inspect?1:frame[133]||frame.panel?.id?0:frame[11]
+    const bell=this.pealing||frame.panel?.id===26
+    const inspect=frame.panel?.id===27||bell
+    u.flashOn.value=inspect?1:this.inReturn||frame[133]||frame.panel?.id?0:frame[11]
     // Jacket lamp. The hot centre crosses the gaze at about 3.2 m.
     this.torchCamera.quaternion.copy(camera.quaternion)
     this.torchCamera.rotateY(.01882).rotateX(.03538)
     u.flashOrigin.value.copy(this.plate?.centre||p).add(vec(.059,-.111,-.065).applyQuaternion(camera.quaternion))
     u.flashColour.value.fromArray(frame,32).multiplyScalar(frame[35]/frame[23])
-    if(frame.panel?.id===26){
+    if(bell){
       const aim=u.flashDir.value.copy(this.bellTarget)
       aim.y-=1.271
       this.torchCamera.position.copy(u.flashOrigin.value)

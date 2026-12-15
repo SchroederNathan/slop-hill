@@ -2,6 +2,7 @@ import {showPrints,filmEvent,finalPrint} from './wexler.js'
 import {Listening} from './listening.js'
 import {NorthRail} from './north-rail.js'
 import {Offshore} from './offshore.js'
+import {FinalReturn} from './final-return.js'
 import {NightShift} from './shift.js'
 import {frameEvidence} from './inspection.js'
 import {atReceiver} from './receiver-view.js'
@@ -15,7 +16,7 @@ import {Controls} from './controls.js'
 import {Checkpoint,savePreferences} from './save.js'
 import {Hud} from './hud.js'
 import {QuayAudio} from './audio.js'
-import {notes,has,noteCount,intercepts,recorded,heard,current,calls,titles,endings,briefing,epilogues} from './story.js'
+import {notes,has,intercepts,recorded,heard,current,calls,titles,endings} from './story.js'
 import {logbook} from './chart.js'
 import voices from '../world/voices.js'
 import {Survival} from './survival.js'
@@ -44,9 +45,9 @@ export class Journey {
     this.shift=new NightShift(this)
     this.rail=new NorthRail(this)
     this.survival=new Survival(this)
+    this.coda=new FinalReturn(this)
     this.t=0
     this.accum=0
-    this.endTime=Infinity
     this.lastSave=0
     this.prev=performance.now()
     this.started=this.frozen=false
@@ -67,6 +68,7 @@ export class Journey {
     this.lastSave=this.t
   }
   returnToLight(){
+    this.coda.reset()
     this.rail.finish()
     this.call=null
     this.audio.stopVoice()
@@ -161,6 +163,11 @@ export class Journey {
       if(code==='Escape'&&this.mode!=='title'||code==='KeyM'&&this.mode==='journal')this.back()
       return
     }
+    if(this.coda.active){
+      if(code==='pause')this.open('pause-menu')
+      if(code==='skip')this.coda.finish()
+      return
+    }
     if((this.survival.caught||this.input.switches.id)&&code!=='pause')return
     if(code==='leave-watch'){this.rail.finish();return}
     if(this.rail.active&&code==='compass')this.rail.finish()
@@ -220,6 +227,7 @@ export class Journey {
     this.prev=performance.now()
   }
   toTitle(){
+    this.coda.reset()
     this.history=[]
     this.showTitle=true
     this.survival.reset()
@@ -288,6 +296,7 @@ export class Journey {
     this.modeTo('play')
   }
   start(fresh){
+    this.coda.reset()
     this.rail.finish()
     this.offshore.stop()
     this.view.passageAt=null
@@ -311,7 +320,6 @@ export class Journey {
     this.listening.reset()
     this.shift.reset()
     this.call=null
-    this.endTime=Infinity
     this.hud.begin(this.t,fresh)
     this.view.temporal.stable=0
     this.resize()
@@ -384,16 +392,7 @@ export class Journey {
       hud.say('Seven boats out. Seven boats home.',t,5.477)
       return
     }
-    if(endings.includes(id)){
-      hud.picked=-1
-      this.view.bellAt=t
-      this.view.roost.flee(t,'bell')
-      audio.bell()
-      this.transmission(calls[id],3.411)
-      this.ending=id
-      this.endTime=this.call.at+voices[this.call.id].duration+2.41
-      return
-    }
+    if(endings.includes(id))return this.coda.begin(id)
     if(id===68){
       this.view.roost.flee(t,'horn')
       audio.fx('signal',.866,1,.08)
@@ -456,7 +455,7 @@ export class Journey {
       if(intercepts.includes(id))hud.say(heard(bits)===3?'All three intercepts   ·   A new entry is open at St. Clair.':
         heard(bits)+' of 3 county intercepts',t,5.28)
       postReply(hud,id,bits,t)
-      if(!Number.isFinite(this.endTime))hud.bearing(t,17)
+      if(!this.coda.active)hud.bearing(t,17)
     }
   }
   tick(dt){
@@ -466,7 +465,8 @@ export class Journey {
     this.rail.input()
     const flags=this.accum>=step?this.survival.controls(before):0
     while(this.accum>=step){
-      if(this.rail.active)this.rail.hold(sim)
+      if(this.coda.active)sim.drive(0,0,0,0,flags,0)
+      else if(this.rail.active)this.rail.hold(sim)
       else input.drive(sim,flags)
       this.accum-=step
     }
@@ -496,17 +496,7 @@ export class Journey {
     }
     if(this.t-this.lastSave>2.61)this.checkpoint()
     this.broadcast()
-    if(this.t>=this.endTime&&playing()){
-      this.endTime=Infinity
-      const bits=f[12]
-      $('#ending h2').textContent=titles[this.ending]
-      $('#ending .place').textContent='Last return   /   '+['I','II','III'][this.ending-46]
-      $('#ending .record').textContent=epilogues[this.ending]
-      $('#homeward').textContent=briefing(bits)
-      hud.bearing(this.t,17)
-      $('#tally').textContent=`${endings.filter(i=>has(bits,i)).length} of 3 returns  ·  ${noteCount(bits)} of ${Object.keys(notes).length} papers`
-      this.open('ending')
-    }
+    if(this.coda.active)this.coda.tick()
     if(playing()&&this.t>=this.printDue)finalPrint(this)
     if(!playing())return
     if(this.t>this.storm&&view.u.rain.value>.442){
@@ -521,9 +511,9 @@ export class Journey {
     this.draw()
     if(this.photos.active)this.photos.draw()
     this.offshore.update(view,!!f[133]||view.highWater)
-    audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,
+    audio.update(this.coda.active?this.coda.listener:f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,
       view.heard,view.u.immersed.value?2:view.highWater?1:0)
-    if(!f.panel.id)hud.draw(f,this.t,view.camera,input.touch,this.rail.active||this.call&&calls[f[13]]===this.call.id||posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
+    if(!f.panel.id&&!this.coda.active)hud.draw(f,this.t,view.camera,input.touch,this.rail.active||this.call&&calls[f[13]]===this.call.id||posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
   }
   draw(){
     const {frame:f,t,view}=this
@@ -561,7 +551,8 @@ export class Journey {
       pitch+=x;yaw+=y;roll+=z
     }
     c.rotation.set(pitch,yaw,roll,'YXZ')
-    if(!this.frozen&&f.panel.id)frameEvidence(this)
+    if(!this.frozen&&this.coda.active)this.coda.draw()
+    else if(!this.frozen&&f.panel.id)frameEvidence(this)
     else if(!this.frozen&&this.rail.active)this.rail.draw()
     else if(!this.frozen&&!this.showTitle)atReceiver(this)
     view.render(f,t)

@@ -58,7 +58,7 @@ export class Survival {
   flags(){
     const {input,photos,optics,frame,call,settings}=this.j
     let code=settings.difficulty==='story'?act.gentle:settings.difficulty==='severe'?act.severe:0
-    if(input.tuning||frame.panel.id||frame[126]||call||this.j.rail.active)code|=act.shelter|act.quiet
+    if(this.j.coda.active||input.tuning||frame.panel.id||frame[126]||call||this.j.rail.active)code|=act.shelter|act.quiet
     if(photos.active||optics.active||optics.amount>.32)code|=act.quiet
     return code
   }
@@ -67,6 +67,7 @@ export class Survival {
     return this.flags()
   }
   animate(dt){
+    if(this.j.coda?.active)return
     const {frame:f,t,view,settings,photos,optics,rail}=this.j
     const p=f.pulse
     const states=[]
