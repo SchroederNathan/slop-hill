@@ -1,3 +1,4 @@
+import {Optics} from './optics.js'
 import {ring} from './stop.js'
 import {postEvent,postReply,posting} from './airmail.js'
 import {arrival} from '../world/channel.js'
@@ -28,6 +29,7 @@ export class Journey {
     this.save=new Checkpoint()
     this.hud=new Hud(world)
     this.input=new Controls(playing,code=>this.command(code),settings,view.mobile)
+    this.optics=new Optics(this.input,view)
     this.t=0
     this.accum=0
     this.endTime=Infinity
@@ -75,8 +77,8 @@ export class Journey {
     this.refresh=4
   }
   resize(){
-    const {camera}=this.view
-    camera.fov=innerHeight>innerWidth?75:this.showTitle?58:61
+    this.openField=innerHeight>innerWidth?75:this.showTitle?58:61
+    this.optics.projection(this.openField)
     this.view.resize(innerWidth,innerHeight,this.settings.quality)
     this.refresh=6
   }
@@ -125,6 +127,10 @@ export class Journey {
       if(code==='Escape'&&this.mode!=='title'||code==='KeyM'&&this.mode==='journal')this.back()
       return
     }
+    if(['glasses','raise','lower','wider','closer'].includes(code)){
+      if(!this.input.tuning)this.optics.command(code)
+      return
+    }
     if(code==='map')this.open('journal')
     if(code==='pause')this.open('pause-menu')
     if(code==='compass'){
@@ -152,6 +158,12 @@ export class Journey {
     $('#hud').hidden=!playingNow
     $('#overlay').hidden=playingNow||title
     for(const pane of all('#overlay > section'))pane.hidden=pane.id!==mode
+    if(!playingNow&&this.input.zoom>1){
+      this.optics.reset()
+      this.optics.projection(this.openField)
+      this.view.temporal.stable=0
+      this.refresh=3
+    }else if(!playingNow)this.optics.reset()
     this.input.clear()
     document.activeElement?.blur()
     if(!playingNow){
@@ -370,6 +382,8 @@ export class Journey {
       input.tune(!!f[121])
       audio.fx('switch',.626)
       if(f[121]){
+        this.optics.reset()
+        this.optics.projection(this.openField)
         this.call=null
         audio.stopVoice()
       }
@@ -401,6 +415,7 @@ export class Journey {
     }
     const s=this.t-(this.flash??-10)
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
+    this.optics.update(dt,this.openField,f[3],this.settings.sway)
     this.draw()
     audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,view.heard)
     hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13]))
@@ -427,12 +442,13 @@ export class Journey {
       if(this.settings.sway)roll=.011*Math.sin(f[127])+.003*Math.sin(t*2.2)
     }else if(!this.frozen&&this.settings.sway&&!f[121]){
       const pace=clamp(f[5]/4.7),stride=f[6]*pi,side=pace*Math.sin(stride)
-      const breath=Math.sin(t*1.79+f[6]*.084)*(.0037+f[7]*.009)
+      const steady=1/Math.sqrt(this.input.zoom)
+      const breath=Math.sin(t*1.79+f[6]*.084)*(.0037+f[7]*.009)*steady
       c.position.y+=Math.sin(stride*2)*.022*pace+breath-f[8]*.113
       c.position.x+=Math.cos(yaw)*.019*side
       c.position.z-=Math.sin(yaw)*.019*side
       roll=side*.009
-      pitch+=breath*.334+pace*.0038*Math.cos(stride*2)-f[8]*.021
+      pitch+=(breath*.334+pace*.0038*Math.cos(stride*2)-f[8]*.021)*steady
     }
     c.rotation.set(pitch,yaw,roll,'YXZ')
     view.render(f,t)

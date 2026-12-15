@@ -2,7 +2,8 @@ import {clamp} from '../world/build.js'
 
 const motions=['KeyW','KeyA','KeyS','KeyD','ShiftLeft','ShiftRight','KeyC',
   'ArrowLeft','ArrowRight','ArrowUp','ArrowDown']
-const actions={Space:'jump',KeyE:'use',KeyF:'torch',KeyG:'gi',KeyR:'compass',KeyM:'map',Tab:'map',Escape:'pause'}
+const actions={Space:'jump',KeyE:'use',KeyF:'torch',KeyG:'gi',KeyR:'compass',KeyV:'glasses',Equal:'closer',Minus:'wider',NumpadAdd:'closer',NumpadSubtract:'wider',
+  KeyM:'map',Tab:'map',Escape:'pause'}
 const bits={jump:2,use:4,torch:8,cancel:32}
 const $=s=>document.querySelector(s)
 
@@ -53,6 +54,12 @@ export class Controls {
       if(this.locked&&playing())this.drag(e.movementX,e.movementY,false)
     })
     this.view.addEventListener('contextmenu',e=>e.preventDefault())
+    this.view.addEventListener('mousedown',e=>{
+      if(e.button===2&&playing()&&!this.tuning){e.preventDefault();dispatch('raise')}
+    })
+    addEventListener('mouseup',e=>{
+      if(e.button===2&&playing())dispatch('lower')
+    })
     const dragStart=e=>{
       if(!playing()||this.locked||this.finger||e.button!==0)return
       if(e.pointerType==='touch')this.mobile(true)
@@ -105,15 +112,25 @@ export class Controls {
       btn.addEventListener('lostpointercapture',()=>{this.held=0})
     }
     addEventListener('wheel',e=>{
-      if(!playing()||!this.tuning)return
+      if(!playing()||!e.deltaY||e.ctrlKey)return
       e.preventDefault()
-      this.dial-=Math.sign(e.deltaY)
+      if(this.tuning)this.dial-=Math.sign(e.deltaY)
+      else{
+        // Accumulate a trackpad gesture, but take one step per wheel notch.
+        if(e.timeStamp-(this.wheeled||0)>166)this.scroll=0
+        this.wheeled=e.timeStamp
+        this.scroll+=e.deltaMode?e.deltaY*33:e.deltaY
+        if(Math.abs(this.scroll)>=24){
+          action(this.scroll<0?'closer':'wider')
+          this.scroll=0
+        }
+      }
     },{passive:false})
     this.mobile(mobile)
   }
   drag(dx,dy,touch){
     if(this.tuning){this.dial+=dx/(touch?4.7:6.9);return}
-    const rate=this.settings.sensitivity*.01*(touch?2.76/Math.min(innerWidth,innerHeight):.00226)
+    const rate=this.settings.sensitivity*.01/(this.zoom||1)*(touch?2.76/Math.min(innerWidth,innerHeight):.00226)
     this.turn-=dx*rate
     this.tilt-=dy*rate
   }
@@ -152,7 +169,7 @@ export class Controls {
     this.follow=null
     this.releaseStick()
     this.keys.clear()
-    this.turn=this.tilt=this.dial=this.buttons=this.held=0
+    this.scroll=this.turn=this.tilt=this.dial=this.buttons=this.held=0
     this.finger=null
     this.repeat=0
     this.lastDir=0
@@ -183,8 +200,9 @@ export class Controls {
     }
     const delta=Math.trunc(this.dial)
     const buttons=this.buttons|+(this.run||down('ShiftLeft')||down('ShiftRight'))|(down('KeyC')*16)
+    const zoom=this.zoom||1
     sim.drive(this.right+right,this.forward+down('KeyW')-down('KeyS'),
-      this.turn-h*.036,this.tilt+(down('ArrowUp')-down('ArrowDown'))*.028,buttons,delta)
+      this.turn-h*.036/zoom,this.tilt+(down('ArrowUp')-down('ArrowDown'))*.028/zoom,buttons,delta)
     this.dial-=delta
     this.turn=this.tilt=this.buttons=0
   }

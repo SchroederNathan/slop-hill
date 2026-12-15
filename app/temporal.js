@@ -25,7 +25,7 @@ export class Temporal {
     this.u={
       pixel:view.u.pixel,film:view.u.film,time:view.u.time,
       depthTex:view.u.sceneDepth,nowTex:{value:this.input.texture},prevTex:{value:null},
-      history:{value:0},toPrev:{value:new T.Matrix4()},sharpen:{value:.443},resolved:{value:null}
+      history:{value:0},toPrev:{value:new T.Matrix4()},sharpen:{value:.443},resolved:{value:null},eyepiece:{value:0}
     }
     const screen=fragmentShader=>new T.ShaderMaterial({vertexShader,fragmentShader,uniforms:this.u,
       depthTest:false,depthWrite:false})
