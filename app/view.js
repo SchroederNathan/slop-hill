@@ -25,6 +25,7 @@ import {messenger} from './messenger.js'
 import {peal} from './bell.js'
 import {rose} from '../world/parish.js'
 import {grades,layers,maxLookouts} from '../world/build.js'
+import {earlyDepth} from './early-depth.js'
 import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
 import {ocean} from './sea.js'
@@ -196,6 +197,7 @@ export class View {
     this.objects=[]
     this.leafMeshes=[]
     this.cutout=[]
+    const depth=earlyDepth()
     for(const g of world.groups.values()){
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
       if(g.pass==='solid')this.rays.add(mesh.geometry)
@@ -205,7 +207,8 @@ export class View {
       // Include the full throw of moving cloth, pull cords and grass.
       const hull=bounds.clone().expandByScalar(g.pass==='leaf'?1.47:.356)
       mesh.fireBounds=hull
-      this.buildings.push({mesh,bounds,hull,range:g.range,counts:g.counts})
+      const cover=g.pass==='solid'?depth(mesh,g):null
+      this.buildings.push({mesh,bounds,hull,range:g.range,counts:g.counts,cover})
       this.add(mesh,g.range,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
     }
     this.updateGlass=glazing(this,window,world.vehicles)
@@ -354,7 +357,7 @@ export class View {
     const scale=bias*(mirror?2.05/this.mirror.height:torch?.00204:sun?.00134:1.05/this.height)
     const trim=(mirror?.704:1)/Math.max(1,Math.sqrt(bias))
     if(!shadow)this.coastalRange(camera.position,mist,mirror)
-    for(const {mesh,bounds,hull,range,counts} of this.buildings){
+    for(const {mesh,bounds,hull,range,counts,cover} of this.buildings){
       const metres=bounds.distanceToPoint(camera.position)
       const d=metres/zoom
       const close=metres<reach&&(!range||d<range*trim)
@@ -365,6 +368,11 @@ export class View {
       let k=grades.length-1
       while(k>0&&limit>grades[k])k--
       mesh.geometry.setDrawRange(0,counts[k])
+      if(!shadow&&cover){
+        const {mask,above}=cover
+        mask.visible=!mirror||this.u.mirrorPass.value===1&&this.u.mirrorPlane.value<=0&&above>0
+        mask.geometry.setDrawRange(0,mirror?above:Infinity)
+      }
     }
     this.cast?.prepare(camera,pass)
     this.arrangeCars(camera,pass,mist,reach,bias)

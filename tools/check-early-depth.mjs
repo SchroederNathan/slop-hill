@@ -1,0 +1,78 @@
+// Remove just the depth-only faces and replay the same draw list. Catch
+// clipping errors before fog, exposure, motion history or tone mapping.
+import assert from 'node:assert/strict'
+import {chromium} from 'playwright'
+
+const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+try{
+  for(const portrait of [false,true]){
+    const viewport=portrait?{width:435,height:845}:{width:1048,height:581}
+    const page=await browser.newPage({viewport,isMobile:portrait,hasTouch:portrait})
+    const errors=[]
+    page.on('pageerror',e=>errors.push(e.message))
+    page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1024))})
+    await page.goto(process.env.BASE||'http://127.0.0.1:5174/')
+    await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:60000})
+    const stats=await page.evaluate(portrait=>{
+      lab.freeze(true)
+      const {view:v}=lab,{r}=v
+      const result={main:0,mirror:0,masks:0,pixels:0,changed:0,peak:0}
+      const render=r.render.bind(r)
+      r.render=(scene,camera)=>{
+        const target=r.getRenderTarget()
+        render(scene,camera)
+        if(scene!==v.scene||target!==v.image&&target!==v.mirror)return
+        const masks=[]
+        for(const {mesh,cover} of v.buildings){
+          if(!mesh.visible||!cover?.mask.visible)continue
+          if(cover.mask.geometry.drawRange.count===0)throw Error('Empty depth draw')
+          masks.push(cover.mask)
+        }
+        if(!masks.length)return
+        const {width:w,height:h}=target
+        const read=()=>{
+          const data=new Uint16Array(w*h*4)
+          r.readRenderTargetPixels(target,0,0,w,h,data)
+          return new Float16Array(data.buffer)
+        }
+        const fast=read()
+        for(const mask of masks)mask.visible=false
+        render(scene,camera)
+        const reference=read()
+        for(const mask of masks)mask.visible=true
+        result[target===v.image?'main':'mirror']++
+        result.masks+=masks.length
+        result.pixels+=w*h
+        for(let j=0;j<fast.length;j+=4){
+          const error=Math.max(Math.abs(fast[j]-reference[j]),Math.abs(fast[j+1]-reference[j+1]),
+            Math.abs(fast[j+2]-reference[j+2]),Math.abs(fast[j+3]-reference[j+3]))
+          if(!Number.isFinite(error))throw Error('Non-finite colour')
+          if(error>.001)result.changed++
+          result.peak=Math.max(result.peak,error)
+        }
+      }
+      const poses=[
+        [11.93,.152,21.84,-.87,-.038],[-1.82,0,31.8,-.059,-.3],
+        [-4.225,0,26.227,0,-.069],[-109,4.51,90.4,.03,.07],
+        [-134.25,2.59,-158,3,-.017],[-2.78,.12,-101,.51,-.157],
+        [4.18,0,85.9,.0,.21],[11.21,0,-75.347,-.088,-.69],
+      ]
+      for(const quality of portrait?['eco','high']:['balanced','native']){
+        v.resize(innerWidth,innerHeight,quality,1)
+        v.options.rain=.71
+        for(const [i,pose] of poses.entries()){
+          v.camera.fov=i===3?39:portrait?75:61
+          v.camera.updateProjectionMatrix()
+          lab.shot(...pose,5.17+i*.123)
+        }
+      }
+      return {...result,gl:r.getContext().getError()}
+    },portrait)
+    console.log(portrait?'portrait':'landscape',stats)
+    assert.deepEqual(errors,[])
+    assert.equal(stats.gl,0)
+    assert(stats.main>=12&&stats.mirror>=6&&stats.masks>100)
+    assert(stats.changed<stats.pixels*.000001)
+    await page.close()
+  }
+}finally{await browser.close()}
