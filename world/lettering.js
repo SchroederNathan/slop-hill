@@ -1,4 +1,4 @@
-import {add,scale,rot,sub,plus,X,Y,Z,PI,mat,M,steel,tar,random} from './build.js'
+import {add,scale,rot,sub,plus,X,Y,Z,PI,mat,finishes,M,steel,tar,random} from './build.js'
 import ink from './print.js'
 
 // A mask can also follow a pressed or tapering skin. Positions run left
@@ -22,7 +22,7 @@ export function lettering(w){
     const [x,y,s,t]=ink[id]
     const u=rot([Math.cos(roll),Math.sin(roll)*Math.cos(tilt),Math.sin(roll)*Math.sin(tilt)],yaw)
     const v=rot([-Math.sin(roll),Math.cos(roll)*Math.cos(tilt),Math.cos(roll)*Math.sin(tilt)],yaw)
-    const m={...M.grime,layer:kind==='paint'?44:kind==='paper'?45:46,pass:'letters'}
+    const m={...M.grime,layer:kind==='stop'?finishes.STOP:kind==='paint'?44:kind==='paper'?45:46,pass:'letters'}
     const a=add(add(p,u,-width*.5),v,-h*.5)
     w.detail(Math.max(width,h)>.88?110:28,()=>{
       w.rect(a,scale(u,width),scale(v,h),m,0,[[x,y+t],[x+s,y+t],[x+s,y],[x,y]])

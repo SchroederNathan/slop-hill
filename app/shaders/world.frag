@@ -26,6 +26,7 @@ uniform float reelGlow;
 uniform float received;
 uniform vec3 delivered;
 uniform float callPower;
+uniform float stopPower;
 uniform vec3 radarOrigin;
 uniform vec3 bPosition[9];
 uniform vec3 bNormal[9];
@@ -177,6 +178,7 @@ vec3 emissiveColour(vec4 power,vec3 lamp){
     }
     if(s==27.)return mix(power.rgb,vec3(.262,.71,.40),drive);
     if(s==14.)return power.rgb*reelGlow;
+    if(s==37.)return power.rgb*stopPower;
     if(s==35.)return power.rgb*(.387+callPower);
     if(s>=32.&&s<35.)return power.rgb*delivered[int(s)-32];
     if(s>=0.){
@@ -318,7 +320,7 @@ void main(){
     #else
       finish=-1.;
     #endif
-    bool printed=finish>=44.&&finish<=46.;
+    bool printed=finish>=44.&&finish<=46.||finish==F_STOP;
     vec2 local=printed?vec2(p.x+.71*p.z,p.y-p.z*.59)*.69:st;
     vec4 texel=texture(diffuseMaps,vec3(local,layer));
     #ifdef SALVAGE
@@ -462,6 +464,12 @@ void main(){
         metallic=.157+bare*.54;
         rough=.333+.319*grain.b+.136*bare;
         slopes*=.257+.53*bare;
+    }
+    if(finish==F_PULL){
+        base=pow(tint,vec3(2.2))*(.346+.53*d.r+.133*dry);
+        rough=.37+.097*dry;
+        metallic=.069;
+        slopes*=.39;
     }
     if(finish==F_VINYL){
         vec2 uv=vec2(p.z-.53*p.x,p.y+.364*p.z+.72*p.x);
@@ -768,6 +776,9 @@ void main(){
     if(finish>=F_PORCH&&finish<F_PORCH+3.){
         c=mix(c*.267,vec3(5.3,2.641,.889),delivered[int(finish-F_PORCH)]);
     }
+    if(finish==F_DOME)c=mix(c+vec3(.064,.049,.022),vec3(9.78,5.037,1.494),stopPower);
+    if(finish==F_PULL)c+=base*(.017+.039*max(ng.y,0.));
+    if(finish==F_STOP)c=mix(.134*c,(base*vec3(6.89,2.3,.536)+vec3(.408,.036,.009)),stopPower);
     if(finish==F_CALL)c=mix(vec3(.431,.188,.046),vec3(6.873,3.631,.517),callPower);
     if(finish==F_ROSE){
         vec3 panel=texture(diffuseMaps,vec3(st,roseIndex)).rgb;

@@ -34,6 +34,7 @@ import {clinic} from './clinic.js'
 import {diner} from './diner.js'
 import {receivers} from './receivers.js'
 import {access} from './access.js'
+import {stopCord} from './stop.js'
 import {passengers} from './passengers.js'
 import {omnibus} from './omnibus.js'
 import {traffic} from './traffic.js'
@@ -89,7 +90,9 @@ export function build(bake=false){
   beacons(w)
   wrecks(w)
   traffic(w)
-  passengers(omnibus(w))
+  const coach=omnibus(w)
+  passengers(coach)
+  stopCord(coach)
   damage(w)
   camp(w)
   lettering(w)

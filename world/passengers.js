@@ -173,7 +173,7 @@ function straps(f,bright){
   const blinker=new Frame(f,[0,2.876,5.681],PI)
   blinker.box([0,0,0],[1.068,.276,.221],latch)
   blinker.box([0,0,.115],[.975,.222,.018],dark)
-  blinker.sign('busStop',[0,0,.131],.914,.215)
+  blinker.sign('busStop',[0,0,.131],.914,.215,0,'stop')
 }
 
 function personalEffects(f){

@@ -12,6 +12,7 @@ varying vec4 localProbe;
 uniform vec4 lookouts[48];
 uniform float time;
 uniform float pull;
+uniform vec4 stopCord;
 uniform float drive;
 void main(){
     vec3 pos=position;
@@ -39,6 +40,10 @@ void main(){
       if(ink.a==F_PRISM)st=position.xy;
       if(ink.a==F_DRIVE){
         worldPos.y-=drive*smoothstep(1.33,1.47,worldPos.y)*.344;
+      }
+      if(ink.a==F_PULL){
+        float d=length(worldPos.xz-stopCord.xz);
+        worldPos.y-=.273*(1.-smoothstep(.154,1.213,d))*stopCord.w;
       }
       if(ink.a==68.){
         float travel=smoothstep(19.067,19.223,worldPos.y)*pull;

@@ -31,6 +31,7 @@ export const nextDelivery=bits=>[31,...houses.map(h=>h.id),35].find(id=>!has(bit
 export const current=bits=>[0,1,2,3,4,17,18].find(id=>!has(bits,id))??(has(bits,30)||has(bits,31)?nextDelivery(bits):-1)
 export function interaction(id,bits){
   if(id<0)return ''
+  if(id===37)return 'Pull the bell cord'
   if(id===31)return has(bits,31)?'Check Mae’s round':'Take the three letters'
   if(id>=32&&id<=34)return !has(bits,31)?'Check the letter slot':has(bits,id)?'Knock again':'Post a letter'
   if(id===35)return has(bits,35)?'Listen again':postCount(bits)===3?'Answer the phone':'Check the telephone'
@@ -48,7 +49,7 @@ export function interaction(id,bits){
   return has(bits,id)?'Replay transmission':'Tune receiver'
 }
 
-const sights={31:'Mae’s mailbag',35:'Exchange Square',...Object.fromEntries(houses.map(h=>[h.id,h.name])),
+const sights={37:'Route 9 bell cord',31:'Mae’s mailbag',35:'Exchange Square',...Object.fromEntries(houses.map(h=>[h.id,h.name])),
   14:'Orpheum projector',15:'Glassy Point beacon',17:'Window booth',18:'Landing 3',21:'Mercy Pier wheel',26:'St. Clair belfry',27:'Luggage line',29:'Harbour tally'}
 export const nameOf=id=>receivers[id]||sights[id]||notes[id]?.[1]
 export const active=(bits,selected)=>selected>=0?selected:current(bits)

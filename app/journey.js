@@ -1,3 +1,4 @@
+import {ring} from './stop.js'
 import {postEvent,postReply,posting} from './airmail.js'
 import {arrival} from '../world/channel.js'
 import {ticks,followFloat} from './tally.js'
@@ -209,7 +210,7 @@ export class Journey {
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
     if(!fresh&&this.world.signals.some(s=>s[0]===this.save.picked))this.hud.picked=this.save.picked
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
-    this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.flightAt=-Infinity
+    this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.stopAt=this.view.flightAt=-Infinity
     this.view.postTimes.fill(-Infinity)
     this.input.tune(false)
     this.call=null
@@ -231,6 +232,14 @@ export class Journey {
     const {audio,hud,t}=this
     if(id===hud.picked)hud.picked=-1
     if(id>=31&&id<=35||id>=160&&id<=163)return postEvent(this,id,was)
+    if(id===37){
+      if(t-this.view.stopAt>.857){
+        this.view.stopAt=t
+        ring(audio)
+        hud.helpTime=hud.guideTime=hud.taskTime=0
+      }
+      return
+    }
     if(id===17){
       audio.fx('switch',.42,1.48)
       audio.ping(523.25,.036,1.13,.12)
