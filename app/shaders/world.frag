@@ -3,6 +3,7 @@ uniform sampler2DArray diffuseMaps;
 uniform sampler2DArray normalMaps;
 #ifdef SALVAGE
 varying vec4 growth;
+varying vec3 restPosition;
 uniform sampler2DArray rockMaps;
 uniform sampler2DArray rockNormals;
 #endif
@@ -866,6 +867,11 @@ void main(){
         weatherEdges(p,finish,slopes,base,rough,metallic);
     #endif
     vec3 n=perturb(ng,p,local,slopes*.94);
+    #ifdef SALVAGE
+    if(growth.w>1.5||layer==32.||layer==64.||layer==82.||layer==92.){
+        weatherBark(base,n,rough,ng,v,layer,wear,dry,distanceToEye);
+    }
+    #endif
     n=normalize(n+vec3(splashes.x,0.,splashes.y)*(.011+.194*water));
     vec3 f0=mix(vec3(.038),base,metallic);
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p,relief);

@@ -9,6 +9,9 @@ varying vec3 geom;
 varying vec2 st;
 varying vec2 lightUV;
 varying vec4 paint;
+#ifdef SALVAGE
+varying vec3 restPosition;
+#endif
 #ifdef USE_INSTANCING_COLOR
 attribute float cell;
 #endif
@@ -69,6 +72,7 @@ void main(){
         #else
             vec3 root=worldPos;
         #endif
+        restPosition=worldPos;
         growth=bend(worldPos,root,ink.a,chart,uv,time,rainDrift,rain);
     #endif
     gl_Position=projectionMatrix*viewMatrix*vec4(worldPos,1.);
