@@ -895,23 +895,32 @@ void main(){
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p,relief);
     c*=1.-.652*contact;
     if(finish==F_CINDER&&highWater==0.){
-        vec2 q=st*vec2(.916,.642)+tint.b;
+        vec2 q=st*vec2(.637,.915)+tint.b;
         vec3 fibre=texture(grainMap,q).rgb;
-        vec3 scale=texture(grainMap,q*vec2(2.219,6.123)).rgb;
+        vec3 detail=texture(grainMap,q*vec2(6.273,1.81)).rgb;
+        vec3 powder=texture(grainMap,q*vec2(15.31,11.622)).rgb;
         float cut=smoothstep(.57,.761,tint.g);
-        float rings=length(st-.5)*47.+1.14*fibre.r;
-        vec2 tiles=st*vec2(17.,6.714)+1.957*fibre.rg+.438*scale.gb;
-        float seam=abs(fract(tiles.x)-.5);
-        float crack=max(seam,abs(fract(tiles.y-tiles.x*.108)-.5)*.967);
-        float edge=mix(crack,abs(fract(rings*.471)-.5),cut);
-        float glint=smoothstep(.429,.497,edge);
-        float roughness=scale.b*.417+.43*fibre.b+.32*d.r;
-        float flakes=smoothstep(.514,.709,roughness+.097*cut);
-        float fire=tint.r*(.571+.322*fibre.g+.084*sin(time*6.1+tint.b*45.+fibre.b*9.46));
-        float pulse=fire*fire*(.061+1.717*glint+.762*flakes);
-        vec3 ash=mix(vec3(.009,.006,.004),vec3(.104,.071,.046),flakes);
-        c=min(vec3(.072,.036,.021),c*.48)+ash*(.472+cut*.417);
-        c+=mix(vec3(.94,.033,.002),vec3(3.13,.531,.011),smoothstep(.45,1.02,pulse))*pulse;
+        vec2 end=(st-.5)*vec2(1.02,.957);
+        float rings=length(end)*22.71+.622*fibre.r+.23*detail.b;
+        // Splits follow the fibres along the log. Shorter faults break
+        // off blackened scales. At the cut end the checks are radial.
+        vec2 cell=st*vec2(11.533,6.127)+.83*fibre.rg+.171*detail.gb+.071*powder.rg;
+        float seam=abs(fract(cell.x)-.5);
+        float scale=abs(fract(cell.y-.173*floor(cell.x))-.5);
+        float crack=max(seam,scale*.953);
+        float radial=atan(end.y,end.x+1.e-7)*1.431+.321*fibre.g+.086*detail.r;
+        float endGrain=max(abs(fract(rings)-.5)*.921,abs(fract(radial)-.5));
+        float fracture=mix(crack,endGrain,cut);
+        float glint=smoothstep(.398,.493,fracture);
+        float pigment=detail.b*.327+.378*fibre.b+.178*powder.r+.117*d.r;
+        float flakes=smoothstep(.453,.692,pigment+.047*cut);
+        float fire=tint.r*(.587+.361*fibre.g+.087*sin(time*5.473+tint.b*43.+fibre.b*8.46));
+        float hot=smoothstep(.192,.762,fire+.367*(powder.b-.5)+.586*(fibre.r-.5));
+        float pulse=hot*hot*(.019+glint*(.73+2.481*hot)+.169*(1.-flakes));
+        vec3 ash=mix(vec3(.006,.004,.003),vec3(.187,.165,.129),flakes*flakes)*(.536+.723*powder.b);
+        c=min(vec3(.026,.013,.008),c*.31)+ash*(.391+.531*max(ng.y,0.)+.194*cut);
+        c*=1.-.737*glint;
+        c+=mix(vec3(.706,.013,.001),vec3(3.16,.466,.026),smoothstep(.47,1.84,pulse))*pulse;
     }
     if(finish==F_FLINT||finish==F_GLAZE){
         // Attenuate the reflected sky with the local sky visibility. The

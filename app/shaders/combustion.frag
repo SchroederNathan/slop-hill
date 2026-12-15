@@ -74,17 +74,20 @@ vec4 radiation(vec4 gas,float y){
     float fuel=gas.g;
     float heat=max(0.,gas.r-.298*fuel);
     float power=clamp(gas.a*.351,0.,1.);
-    float skin=1.-smoothstep(.008,.097,abs(heat-.436));
-    float sheet=skin*(.33+.67*smoothstep(.039,.795,power+.43*gas.r));
-    float core=smoothstep(.307,.822,heat)*(.96-.839*fuel);
-    float blue=power*fuel*(1.-smoothstep(.01,.168,y));
-    float burn=(sheet*4.634+core*2.591+.58*blue)*(1.-smoothstep(1.42,1.847,y));
+    float skin=1.-smoothstep(.004,.068,abs(heat-.446));
+    float sheet=skin*(.47+.53*smoothstep(.019,.64,power+.426*gas.r));
+    float core=smoothstep(.344,.781,heat)*(.91-.833*fuel);
+    float blue=power*fuel*(1.-smoothstep(.01,.179,y));
+    float burn=(sheet*5.29+core*1.97+.48*blue)*(1.-smoothstep(1.42,1.847,y));
     float smoke=gas.b*smoothstep(.229,.65,y)*.721*(1.-smoothstep(1.41,1.983,y));
-    float temperature=clamp(.057+heat*.579+.283*power+.102*skin-.338*y,0.,1.);
-    vec3 colour=mix(vec3(.718,.018,.001),vec3(3.14,.481,.008),smoothstep(.075,.553,temperature));
-    colour=mix(colour,vec3(7.61,2.447,.297),smoothstep(.524,1.,temperature));
+    // Radiance rises steeply with temperature. The white-hot pockets
+    // are smaller than the orange envelope and the thin combustion front.
+    float temperature=clamp(.061+heat*.704+.323*power+.106*skin-.319*y,0.,1.);
+    vec3 colour=mix(vec3(.69,.016,.0008),vec3(3.21,.384,.022),smoothstep(.073,.573,temperature));
+    colour=mix(colour,vec3(9.31,3.319,.856),smoothstep(.581,1.,temperature));
+    colour+=vec3(4.81,2.951,.891)*core*core;
     vec3 soot=vec3(.038,.038,.043)*skyGain+vec3(.458,.078,.006)*exp(-3.041*y);
-    vec3 radiance=colour*burn+soot*smoke+vec3(.23,.293,.707)*blue;
+    vec3 radiance=colour*burn+soot*smoke+vec3(.18,.231,.611)*blue;
     return vec4(radiance,burn+smoke);
 }
 void main(){
