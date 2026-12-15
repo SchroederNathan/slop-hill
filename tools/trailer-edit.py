@@ -20,6 +20,7 @@ cuts = json.loads(Path('tools/trailer-cut.json').read_text())
 assert cuts[-1]['end'] == 30*fps
 ffmpeg = ['ffmpeg','-nostdin','-y','-loglevel','error']
 grade = "curves=r='0/0.005 0.045/0.033 0.117/0.085 0.267/0.222 0.525/0.528 0.777/0.83 1/0.998':g='0/0.009 0.045/0.046 0.117/0.114 0.267/0.261 0.525/0.552 0.777/0.819 1/0.992':b='0/0.014 0.045/0.048 0.117/0.12 0.267/0.273 0.525/0.533 0.777/0.78 1/0.96'"
+tag = ',setparams=range=limited:color_primaries=bt709:color_trc=bt709:colorspace=bt709'
 space = ['-colorspace','bt709','-color_primaries','bt709','-color_trc','bt709','-color_range','tv']
 info = ['-metadata','title=The Bell Below','-metadata','comment=In-engine trailer • Morrow Quay',
         '-metadata:s:a:0','language=eng','-movflags','+faststart']
@@ -100,6 +101,35 @@ def check(path, w, h):
     print(path, w, h, v['nb_frames'], 'frames,',round(path.stat().st_size/1e6,2),'MB',flush=True)
 
 
+def optional_captions(path):
+    # The MP4 muxer can turn the first subtitle track back on after
+    # -disposition:s:0 0. Clear only its track_enabled bit in tkhd.
+    with path.open('r+b') as file:
+        def box(kind, start, end):
+            while start+8<=end:
+                file.seek(start)
+                length = int.from_bytes(file.read(4),'big')
+                assert 8<=length<=end-start
+                if file.read(4)==kind:
+                    yield start+8,start+length
+                start += length
+
+        moov, = box(b'moov',0,path.stat().st_size)
+        selected = []
+        for track in box(b'trak',*moov):
+            media, = box(b'mdia',*track)
+            handler, = box(b'hdlr',*media)
+            file.seek(handler[0]+8)
+            if file.read(4) in (b'sbtl', b'subt', b'text'):
+                header, = box(b'tkhd',*track)
+                selected.append(header[0]+3)
+        flag, = selected
+        file.seek(flag)
+        status = file.read(1)[0]
+        file.seek(flag)
+        file.write(bytes([status & ~1]))
+
+
 def edit():
     # Decode only one plate at a time. Passing raw RGB frames discards the
     # millisecond container timestamps, keeping all cuts at exact frame offsets.
@@ -108,7 +138,7 @@ def edit():
     args = ffmpeg+['-f','rawvideo','-framerate','24','-pix_fmt','rgb24','-video_size',size,'-i','pipe:0',
                    '-i',str(mix/'master.wav'),'-i',str(mix/'trailer.srt'),
                    '-map','0:v:0','-map','1:a:0','-map','2:s:0','-filter_threads','4',
-                   '-vf',grade+',fade=in:s=0:n=6,'+convert+',format=yuv420p',
+                   '-vf',grade+',fade=in:s=0:n=6,'+convert+',format=yuv420p'+tag,
                    '-c:v','libx264','-preset','slow' if width==3840 else 'fast','-crf','15',
                    '-threads','7','-g','48','-profile:v','high',*space,
                    '-c:a','aac','-ar','48000','-b:a','320k','-c:s','mov_text',
@@ -128,6 +158,7 @@ def edit():
             at = end
         enc.stdin.close()
         assert enc.wait()==0
+    optional_captions(temp)
     check(temp,width,height)
     temp.replace(movie)
     copyfile(mix/'trailer.srt',movie.with_suffix('.srt'))
@@ -138,8 +169,8 @@ def web():
     web = out/'trailer.mp4'
     w,h = min(width,1920),min(height,864)
     for bitrate in [5400,4720,4120]:
-        args = ffmpeg+['-threads','4','-i',str(movie),'-map','0:v:0','-map','0:a:0',
-                       '-vf',f'scale={w}:{h}:flags=lanczos+accurate_rnd','-pix_fmt','yuv420p',
+        args = ffmpeg+['-threads','4','-i',str(movie),'-i',str(mix/'master.wav'),'-map','0:v:0','-map','1:a:0',
+                       '-vf',f'scale={w}:{h}:flags=lanczos+accurate_rnd'+tag,'-pix_fmt','yuv420p',
                        '-c:v','libx264','-threads','7','-g','48','-profile:v','high',
                        '-preset','slow','-crf','16','-maxrate',f'{bitrate}k','-bufsize',f'{bitrate*2}k',
                        *space,'-c:a','aac','-ar','48000','-b:a','224k',*info,str(web)]
@@ -151,8 +182,30 @@ def web():
     copyfile(mix/'trailer.vtt',out/'trailer.vtt')
 
 
+def assets():
+    # Nine frames after the cut to the incoming call, before the turn.
+    caller = next(cuts[i-1]['end'] for i,c in enumerate(cuts) if c['scene']=='caller')
+    data = sp.check_output(ffmpeg+['-ss',str((caller+9)/fps),'-i',str(movie),'-frames:v','1',
+                                  '-f','rawvideo','-pix_fmt','rgb24','pipe:1'])
+    still = Image.frombytes('RGB',(width,height),data)
+    poster = out/'poster.webp'
+    still.thumbnail((2880,1296),Image.Resampling.LANCZOS)
+    still.save(poster,quality=91,method=6)
+    if 'site' in sys.argv:
+        assert width==3840, 'Publish only from the full-width master'
+        check(movie,width,height)
+        check(out/'trailer.mp4',1920,864)
+        dest = Path('public')
+        (dest/'trailer').mkdir(exist_ok=True)
+        copyfile(poster,dest/'trailer/poster.webp')
+        for name in ['trailer.mp4','trailer.vtt']:
+            copyfile(out/name,dest/name)
+
+
 if __name__=='__main__':
-    if 'web' not in sys.argv:
+    if not set(sys.argv[1:]).intersection({'web','assets'}):
         edit()
-    if 'master' not in sys.argv:
+    if not set(sys.argv[1:]).intersection({'master','assets'}):
         web()
+    if 'master' not in sys.argv:
+        assets()
