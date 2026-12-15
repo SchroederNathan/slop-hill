@@ -1,4 +1,4 @@
-"""Score and mix The Bell Below at 48 kHz. Run from the game root."""
+"""Score and mix SLOP HILL at 48 kHz. Run from the game root."""
 import json
 from functools import lru_cache
 from pathlib import Path
@@ -8,18 +8,20 @@ import scipy.signal as dsp
 from scipy.ndimage import maximum_filter1d, gaussian_filter1d
 import soundfile as sf
 
-out = Path('.work/trailer')
+out = Path('.work/slop-hill-30-mix')
 out.mkdir(parents=True, exist_ok=True)
-sr, fps, length = 48000, 24, 30
+sr, fps, length = 48000, 30, 30
 rng = np.random.default_rng(417)
 tau = 2*np.pi
-start, black = {}, []
+start, silences = {}, []
 frame = 0
 for cut in json.loads(Path('tools/trailer-cut.json').read_text()):
-    if cut['scene'] == 'black':
-        black.append((frame/fps, cut['end']/fps))
-    else:
-        start[cut['scene']] = frame/fps
+    start[cut['scene']] = frame/fps
+    if 'quiet' in cut:
+        silences.append(((cut['end']-cut['quiet'])/fps, cut['end']/fps))
+    if 'lead' in cut:
+        start[cut['scene']] += cut['lead']/fps
+        silences.append((frame/fps, start[cut['scene']]))
     frame = cut['end']
 assert frame == length*fps and sr % fps == 0
 time = np.arange(length*sr)/sr
@@ -33,7 +35,7 @@ import foley from './app/foley.js'
 import sounds from './app/sounds.js'
 import {writeFileSync} from 'node:fs'
 for(const [name,fn] of Object.entries({jangle,knocks,tap}))
-  writeFileSync('.work/trailer/'+name+'.f32',fn())
+  writeFileSync('.work/slop-hill-30-mix/'+name+'.f32',fn())
 const light={}
 for(const name of ['square','caller']){
   const {clock}=shots[name]
@@ -45,11 +47,11 @@ for(const name of ['square','caller']){
     on=current
   }
 }
-console.log(JSON.stringify({foley,sounds,light,bolt:shots.ship.flash,street:shots.procession.flash}))
+console.log(JSON.stringify({foley,sounds,light,bolt:shots.ship.flash}))
 """]))
 fx, music = [np.zeros((len(time), 2)) for _ in range(2)]
 church, room = [np.zeros(len(time)) for _ in range(2)]
-splices = [0, *(a for a,b in black), length]
+splices = [0, *(a for a,b in silences), length]
 
 
 def clock(seconds):
@@ -216,23 +218,24 @@ def exchange(scene, db, side, wet):
 
 garden, cinema, ward = [start[k] for k in ('garden','screen','ward')]
 ship, vigil, wheel = [start[k] for k in ('ship','vigil','wheel')]
-nave, masks, fire = [start[k] for k in ('nave','faces','fire')]
-crawl, crowd, caller, answer, coast = [start[k] for k in ('crawl','procession','caller','answer','coast')]
+nave, masks, yard, span = [start[k] for k in ('nave','faces','yard','span')]
+caller, answer, coast = [start[k] for k in ('caller','answer','coast')]
+assert len(silences)==3 and abs(masks-20)<.05
 
 # The square. Under the rain, one of the two bells hangs in the air
 # long after the hammer has stopped. Someone is close enough to breathe.
 for side in [-1,1]:
     sound('rain', 0, -34.4, side*.81, 1+side*.048, -.146, 4+side*2, 5.99, attack=.126, release=1.1)
     sound('wind', .06, -34.9, side*.62, .892+side*.07, 0, 12+side*7, 5.38, attack=1.23, release=1.1)
-exchange('square', -28.1, .034, .681)
+exchange('square', -28.1, .218, .681)
 held('jangle', .691, 4.873, -36.8, -.32, .236, 0, .58)
 strings(.12, 5.912, bell/8, -28.7, -.069, 1.62)
 sound('breath0', 1.824, -32.8, -.17, .818, -.178, attack=.087, release=.55)
 sound('splash1', 2.143, -34, .46, .87, -.32)
 sound('metal0', 2.512, -25, .41, .626, -.56, peak=True)
 sound('boot1', 2.598, -28.8, .3, .843, .29)
-# The first knock turns a head. An answering knock follows the
-# projectionist's rattle into the clinic, now on the other side.
+# The knock comes from inside the glasshouse. A second set answers
+# from the opposite side in the empty auditorium.
 sound('heart', garden+.036, -12.8, -.061, .831, -.29, peak=True)
 sound('boot2', garden+.56, -28.3, -.184, .756, .471)
 sound('creak', garden+.054, -30, -.42, .676, .687, .03, 1.482, attack=.081, release=.392)
@@ -240,33 +243,40 @@ held('creak', garden-.416, 3.176, -34, .46, .694, .892, .899, True)
 strings(garden-.072, 3.176, bell*.498, -34.3, -.059, .321)
 sound('knocks', 4.287, -10.7, .623, .939, .683, peak=True)
 sound('tap', 4.292, -15, .694, .723, .41, peak=True)
-sound('clerkHeard', 4.592, -32, -.156, .69, .951, attack=.067, release=.53)
+sound('drag', 4.676, -34.8, .523, .65, .733, attack=.074, release=.58)
 sound('sleeve1', 4.666, -31, -.125, .764, -.12)
 rise(5.097, cinema+.017, -35, -.41)
 
 # The cinema. The dry sprocket sound jumps a tooth as the film cuts.
-sound('reel', cinema-.253, -27.6, -.527, .899, -.36, attack=.218, release=.034)
-sound('reel', cinema+1.932, -28.3, -.41, .827, -.41, span=.37, release=.113)
+sound('reel', cinema-.253, -30.1, .361, .899, -.36, attack=.218, release=.034)
+sound('reel', cinema+1.932, -29.3, .061, .827, -.41, span=.37, release=.113)
 sound('static', cinema-.017, -38, .22, .894, -.19, 1.24, 2.12, attack=.173, release=.131)
 sound('hollow', cinema+.047, -28.8, .1, .831, .669, dest=music)
 metal(cinema+.004, bell*1.192, -32.461, -.16, 2.718)
 metal(cinema+.942, bell*1.007, -33.87, .38, 2.02)
 sound('creak', cinema+1.372, -29, -.2, 1.17, -.66, 2.751, .726, release=.281)
-sound('knocks', cinema+1.561, -11.8, -.73, .943, -.366, peak=True)
+sound('knocks', cinema+1.617, -12.3, -.86, .943, -.366, peak=True)
 sound('drag', cinema+1.659, -31.4, -.21, .94, -.316, attack=.093, release=.476)
 strings(cinema+.377, 4.15, bell*.251, -29.3, .017, .064)
 held('clang0', cinema+1.18, 3.23, -32.5, .3, .538, 0, 1.083, True)
-# Air through cloth. The last hit falls in the few frames where the
-# head turns. The ward falls completely silent at the cut.
+# Hospital mains hum. The fluorescent ballast struggles once before
+# the room goes dark. Dip the harmonics with the light in the picture.
+sag = ward+1.635
+t = clock(silences[0][0]-ward)
+voltage = 1-.89*(envelope(t,1.622,1.669)-envelope(t,1.733,1.803))
+mains = 59.86*t + .097*np.sin(1.67*t)
+filament = sum(np.sin(tau*h*mains)/h for h in (2,4,6,8,12))
+hum = voltage*(filament+.031*noise(t,948,3740))
+place(hum, ward, -35.7, -.22, -.26, attack=.074, release=.024)
 sound('sleeve0', ward+.026, -32.3, -.722, .521, -.43, attack=.061)
-sound('clerkAir', ward+.221, -28.51, .268, .819, -.688, attack=.52)
-sound('breath1', ward+.69, -30, .081, .794, -.08, reverse=True)
-rise(ward+.242, ward+1.574, -31.1, -.11)
-sound('creak', ward+1.37, -24.2, .17, 1.459, -.39, 2.681, .816, release=.171)
-accent(ward+1.562, -9.18, bell/6.27, .714)
-sound('clerkPain', ward+1.564, -26.8, .183, .64, .716)
-sound('static', black[0][0]-.162, -27.1, -.037, 1, -.28, 1, .162, attack=.125)
-sound('switch', black[0][0]-.103, -11.4, -.17, 1.523, peak=True)
+sound('breath1', ward+.431, -29.6, .173, .767, -.17, reverse=True)
+sound('creak', ward+1.347, -29.6, .17, 1.459, -.39, 2.681, .816, release=.171)
+rise(ward+.395, sag, -33.7, -.11)
+sound('switch', sag-.019, -14.5, -.22, 1.341, -.23, peak=True)
+sound('static', sag+.085, -28.4, .213, 1, -.237, 1.19, .11)
+accent(sag+.079, -11.7, bell/6.27, .714)
+sound('static', silences[0][0]-.162, -27.1, -.037, 1, -.28, 1, .162, attack=.125)
+sound('switch', silences[0][0]-.103, -11.4, -.17, 1.523, peak=True)
 
 # Low water, high water. Time the recorded thunderclap to the first
 # bolt. At the change of tide leave only its low, submerged tail.
@@ -287,13 +297,13 @@ for side in [-1,1]:
     wave = read('wave'+str(int(side>0)), 0, None, .759+side*.09)
     place(band(wave,57,1117), vigil-.038, -27.6, side*.689, .37, attack=.17, release=.62)
 sound('splash0', vigil+.42, -29.7, -.59, .58, .739)
-sound('splash1', vigil+1.419, -27.93, .493, .821, .618)
+sound('splash1', vigil+1.419, -31.75, .493, .821, .618)
 metal(vigil+.409, bell*.5, -29.2, -.36, 3.18, full=True)
 metal(vigil+1.16, bell*.596, -32.4, .166, 3.3)
 strings(vigil+.137, 5.637, bell/8, -28.47, .132, .389)
 
 # Ferris wheel to rose window. A slowed metal hinge opens into the
-# pitches of the bell while the pulse shortens from a second to a quarter.
+# pitches of the bell. Footsteps echo without a visible source.
 held('creak', wheel-.468, 2.643, -31.6, .352, .453, 1.719, 1.612)
 sound('creak', wheel-.231, -28.7, -.3, .532, .666, .725, 1.399, release=.575)
 for side in [-1,1]:
@@ -304,65 +314,64 @@ strings(wheel-.384, 4.073, bell*.251, -32, .045, .636)
 rise(wheel+.741, nave+.017, -32.1, -.33)
 accent(nave, -9.6, 47.8, 1.882)
 metal(nave+.009, bell, -25.9, .06, 4.416, full=True)
-sound('tread1', nave+.273, -13.9, .144, .94, .826, peak=True)
-sound('tread0', nave+1.183, -13.4, -.095, .959, .817, peak=True)
-sound('tollerStir', nave+.191, -26.8, -.182, .748, .79, attack=.231, release=.473)
-strings(nave+.416, black[1][0]-nave, bell*.372, -29, .109, .073)
-strings(masks-.657, 5.391, bell*.596, -30.6, -.19, .094)
-# Five masks, just off the pitch of the first voice. Vary distance
-# and speed so the reflections don't comb at the centre.
+sound('tread1', nave+.217, -16.7, .322, .797, .906, peak=True)
+sound('tread0', nave+1.179, -13.4, -.19, .914, .817, peak=True)
+held('clang0', nave+.197, masks-nave, -34.2, -.182, .443, .12, 1.387, True)
+strings(nave+.416, masks-nave+.096, bell*.372, -30.53, .069, .073)
+strings(masks-.46, 3.39, bell*.596, -32.2, -.16, .111)
+# Five distances for a single exhalation, heard just before the tilt.
 for side,speed in zip([-.62,.49,.14,-.29,.73],[.542,.764,.871,1.164,.613]):
-    sound('tollerAir', masks-.904+.547*speed, -35.29, side, speed, .476, span=1.127, attack=.214, release=.272)
-sound('tollerCall', masks-.09, -24.18, .035, .816, .526, release=.536)
+    sound('tollerAir', masks-.594+.319*speed, -35.29, side, speed, .476, span=.782, attack=.147, release=.244)
+sound('tollerCall', masks-.046, -24.18, .035, .816, .526, span=.926, release=.42)
 sound('metal5', masks+.051, -13.79, -.11, .522, .822, peak=True)
-accent(masks+.024, -11.1, 51.3, .844)
-held('clang1', masks+.013, 2.856, -32.3, -.41, .796, 0, 1.46, True)
-sound('fire', fire-.276, -26.3, .58, .75, -.19, 12.6, 1.44, attack=.28, release=.37)
-sound('clerkHeard', fire+.079, -26.5, -.16, .861, .463, release=.531)
-sound('sleeve3', fire+.32, -29.5, -.303, .68, -.158)
+accent(masks+.024, -10.61, 51.3, .844)
+
+# A backward rush through the churchyard and under the tracks. Shift
+# the gravel into metal and let a dragging scrape pass from ear to ear.
 for side in [-1,1]:
-    sound('rain', fire-.36, -35.1, side*.667, .91+side*.06, -.06, 8+side*5, 3.954, attack=.417)
-for i,dt in enumerate([.029,.314,.617,.744,1.01]):
-    sound('crawl'+str(i%4), crawl+dt, -26.4+i*.515, (-1)**i*.411, .81+.094*i, -.345)
-sound('creelCall', crawl-.058, -26.7, .067, 1.018, .419, release=.37)
-sound('splash0', crawl+.714, -25, -.247, .924, -.172)
-sound('swing2', crawl+.97, -25.2, -.18, .687, -.186)
-sound('drag', crowd-.22, -28.2, .083, 1.214, .23, reverse=True)
-strings(crawl-.606, 3.183, bell*1.007, -32.3, .492, .048)
-for i,a in enumerate([14.423,15.399,16.234,nave,17.61,18.22,masks,19.242,fire,20.172,20.591,
-                      crawl,21.335,21.668,21.974,crowd,22.53,22.778,23.01,23.214]):
-    sound('heart', a, -19.1+.28*i, (-1)**i*.084, .872+.047*i, -.114, dest=music, peak=True)
-for a,db,hz in [(fire,-10.98,44.16),(crawl,-11.2,39.71),(crowd,-9.98,46.91)]:
-    accent(a, db, hz, 1.037)
-# Every head turns. The last chord breaks off before it resolves.
-snap = crowd+model['street']
-sound('thunder', snap-.162, -23.86, .13, 1.12, .621, 1.338, 1.06, attack=.09)
-for i,side in enumerate([.39,-.64,-.087,.726]):
-    sound('clerkCall', snap-.146+.071*i, -30.736, side, .693+.127*i, .629)
-rise(crawl+.418, black[1][0], -28.8, .391)
-metal(crowd-.27, bell*1.485, -27.72, -.194, black[1][0]-crowd+.27, True)
+    sound('rain', yard-.228, -32.8, side*.667, .91+side*.06, -.06, 8+side*5, 3.154, attack=.353)
+    sound('wind', yard-.126, -33, -.72*side, .875+.077*side, .167, 12+side*6, 2.351, attack=.212)
+for i,at in enumerate([yard+.036, yard+.468, yard+.864, yard+1.246, span+.019, span+.358, span+.706]):
+    ground = ('stone' if i<4 else 'metal')+str((4+i)%6)
+    side = (-1 if i%2 else 1)*.23
+    sound(ground, at, -17.7+i*.32, side, .756+.007*i, .644, peak=True)
+    sound('boot'+str(i%4), at+.018, -30.9+i*.527, side, .983, -.33, release=.32)
+    sound('heart', at, -19.1+.63*i, -side*.25, .921+.073*i, -.114, dest=music, peak=True)
+for i,at in enumerate([vigil+1.025, wheel+.068, wheel+1.207, nave, nave+.866, nave+1.62, masks]):
+    sound('heart', at, -20.91+.47*i, (-1)**i*.069, .773+.053*i, -.14, dest=music, peak=True)
+sound('splash1', yard+.888, -32.7, -.421, .737, -.193)
+sound('sleeve2', yard+1.237, -31, .38, .854, -.34)
+accent(span+.023, -10.82, 42.69, 1.059)
+end = silences[1][0]
+for i in range(4):
+    sound('drag', span-.331+.25*i, -33.86+1.513*i, -.74+.456*i, .72+.07*i, .478, .026, .794, release=.237)
+held('clang1', yard+.013, 2.742, -32.3, -.41, .796, 0, 1.46, True)
+strings(yard-.177, end-yard+.243, bell*1.007, -32.6, .301, .062)
+rise(span-.647, end, -30.2, .391)
+metal(span-.26, bell*1.485, -28.426, -.194, end-span+.26, True)
+sound('switch', end-.072, -15.28, .063, 1.62, -.146, peak=True)
 
 # Back at the call box there is no score. The exchange sounds
 # much closer. The second ring dies before the intake of breath.
-sound('rain', caller+.008, -39.1, .671, .932, -.117, 14, 1.947, attack=.264, release=.274)
-sound('rain', caller+.042, -38.6, -.67, .853, -.077, 3, 1.853, attack=.169, release=.417)
+sound('rain', caller+.008, -39.1, .671, .932, -.117, 14, 2.256, attack=.264, release=.274)
+sound('rain', caller+.042, -38.6, -.67, .853, -.077, 3, 2.141, attack=.169, release=.417)
 exchange('caller', -27.7, -.333, .177)
 sound('switch', caller+1.355, -19.42, -.308, 1.09, -.253, peak=True)
-sound('breath2', caller+.979, -28.89, .236, .873, -.137, span=1.037, reverse=True, attack=.213, release=.151)
-sound('clerkAir', caller+1.431, -36.3, .283, .724, -.231, span=.42, attack=.327, release=.055)
-sound('creak', caller+1.607, -30.921, .279, .81, -.19, 2.814, .277, release=.118)
+sound('breath2', answer-1.288, -28.89, .236, .873, -.137, span=1.037, reverse=True, attack=.213, release=.151)
+sound('clerkAir', answer-.731, -36.3, .283, .724, -.231, span=.42, attack=.327, release=.055)
+sound('creak', answer-.659, -30.921, .279, .81, -.19, 2.814, .277, release=.118)
 
-# The answer is sixteen frames long. The transient starts with the
+# The answer lasts half a second. The transient starts with the
 # cut, the tearing sound follows the head and the bass lands last.
 sound('clang0', answer, -11.3, -.239, 1.181, .349, peak=True)
 sound('collapse', answer+.018, -10.25, .106, .866, -.297, peak=True)
-sound('clerkPain', answer+.016, -21.6, .131, .791, -.283)
-sound('creelPain', answer+.014, -25.4, -.149, .893, .27)
-sound('swing0', answer+.195, -22.82, .4, .772, -.114)
-sound('creak', answer+.157, -23.8, -.231, 1.292, .417, .91, .653)
+sound('clerkPain', answer+.016, -22.43, .131, .791, -.283)
+sound('creelPain', answer+.014, -27.14, -.149, .893, .27)
+sound('swing0', answer+.195, -25.92, .4, .772, -.114)
+sound('creak', answer+.157, -28.6, -.231, 1.292, .417, .91, .653)
 sound('jangle', answer+.064, -26.89, .317, .363, .49, reverse=True)
-accent(answer+.23, -8.614, 51.624, .716)
-sound('switch', black[2][0]-.143, -10.625, -.04, 1.205, -.117, peak=True)
+accent(answer+.23, -10.36, 51.624, .716)
+sound('switch', silences[2][0]-.093, -10.625, -.04, 1.205, -.117, peak=True)
 
 # A single toll over water. The very last sound is the same little
 # tap that accompanied the first knock in the garden.
@@ -393,7 +402,7 @@ def space(bus, duration, predelay, early):
 
 air = space(room, 1.1, .021, [(.012,.34),(.026,.3),(.063,.24)])
 air += space(church, 4.42, .042, [(.047,.31),(.109,.26),(.179,.24),(.25,.13)])
-# Gate the room and the distant bell too. The splice lengths come
+# Gate the room and the distant bell too. The silent intervals come
 # from the picture edit, including the short break before the title.
 # Pull away from the sources just before the knocks. Narrow the sound
 # field with the picture at the screen, and hold back the last breath.
@@ -415,14 +424,14 @@ perspective = ride([(0,-.95), (2.42,-1.35), (3.637,-3.4), (4.074,-7.43),
                     (9.647,0), (13.48,0), (15.771,-2.21), (nave,-.39),
                     (18.115,-1.67), (19.77,-.55), (21.371,-.631), (23.289,.4),
                     (caller,-1.59), (25.184,-1.063), (25.858,-5.29), (26.023,-9.23),
-                    (answer,0), (26.757,0), (coast,-1), (28.424,-1.329)])
+                    (answer,0), (26.49,0), (coast,-1), (28.424,-1.329)])
 width = ride([(0,.1), (4.29,1.27), (cinema,-1.986), (7.374,1.125),
               (ward,-1.083), (ship,.157), (vigil,1.296), (nave,0),
               (22.,1.198), (caller,-.983), (answer,1.523), (coast,.342)])
 output = (fx + air)*perspective + music*score
 mid = np.mean(output, axis=1, keepdims=True)
 output = mid + width*(output-mid)
-for cut, new in black:
+for cut, new in silences:
     output *= (1-envelope(time,cut-.014,cut)+envelope(time,new,new+.018))[:,None]
 output *= envelope(time,29.961,29.196)[:,None]
 output = dsp.sosfilt(dsp.butter(2,26,btype='highpass',fs=sr,output='sos'),output,axis=0)
@@ -457,18 +466,18 @@ captions = [
     (.1, 2.712, '[a telephone rings in the rain]'),
     (garden, 4.156, '[wet footsteps]'),
     (4.277, 5.633, '[three knocks to the right]'),
-    (cinema, 7.26, '[projector rattles]'),
-    (7.338, 8.691, '[three knocks to the left]'),
-    (8.81, black[0][0], '[a low rasp cuts off]'),
+    (cinema, 7.32, '[projector rattles]'),
+    (7.35, 8.691, '[three knocks to the left]'),
+    (8.81, silences[0][0], '[electrical hum falters and stops]'),
     (ship+.146, 12.729, '[distant foghorn]'),
     (bolt, 14.928, '[thunder gives way to rushing water]'),
     (wheel, 16.832, '[metal creaks]'),
-    (nave, 18.596, '[a church bell tolls]'),
-    (masks-.067, 20.881, '[a chorus of groans over crackling fire]'),
-    (crawl, 22.217, '[claws scrape across the road]'),
-    (crowd, black[1][0], '[a rising shriek cuts off]'),
-    (caller+.272, answer-.072, '[telephone rings, then a sharp breath]'),
-    (answer, black[2][0], '[a screech]'),
+    (nave, masks-.399, '[a church bell tolls, footsteps echo]'),
+    (masks-.327, yard+.178, '[a chorus of groans]'),
+    (yard+.221, span-.034, '[running footsteps on gravel]'),
+    (span, silences[1][0], '[metal scrapes past, then silence]'),
+    (caller+.272, answer-.184, '[a telephone rings, then a sharp breath]'),
+    (answer-.119, silences[2][0], '[a sudden screech]'),
     (coast, 29.522, '[a bell fades into the surf]'),
 ]
 
