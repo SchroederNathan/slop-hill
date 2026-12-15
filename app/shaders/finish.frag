@@ -33,15 +33,6 @@ float occlusion(vec3 p,vec2 uv,vec3 n,float d){
     }
     return max(.28,1.-total*.192*ao);
 }
-vec3 tone(vec3 c){
-    c=max(c,vec3(0.));
-    vec3 x=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);
-    float lum=dot(x,vec3(.2126,.7152,.0722));
-    x=mix(vec3(lum),x,.90);
-    x*=mix(vec3(.914,1.011,1.058),vec3(1.05,1.01,.952),smoothstep(.028,.83,lum));
-    x+=vec3(.0015,.0025,.003);
-    return pow(clamp(x,0.,1.),vec3(.454545));
-}
 void main(){
     vec2 uv=tc;
     vec2 vignetteUV=uv*2.-1.;
@@ -81,6 +72,13 @@ void main(){
         colour+=sunTint*(1.-cloud)*visibility*(.006*pow(align,18.)+.05*pow(align,104.));
     }
     float gain=exposure*exp2(textureLod(meter,vec2(.5),0.).r);
-    colour=tone(colour*gain*(1.-min(.58,film*(.117*r2+.106*edge))));
+    colour*=gain*(1.-min(.58,film*(.117*r2+.106*edge)));
+    #ifndef PLATE
+        colour=tone(colour);
+    #else
+        // Add radiance over the aperture, including highlights that
+        // would already have clipped on a display.
+        colour=clamp(colour,vec3(0.),vec3(360.));
+    #endif
     gl_FragColor=vec4(colour,1.);
 }

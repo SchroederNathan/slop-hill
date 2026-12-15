@@ -38,6 +38,7 @@ import worldF,{worldV} from './surface.js'
 import screenV from './shaders/screen.vert?raw'
 import fogF from './shaders/fog.frag?raw'
 import finalF from './shaders/finish.frag?raw'
+import tone from './shaders/tone.glsl?raw'
 import bloomF from './shaders/bloom.frag?raw'
 
 const vec=(...a)=>new T.Vector3(...a), matrix=()=>new T.Matrix4()
@@ -186,7 +187,7 @@ export class View {
       vertexShader:screenV,fragmentShader:frag,uniforms:vars,depthTest:false,depthWrite:false,
     })
     this.fog=post(common+fogF)
-    this.final=post(common+finalF)
+    this.final=post(common+tone+finalF)
     exposureMeter(this)
     this.blur=post(bloomF,uniforms({src:null,axis:new T.Vector2(),threshold:.21}))
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
@@ -305,8 +306,9 @@ export class View {
   render(frame,time){
     const {camera,r,u,options:o}=this
     r.info.reset()
-    this.temporal.begin(this)
-    u.sampleOffset.value=(this.temporal.index*5%12)/12
+    if(this.plate)this.plate.shift(camera)
+    else this.temporal.begin(this)
+    u.sampleOffset.value=this.plate?this.plate.phase:(this.temporal.index*5%12)/12
     camera.updateMatrixWorld()
     const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
     u.time.value=time
@@ -344,7 +346,7 @@ export class View {
     u.traceFire.value=o.rays?1:0
     u.flashOn.value=frame[11]
     u.flashDir.value.copy(dir)
-    u.flashOrigin.value.copy(p).add(vec(.139,-.132,-.065).applyQuaternion(camera.quaternion))
+    u.flashOrigin.value.copy(this.plate?.centre||p).add(vec(.139,-.132,-.065).applyQuaternion(camera.quaternion))
     u.flashColour.value.fromArray(frame,32).multiplyScalar(frame[35]/frame[23])
     for(let i=0;i<9;i++){
       u.bPosition.value[i].fromArray(frame,40+9*i)
@@ -414,6 +416,7 @@ export class View {
     b.axis.value.set(0,1.35/this.bloom1.height)
     b.threshold.value=0
     this.screen(this.blur,this.bloom2)
+    if(this.plate)return this.plate.integrate(this)
     this.screen(this.final,this.temporal.input)
     this.temporal.finish(this)
   }

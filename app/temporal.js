@@ -62,6 +62,7 @@ export class Temporal {
       camera.updateProjectionMatrix()
     }else u.resolved.value=this.input.texture
     u.sharpen.value=options.temporal?.446:.09
+    if(view.finder)view.finder.preview(view)
     view.screen(this.present,null)
   }
 }
