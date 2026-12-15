@@ -12,7 +12,7 @@ sides = ((1, '_L'), (-1, '_R'))
 spine = [(.986, 'Hips'), (1.185, 'Belly'), (1.369, 'Ribs'), (1.599, 'Chest')]
 fabric = np.array([
     [.519, .006, -.074, .278, .204],
-    [.741, .008, -.038, .257, .199],
+    [.741, .008, -.022, .266, .213],
     [.969, .006, -.032, .226, .169],
     [1.081, 0., -.042, .184, .134],
     [1.202, -.003, -.042, .144, .111],
@@ -31,7 +31,7 @@ cut = PchipInterpolator(fabric[:, 0], fabric[:, 1:])
 def coat_skin(p, side, s):
     x, y, z = np.moveaxis(p, -1, 0)
     hips = chain(y, spine)
-    draw = smooth(1.003, .736, y)*smooth(-.059, .062, side*x)
+    draw = smooth(1.023, .799, y)*smooth(-.059, .062, side*x)
     skirts = blend('Hip'+s, 'Tail'+s, .87*smooth(.029, -.152, z)+.072)
     lower = blend(hips, skirts, draw)
     shoulder = smooth(1.46, 1.681, y)*smooth(.067, .239, side*x)
@@ -133,7 +133,7 @@ def layers(m):
                 path = [start, start-Y*l*.43+X*bend+Z*.004, start-Y*l+X*bend*.51]
                 m.tube(path, [.0019, .00113, .00037], '756851', THREAD,
                        coat_skin(start, side, s), 4, 7)
-    for j in range(6):
+    for j in range(2, 6):
         if m.lod==3:
             break
         for side in [1, -1]:
@@ -251,3 +251,123 @@ def coat(m):
     layers(m)
     for side, s in sides:
         sleeves(m, side, s)
+
+
+# Three labelled claim checks. The pivots sit in the holes, so a tag can
+# swing from a rigid connection to the coat without stretching the metal.
+checks = [
+    ('Four', 4, [.115, 1.583, .191], [.43, .18, 1.], -.23, 'b08c48'),
+    ('One', 1, [.143, 1.543, .172], [.73, .07, 1.], .17, '816b46'),
+    ('Seven', 7, [.09, 1.516, .188], [.22, -.11, 1.], -.16, 'ba9858'),
+]
+
+
+def pins(r):
+    for name, number, p, n, tilt, dye in checks:
+        r.add(name, 'Chest', p)
+
+
+digits = {4: [[(.18, .65), (-.49, -.135), (.45, -.135)], [(.18, .65), (.18, -.65)]],
+          1: [[(-.323, .36), (.086, .65), (.086, -.65)], [(-.243, -.65), (.36, -.65)]],
+          7: [[(-.42, .631), (.44, .631), (-.21, -.65)], [(-.24, -.01), (.293, -.01)]]}
+
+
+def tickets(m):
+    # The cord loops through the left epaulette and all three eyelets.
+    for i, (name, number, pos, n, tilt, dye) in enumerate(checks):
+        x, y, z = tangent_basis(n, Y+X*tilt)
+        base = np.array(pos)
+        centre = base-y*.027
+        width = .0218
+        if m.lod<3:
+            frame = patch(m, centre, z, [width, .032], .004, dye, BRASS, name, .598, y)
+            if m.lod<2:
+                m.ring(base+z*.0022, z, .00445, .0016, 'd3b164', BRASS, name, 13, 5)
+                m.ellipsoid(base+z*.00222, [.00367, .00367, .00058], '281c12', INK, name, 10, 5, axes=frame)
+                m.ring(base+y*.005, x, .0075, .00146, '977447', BRASS, 'Chest', 16, 5)
+                for stroke in digits[number]:
+                    q = np.array([centre+.028*(x*s+y*t)-.0021*y+.00221*z for s, t in stroke])
+                    for a, b in zip(q, q[1:]):
+                        m.tube([a, b], .00159, '271f17', INK, name, 7, flatten=.71)
+                        if not m.lod:
+                            m.tube([a-.0019*y, b-.0019*y], .00048, 'f7dc94', BRASS, name, 5)
+        else:
+            m.ellipsoid(centre, [width, .032, .003], dye, BRASS, name, 9, 8, axes=[x, y, z])
+        if m.lod < 3:
+            anchor = np.array([.134+i*.016, 1.727-.003*i, .076])
+            mid = np.array([.138+i*.011, 1.673, .16-.007*i])
+            bend = np.array([pos[0]+.007*(i-1), 1.626, .207-.011*(i%2)])
+            cord = [anchor, mid, bend, base+y*.011]
+            m.tube(cord, .00304, '8b6e43' if i!=1 else '653c26', CORD, 'Chest', 7, 23)
+            if m.lod==0:
+                for sign in (-1, 1):
+                    def twist(v, t, u, radial):
+                        angle = sign*3.14+t*138.
+                        return v+.0027*vec(np.sin(angle), 0., np.cos(angle))
+                    m.tube(cord, .00089, 'b59761', THREAD, 'Chest', 4, 104, deform=twist)
+
+
+def belt(m):
+    # A worn web belt with a free end passed back through the keeper.
+    def buckle_skin(t):
+        return chain(t, spine)
+    for side, s in sides:
+        t = np.linspace(0., 1., m.steps(65, 12))[None]
+        k = np.linspace(-.034, .034, m.steps(11, 4))[:, None]
+        h = 1.103+.013*np.sin(4.*t+.2*side)+k
+        p = surface(t, h, side, .0117)[0]
+        m.grid(p, '513826', LEATHER, buckle_skin(h), reverse=side<0, loop=False)
+        if m.lod<2:
+            for q in (p[1], p[-2]):
+                m.tube(q, .00143, '96754d', CORD, buckle_skin(q[:, 1:2]), 5)
+            for location in (.29, .746):
+                start = np.linspace(location-.012, location+.012, m.steps(7, 3))[None]
+                h = 1.103+.013*np.sin(4.*start+.2*side)+k*1.254
+                q = surface(start, h, side, .017)[0]
+                m.grid(q, '3d2c1f', LEATHER, buckle_skin(h), reverse=side<0, loop=False)
+        # Folded pocket with a pointed flap at the lower edge.
+        if m.lod < 3:
+            t = np.linspace(.154, .419, m.steps(23, 7))[None]
+            for flap in (False, True):
+                v = np.linspace(0, 1, m.steps(18 if not flap else 9, 4))[:, None]
+                h = .995-.157*(t-.25)
+                h = h-(1.-v)*(.185 if not flap else .045+.029*gauss((t-.273)*13.))
+                radial = .007+.009*np.sin(pi*v)+(.014 if flap else 0.)
+                q = surface(t, h, side, radial)[0]
+                m.grid(q, '4a5347' if flap else '344337', CANVAS, coat_skin(q, side, s),
+                       loop=False, reverse=side<0)
+                if m.lod<2:
+                    for line in (q[0], q[:, 0], q[:, -1]):
+                        m.tube(line, .00221, '705f46', CORD, lambda t, a, v: coat_skin(v, side, s), 5)
+            up = q[2, q.shape[1]//2]
+            stud(m, up, [.83*side, .0, .59], .009, coat_skin(up, side, s))
+    if m.lod<3:
+        p = np.array([.026, 1.106, .115])
+        axis = tangent_basis([.142, .12, 1.])
+        skin = buckle_skin(p[1])
+        x, y, n = axis
+        patch(m, p-.004*n, n, [.057, .032], .008, '61452e', LEATHER, skin, .245)
+        corners = np.array([p+.049*s*x+.03*t*y for s, t in ((-1, 1), (1, 1), (1, -1), (-1, -1))])
+        for a, b in zip(corners, np.roll(corners, -1, axis=0)):
+            m.tube([a, b], .0049, '9c814d', BRASS, skin, 9)
+        m.tube([p-.035*y, p+.034*y], .0038, '8c7c58', BRASS, skin, 9)
+        m.tube([p-.006*x, p+.03*x+n*.009, p+.059*x], .0036, 'c9a569', BRASS, skin, 8, 7)
+
+
+def tabs(m):
+    for side, s in sides:
+        if m.lod>=3:
+            return
+        v = np.linspace(0., 1., m.steps(17, 6))[:, None]
+        u = np.linspace(-1., 1., m.steps(14, 4))[None]
+        y = 1.741+.011*side+.003*np.cos((v-.31)*9.64)-.039*v**4-.0081*u**2
+        p = vec(side*(.114+.165*v-.02*(1-v)**4*(1-np.abs(u))), y, .026+.043*u)
+        m.grid(p, '524931', CANVAS, 'Clavicle'+s, reverse=side<0, loop=False)
+        stud(m, np.array([side*.124, 1.747+side*.012, .028]), Y,
+             .0121, 'Clavicle'+s, '967447')
+        if m.lod < 2:
+            for line in [p[0], p[:, 0], p[:, -1]]:
+                m.tube(line, .0023, '92703d', THREAD, 'Clavicle'+s, 5)
+        for scale in (.68, .765, .85):
+            line = p[round(scale*(len(p)-1))]
+            m.tube(line, .0046, 'b39656', CORD, 'Clavicle'+s, 6)

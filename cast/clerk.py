@@ -9,8 +9,8 @@ from model import (Rig, X, Y, Z, SKIN, GUM, ENAMEL, HAIR, CANVAS, WOOL, RUBBER, 
                    BRASS, CORD, INK, SHELL, THREAD, GLASS, smooth, sat, gauss, unit, vec,
                    shade, mix, blend, chain, rgb, loft)
 from glb import export
-from coat import coat
-from tailor import shoe, trouser_leg, stud, patch, tangent_basis
+from coat import coat, pins, tabs, belt, tickets
+from tailor import shoe, trouser_leg
 from hands import finger_bones, hand
 
 sides = [(1, '_L'), (-1, '_R')]
@@ -39,6 +39,7 @@ def armature():
         r.add('Toe'+s, 'Ankle'+s, [side*.155, .057, .144])
         r.add('Tail'+s, 'Hips', [side*.122, .944, -.116])
         finger_bones(r, side, s, 'tide', 1.314)
+    pins(r)
     return r
 
 
@@ -228,6 +229,9 @@ def sculpt(m):
         shoe(m, side, s)
     m.mark("Coat")
     coat(m)
+    tabs(m)
+    belt(m)
+    tickets(m)
 
 
 if __name__ == '__main__':
