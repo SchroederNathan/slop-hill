@@ -3,7 +3,8 @@
 import {fittings} from './fittings.js'
 import {mat,PI,random,District,finishes} from './build.js'
 import {Frame} from './frame.js'
-import {coachwork,axles} from './coachwork.js'
+import {entangle} from './creeper.js'
+import {coachwork,axles,bonnet} from './coachwork.js'
 
 const paint=hex=>({...mat('plate',hex,1.476),layer:finishes.COAT})
 const enamel=[0x788d93,0xe1d7b6,0x752b1f,0xb78c36,0x25443c,0x254367,0x9f9779,0xb8c7bf]
@@ -23,6 +24,9 @@ export function car(w,p,yaw,k=0,style=0){
   const r=random(Math.floor(p[0]*21+p[2]*79+17)),wagon=style%2===1
   w.vehicles.push({p,yaw,style,tint:m.t})
   if(w.baking)body(f,m,style,1)
+  const seed=Math.floor(Math.abs(p[0]*937+p[2]*1543))
+  const byDiner=Math.abs(p[0]-4.733)<.01&&Math.abs(p[2]-23.85)<.01
+  if(p[1]<.26&&(byDiner||seed%6===2))entangle(f,byDiner||seed%5<2?1:-1,style,seed,bonnet)
   f.obstacle([0,.425,0],[1.821,.895,4.596],m)
   f.obstacle([0,1.089,wagon?-.485:-.381],[1.553,.59,wagon?2.817:2.185],m)
   const plate='plate'+Math.floor(r()*12)

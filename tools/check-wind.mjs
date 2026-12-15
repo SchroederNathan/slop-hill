@@ -20,6 +20,7 @@ try{
       [31,0,0,-.45,0],[31,5,.3,-.49,.34],[31,16,.5,-.744,.942],
       [33,16,.21,-.744,.942],[26,0,.8,0,0],[25,.417,.738,0,0],
       [35,4,0,0,0],[35,2.43,1,0,0],[37,0,1,0,0],[37,.61,0,0,0],[97,4,.3,0,0],
+      [123,0,.498,0,0],[123,.121,.002,0,0],
     ]
     const vectors=sites.map(([l,y,u,o,k])=>'vec4('+[l,y,u,o].join(',')+')').join(',')
     const heights=sites.map(x=>x[4].toFixed(5)).join(',')
@@ -89,7 +90,7 @@ try{
     return {samples,displacements}
   },readFileSync('app/shaders/shelter.glsl','utf8'))
   for(const i of [0,4,6,8,10])assert.equal(samples[i].flat().reduce((a,b)=>a+b),0)
-  for(const i of [1,2,3,5,7,9]){
+  for(const i of [1,2,3,5,7,9,12]){
     const [[a],[b,peak]]=samples[i]
     assert(a>.0001&&b>a*3&&b<a*3.6&&peak<1.19)
   }
@@ -105,5 +106,6 @@ try{
     }
   }
   assert(samples[2][1][0]>samples[1][1][0]*10)
-  console.log('11264 vertices, fixed anchors and storm response. Treetop RMS in cm',samples[2].map(a=>100*a[0]))
+  assert(samples[11][1][1]<.00001)
+  console.log(samples.length*1024,'vertices, fixed anchors and storm response. Treetop RMS in cm',samples[2].map(a=>100*a[0]))
 }finally{await browser.close()}

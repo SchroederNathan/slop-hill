@@ -38,7 +38,7 @@ function dent(style,x,z){
   return -.128*bump(x,z,.476,1.77,.323,.28)+.063*bump(x,z,.284,1.53-.251*x,.464,.085)
     +.096*bump(x,z,.613,1.232,.138,.177)
 }
-function bonnet(style,s,z){
+export function bonnet(style,s,z){
   const x=s*hip(z)
   const bead=.012*bump(Math.abs(x),z,.525,1.576,.048,.582)
   return [x,top(z)+.037*(1.-s*s)+bead+dent(style,x,z)*clamp((1.-Math.abs(s))*6.),z]

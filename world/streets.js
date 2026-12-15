@@ -1,3 +1,4 @@
+import {pipeGrowth} from './creeper.js'
 import {parkland,grid} from './parkland.js'
 import {rearWall,pane} from './architecture.js'
 import {foundry} from './foundry.js'
@@ -117,6 +118,7 @@ function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
     w.box([a,.511,.076],[.807,1.03,.608],M.cement)
     w.box([a,4.08,.09],[.686,.448,.71],trim)
     w.tube([a,.223,.404],[a,h,.404],.063,steel,8)
+    if((seed+side*5)%7!==0)pipeGrowth(w,a,.404,side,h,seed+side*47471)
     for(let y=.8;y<h;y+=2.53)w.tube([a,y,.407],[a,y+.077,.407],.09,M.rust,8,.09,true)
     for(let j=0;j<Math.min(5,stories);j++)for(let i=0;i<3;i++){
       const t=-depth*.5-3.68+i*3.61

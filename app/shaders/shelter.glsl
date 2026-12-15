@@ -31,8 +31,9 @@ vec4 bend(inout vec3 p,vec3 root,float layer,vec2 biometry,vec2 st,float t,vec2 
     bool tree=biometry.x<0.;
     bool spray=layer==33.||layer==34.||layer==96.||layer==105.;
     bool ivy=layer==35.||layer==36.;
+    bool runner=layer==123.;
     bool grass=layer>=37.&&layer<40.;
-    bool field=ivy||grass||spray;
+    bool field=ivy||grass||spray||runner;
     bool bush=(layer>=25.&&layer<=27.)||layer==93.||(layer>=109.&&layer<=111.);
     if(!field&&!bush&&!tree)return vec4(0.);
     float age=strain(root.xz);
@@ -74,11 +75,12 @@ vec4 bend(inout vec3 p,vec3 root,float layer,vec2 biometry,vec2 st,float t,vec2 
         // Drape cutouts are attached at the lintel. The other plants
         // attach to the soil, including ferns growing in pots upstairs.
         float tip=ivy?st.y:1.-st.y;
+        if(runner)tip=1.-fract(st.y*2.);
         if(bush)tip=clamp(stem.y*3.31,0.,1.);
         h=tip;
         open=.441+.559*tip;
         float freeEnd=tip*tip*(2.-tip);
-        float reach=bush?min(.146,.262*max(0.,stem.y)):ivy?.189:grass?.139:.072;
+        float reach=bush?min(.146,.262*max(0.,stem.y)):runner?.019:ivy?.189:grass?.139:.072;
         float pressure=freeEnd*reach*ambient;
         float arc=pressure*(pulsing+.714*wake);
         p.xz+=flow*arc+across*pressure*(wake*.243+.227*gust);

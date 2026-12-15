@@ -19,6 +19,11 @@ void pigments(inout vec3 base,inout float rough,float layer,vec3 tint,vec3 texel
     vec3 colouration=mix(colour*green,luma*autumn,shedding);
     float moisture=.93+.07*exposed-rain*.114;
     base=colouration*moisture*(.874+.175*wear.b+.169*grain);
+    if(layer==123.){
+        // Tough, waxy tissue. Shaded nodes lose much of the light that
+        // would come up through a free-hanging leaf in the canopy.
+        base=mix(base,vec3(luma),.236)*vec3(.546,.482,.413);
+    }
     rough=clamp(rough-.133*rain+.043*(1.-exposed),.363,.736);
 }
 
