@@ -1,0 +1,242 @@
+"""A drowned procession wrapped around a bronze warning bell."""
+from math import tau, pi
+import sys
+
+import numpy as np
+from scipy.interpolate import PchipInterpolator
+from scipy.spatial.transform import Rotation
+
+from model import (Rig, X, Y, Z, SKIN, GUM, ENAMEL, CANVAS, WOOL, RUBBER, LEATHER, BRASS,
+                   CORD, HAIR, INK, GLASS, SHELL, THREAD, smooth, sat, gauss, unit, vec,
+                   shade, mix, blend, chain, rgb, loft)
+from tailor import stud, tangent_basis, patch
+from hands import finger_bones, hand
+from glb import export
+
+sides = [(1,'_L'),(-1,'_R')]
+# Angle of pitch, yaw and cant. All masks look in slightly different
+# directions, as if drawn to calls on separate lines.
+masks = [
+    ('Proxy', [.022,2.447,.213], [9,-6,-12], 1.18),
+    ('Near_L', [.299,2.307,.166], [-8,27,-19], .831),
+    ('Near_R', [-.283,2.359,.159], [12,-23,24], .942),
+    ('Far_L', [.471,2.161,.078], [18,66,-29], .792),
+    ('Far_R', [-.497,2.127,.042], [6,-61,36], .754),
+]
+axes = {k: Rotation.from_euler('xyz',r,degrees=True).as_matrix().T for k,_,r,_ in masks}
+
+
+def rig():
+    r = Rig()
+    r.add('Hips','Root',[0.,1.187,-.051])
+    r.add('Waist','Hips',[.004,1.351,-.096])
+    r.add('Frame','Waist',[.0,1.553,-.161])
+    r.add('Yoke','Frame',[-.006,2.116,-.089])
+    r.add('Mast','Yoke',[.013,2.265,.041])
+    r.add('Bell','Yoke',[.006,2.069,.067])
+    r.add('Clapper','Bell',[.006,1.936,.067])
+    for name,p,_,size in masks:
+        r.add(name,'Mast' if name=='Proxy' else 'Yoke',np.asarray(p)-axes[name][2]*.021)
+    for side,s in sides:
+        r.add('Hip'+s,'Hips',[side*.154,1.16,-.048])
+        r.add('Knee'+s,'Hip'+s,[side*.175,.624,.042])
+        r.add('Ankle'+s,'Knee'+s,[side*.203,.122,-.003])
+        r.add('Toe'+s,'Ankle'+s,[side*.203,.052,.173])
+        r.add('Train'+s,'Hips',[side*.156,1.116,-.237])
+        r.add('Fringe'+s,'Train'+s,[side*.201,.583,-.368])
+        r.add('Ribs'+s,'Frame',[side*.207,1.806,-.227])
+        r.add('Shoulder'+s,'Yoke',[side*.434,2.007,.024])
+        r.add('Elbow'+s,'Shoulder'+s,[side*.618,1.42,-.062])
+        r.add('Wrist'+s,'Elbow'+s,[side*.613,.873,.169])
+        r.add('Shawl'+s,'Shoulder'+s,[side*.45,1.981,-.082])
+        r.add('Flounce'+s,'Shawl'+s,[side*.643,1.303,-.193])
+        r.add('Braid'+s,'Yoke',[side*.263,2.151,.083])
+        r.add('Knot'+s,'Braid'+s,[side*.395,1.642,.162])
+        finger_bones(r,side,s,'tide',1.489)
+    return r
+
+
+shape = np.array([
+    [-.153,.013,.031,.049],[-.142,.044,.049,.045],[-.12,.069,.064,.037],
+    [-.082,.089,.087,.018],[-.024,.111,.109,.0],[.023,.109,.116,-.001],
+    [.068,.114,.116,.003],[.121,.108,.112,.002],[.144,.089,.087,.013],
+    [.159,.05,.066,.017],[.164,.02,.061,.016]
+])
+blank = PchipInterpolator(shape[:,0],shape[:,1:])
+
+
+def porcelain(a,y,index):
+    w,d,z=np.moveaxis(blank(y),-1,0)
+    sn,cs=np.sin(a),np.cos(a)
+    x=w*sn
+    z=z+d*cs
+    bone=np.abs(x)
+    # The lighter ridge around each recessed eye is broken on one side.
+    eyex=.0445+.00187*np.cos(index*4.3)
+    lid=y-.022-(bone-.044)*.136-sign_bias(x,index)*.00136
+    reach=(bone-eyex)/.0327
+    orbital=gauss(reach)*gauss(lid/.029)
+    brow=gauss(reach*.817)*gauss((lid-.031+.00638*reach*reach)/.0139)
+    eye=gauss(reach*.88)*gauss((lid+.003)/.012)
+    shut=lid+.006-.0053*reach*reach
+    lash=gauss(shut/.00286)*gauss(reach**2*1.17)
+    z+=.012*brow-.023*orbital+.0097*eye-.0047*lash
+    z+=.0045*gauss((lid+.014)/.007)*gauss(reach*.933)
+    bridge=.0094+.0046*gauss((y+.028)*27.34)
+    z+=.0286*gauss(x/bridge)*gauss((y+.007)/.0523)
+    z+=.027*gauss(x/.0165)*gauss((y+.024)/.015)
+    nostrils=gauss((bone-.0139)/.0049)*gauss((y+.035+.23*(bone-.014))/.0029)
+    z+=.017*gauss((bone-.018)/.00987)*gauss((y+.03)/.0081)-.009*nostrils
+    z+=.0063*gauss((bone-.006)/.0045)*gauss((y+.045)/.013)
+    # Flattened cheeks, hollow temples and an unusually narrow, almost
+    # whistling mouth. The glaze is worn away down to black clay inside.
+    z+=.017*gauss((bone-.068)/.029)*gauss((y+.018-.09*bone)/.024)
+    z-=.019*gauss((bone-.077)/.017)*gauss((y+.063)/.026)
+    z+=.0091*gauss((bone-.041)/.04)*gauss((y+.074)/.043)
+    z+=.0122*gauss(x/.036)*gauss((y+.126)/.0193)
+    z-=.0047*gauss((bone-.035+.34*(y+.065))/.0063)*gauss((y+.054)/.029)
+    centre=-.077-.00236*np.cos(index*2.46)
+    dy=y-centre+.003*gauss(x/.0054)-.0057*gauss((bone-.011)/.007)
+    sx=.018 if index==0 else .024
+    sy=.0167 if index==0 else .0041+.0071*(index%2)
+    lip=np.sqrt((x/sx)**2+(dy/sy)**2)
+    z+=.01071*gauss((lip-1.139)/.276)+.0092*gauss(lip*.682)
+    z-=.043*smooth(.871,.559,lip)
+    z+=.0018*np.sin(39.*x+12.*y+index)+.00065*np.sin(177.*y-43.*x+1.1*index)
+    z=mix_scalar(d*cs+np.moveaxis(blank(y),-1,0)[2],z,smooth(.01,.71,cs))
+    # Old firing cracks and black streaks in the low spots.
+    shade0=mix('b3a489','eee3c8',.48+.153*np.sin(14.21*a+28.6*y+index)+.14*np.cos(47*y-12*a))
+    shade0=mix(shade0,'5a4739',.67*orbital+.094*gauss((y+.089)/.017))
+    shade0=mix(shade0,'513930',.63*gauss((lip-.844)*2.31))
+    puddle=gauss((bone-eyex+.00571*np.sin(31*y+index*3.3))/.0048)*smooth(.019,.011,lid)
+    puddle*=smooth(-.128,-.041,y)
+    stain=sat(lash+.55*puddle+.97*nostrils+smooth(.946,.637,lip))
+    shade0=mix(shade0,'17171a',stain*smooth(.13,.83,cs))
+    aged=gauss((np.abs(a)-1.63)*7.)+gauss((y+.147)*163.)
+    shade0=mix(shade0,'524a36',.49*sat(aged))
+    return vec(x,y,z),shade0
+
+
+def mix_scalar(a,b,t):
+    return a+(b-a)*t
+
+
+def sign_bias(x,index):
+    return np.sin(index*2.41+x*84.)
+
+
+def mask(m, index):
+    name,at,_,size=masks[index]
+    basis=axes[name]
+    origin=np.array(at)
+    near=index==0
+    def place(q):
+        return origin+size*q@basis
+    ys=np.linspace(-.153,.164,m.steps(138 if near else 81,14))[:,None]
+    a=np.linspace(-1.68,1.68,m.steps(131 if near else 76,11))[None,:]
+    p,dye=porcelain(a,ys,index)
+    q=place(p)
+    m.grid(q,dye,ENAMEL,name,loop=False)
+    back=origin-basis[2]*(.044*size)
+    m.ellipsoid(back,np.array([.117,.163,.115])*size,'2c2924',WOOL,name,25,18,axes=basis)
+    yoke=np.array([origin[0]*.61,2.086,-.038])
+    seam=back-basis[2]*size*.041
+    neck=[yoke,(yoke+seam)*.5-.026*Z,seam,back]
+    def neck_skin(t,u,v):
+        return blend('Mast' if near else 'Yoke',name,smooth(.09,.827,t))
+    def neck_warp(v,t,u,r):
+        return v+r*(.0073*np.sin(15*u+1.2*np.sin(7.6*t))+.0035*np.sin(49*t+u*5.))[...,None]
+    m.tube(neck,np.array([.099,.077,.093,.093])*size,'624e3d',SKIN,neck_skin,25,26,deform=neck_warp)
+    if m.lod<3:
+        for line in [q[:,0],q[:,-1],q[0],q[-1]]:
+            m.tube(line,size*.00368,'7e6b4f',SHELL,name,5)
+        for side,s in sides:
+            eye=np.linspace(-.726,.706,m.steps(22,7))
+            x=.0445+.00187*np.cos(index*4.3)+eye*.0327
+            y=.016+(x-.044)*.136+eye**2*.0053+sign_bias(x*side,index)*.00136
+            w=blank(y)[:,0]
+            a=np.arcsin(x/w)*side
+            seam=place(porcelain(a,y,index)[0]+.0017*Z)
+            m.tube(seam,.00084+.0011*(1.-eye**2),'1c1718',INK,name,5)
+            if near and m.lod<2:
+                for j in range(5):
+                    f=round((len(seam)-1)*(.18+j*.153))
+                    point=seam[f]
+                    path=[point-.006*basis[1],point+.0048*basis[2],point+.009*basis[1]]
+                    m.tube(path,.00087,'604738',THREAD,name,6,8)
+            if m.lod<2:
+                p=place(porcelain(side*1.283,.041,index)[0])
+                stud(m,p,side*basis[0]+.33*basis[2],size*.0092,name,'82704a',False)
+    if m.lod>=2:
+        return
+    rng=np.random.default_rng(617+index)
+    for i in range(12 if near else 6):
+        start=rng.choice([-1.,1.])*rng.uniform(.25,1.43)
+        high=rng.uniform(.086,.16) if i%2 else rng.uniform(-.09,.035)
+        u=np.linspace(0.,1.,m.steps(19,9))
+        y=high-u*rng.uniform(.04,.131)
+        y=np.maximum(y,-.152)
+        a=start*(1.-u*rng.uniform(.28,.91))+.051*np.sin(u*11.86+i)+.037*rng.normal(size=len(y))
+        pts=porcelain(a,y,index)[0]
+        pts+=.00047*vec(np.sin(a),0.,np.cos(a))
+        m.tube(place(pts),size*(.00031+.00066*(1.-u)),'5f5140',INK,name,4)
+    if near and m.lod==0:
+        for side,s in sides:
+            for j in range(2):
+                t=np.linspace(0.,1.,46)
+                x=side*(.035+.016*j+.004*np.sin(8.91*t+2*j))
+                y=.013-t*(.084+.022*side+.008*j)
+                a=np.arcsin(x/blank(y)[:,0])
+                tears=place(porcelain(a,y,index)[0])
+                m.tube(tears,.0016+.00083*np.sin(28.*t),'332a24',GUM,name,7)
+
+
+def wimple(m,index):
+    name,at,_,scale=masks[index]
+    basis=axes[name]
+    origin=np.asarray(at)
+    # The inside of the hood meets the mask behind its rim. Widely spaced
+    # knife pleats surround the top, then fold towards the neck.
+    a=np.linspace(-2.78,2.78,m.steps(89 if not index else 54,19))[None]
+    k=np.linspace(0.,1.,m.steps(21,6))[:,None]
+    w=np.sin(a)
+    h=np.cos(a)
+    folds=np.sin((16+index)*a+1.83*k+.53*np.cos(7*a+.62*k))
+    folds+=.5*np.cos((30+2*index)*a-3.17*k-.644*np.cos(5*a))
+    billow=np.sin(k*pi)
+    ruffle=.0087*folds*billow**.42
+    x=(.096+.049*billow+ruffle-.013*k)*w
+    y=(.138+.064*billow+ruffle)*h+.021-.027*k
+    z=.015-.18*k+.041*np.cos(a)*billow+.67*ruffle+.041*h
+    q=origin+vec(x,y,z)@basis*scale
+    dye=mix('18191a','464239',.54+.147*folds)
+    m.grid(q,dye,WOOL,name,loop=False)
+    if m.lod<3:
+        ridge=q[int(.27*(len(q)-1))]
+        m.tube(ridge,.0043*scale,'826b42',THREAD,name,6)
+        if m.lod==0:
+            for line in (q[:,0],q[:,-1]):
+                m.tube(line,.0026,'786344',CORD,name,5)
+    if m.lod<2:
+        rng=np.random.default_rng(680+index)
+        for i in range(19 if not index else 7):
+            a=rng.choice([-1.,1.])*rng.uniform(.84,2.52)
+            v=(a+2.78)/5.56
+            p=q[len(q)//2,int(v*(q.shape[1]-1))]
+            t=np.linspace(0.,1.,m.steps(13,6))
+            l=rng.uniform(.121,.361)
+            x=.017*np.sin(t*9.1+i*3.51)*t
+            z=.011*np.cos(t*8.3+i*1.38)*t
+            path=p+vec(x,-l*t,z)
+            t0=rng.uniform(.00087,.00287)
+            m.tube(path,t0*(1.-t*.854),'241e19',HAIR,name,4)
+
+
+def sculpt(m):
+    for index in range(len(masks)):
+        mask(m,index)
+        wimple(m,index)
+
+
+if __name__=='__main__':
+    export('Toller',rig(),sculpt,samples=12 if '--draft' in sys.argv else None)
