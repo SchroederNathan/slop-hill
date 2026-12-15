@@ -5,6 +5,8 @@ uniform sampler2D point;
 uniform sampler2D source;
 uniform vec2 pixel;
 uniform vec2 clip;
+uniform vec2 meterAt;
+uniform float manualFocus;
 uniform float focusScale;
 uniform float samples;
 uniform int stock;
@@ -34,9 +36,10 @@ vec3 develop(vec3 c){
 void main(){
     #if defined(MEASURE)
         vec2 span=max(pixel*2.,vec2(.0037));
-        vec2 o=vec2(.5);
+        vec2 o=meterAt;
         float z=median(rangeAt(o+vec2(span.x,0.)),rangeAt(o-vec2(span.x,0.)),
             rangeAt(o+vec2(0.,span.y)),rangeAt(o-vec2(0.,span.y)),rangeAt(o));
+        if(manualFocus>0.)z=manualFocus;
         float value=floor(65535.*clamp((log2(z)+4.)/14.,0.,1.)+.5);
         gl_FragColor=vec4(floor(value/256.),mod(value,256.),0.,255.)/255.;
     #elif defined(NEGATIVE)

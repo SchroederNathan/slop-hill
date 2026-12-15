@@ -164,7 +164,7 @@ export class View {
       clipDepth:new T.Vector2(1/this.camera.near-1/this.camera.far,1/this.camera.far),
       waterImage:this.dummy,sceneImage:this.image.texture,sceneDepth:this.image.depthTexture,
       air:this.haze.texture,bloomTex:this.bloom2.texture,
-      pixel:new T.Vector2(1,1),sampleOffset:0,mist:1,ao:1,film:1,reliefQuality:1,exposure:4,strength:.2,rain:0,
+      pixel:new T.Vector2(1,1),sampleOffset:0,mist:1,ao:1,film:1,reliefQuality:1,exposure:4,whiteBalance:vec(1,1,1),strength:.2,rain:0,
     })
     const u=this.u
     this.lightWeather=lightWeather(this,initial)

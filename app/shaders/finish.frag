@@ -9,6 +9,7 @@ uniform mat4 invVP;
 uniform vec3 eye;
 uniform vec2 pixel;
 uniform float exposure;
+uniform vec3 whiteBalance;
 uniform float sampleOffset;
 uniform sampler2D meter;
 uniform float film;
@@ -73,7 +74,7 @@ void main(){
         colour+=sunTint*(1.-cloud)*visibility*(.006*pow(align,18.)+.05*pow(align,104.));
     }
     float gain=exposure*exp2(textureLod(meter,vec2(.5),0.).r);
-    colour*=gain*(1.-min(.58,film*(.117*r2+.106*edge)));
+    colour*=whiteBalance*gain*(1.-min(.58,film*(.117*r2+.106*edge)));
     #ifndef PLATE
         colour=tone(colour);
     #else

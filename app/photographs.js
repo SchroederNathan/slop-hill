@@ -89,7 +89,7 @@ export class CameraKit {
   update(){
     const {lens}=this
     const power=this.j.input.photoPower=powers[this.zoom]
-    const aperture=lens.wide?'f/2':'Deep'
+    const aperture=lens.wide?'f/'+lens.fNumber:'Deep'
     for(const item of document.querySelectorAll('.iris-value'))item.textContent=aperture
     for(const item of document.querySelectorAll('.film-value'))item.textContent=stocks[lens.stock]
     $('#finder-scale').textContent=glass(power)
@@ -143,7 +143,7 @@ export class CameraKit {
     const given=this.guide?.match?this.guide.p:null
     this.shot=given&&!has(frame[12],given.id)?given:null
     this.info={place:given?.place||neighbourhood(view.camera.position),heading,film:view.highWater?stocks[highStock]:stocks[this.lens.stock],
-      focal:Math.round(focalLength(view.camera)*1000),aperture:this.lens.wide?'f/2':'Deep',
+      focal:Math.round(focalLength(view.camera)*1000),aperture:this.lens.wide?'f/'+this.lens.fNumber:'Deep',
       focus:this.lens.focus,where:view.camera.position.toArray()}
     this.status.hidden=true
     this.working=true

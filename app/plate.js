@@ -9,8 +9,8 @@ export const highStock=stocks.indexOf('High Water')
 export function focalLength(camera){
   return .043267*.5*camera.projectionMatrix.elements[5]/Math.hypot(1,camera.aspect)
 }
-function lensRadius(camera,wide){
-  return wide?Math.min(.046,focalLength(camera)/4):0
+function lensRadius(camera,{wide,fNumber}){
+  return wide?Math.min(.046,focalLength(camera)/(2*fNumber)):0
 }
 
 // The camera moves over an eight-bladed iris. Shift the projection by the
@@ -38,6 +38,7 @@ export class Lens {
     this.proof=target()
     this.negative=target(T.HalfFloatType)
     this.u={pixel:v.u.pixel,depths:v.u.sceneDepth,point:{value:this.spot.texture},focusScale:{value:0},
+      meterAt:{value:new T.Vector2(.5,.5)},manualFocus:{value:0},
       source:{value:null},stock:{value:0},clip:{value:new T.Vector2(v.camera.near,v.camera.far)},samples:{value:1}}
     this.meter=pass(this.u,{MEASURE:1})
     this.live=pass(this.u,{})
@@ -45,6 +46,7 @@ export class Lens {
     this.emulsion=new T.ShaderMaterial({vertexShader,fragmentShader:v.final.fragmentShader,defines:{PLATE:1},
       uniforms:v.u,depthTest:false,depthWrite:false,transparent:true,blending:T.AdditiveBlending})
     this.centre=new T.Vector3()
+    this.fNumber=2
     this.wide=false
     this.stock=0
   }
@@ -54,16 +56,28 @@ export class Lens {
     const u=this.u,src=v.temporal.u.resolved
     u.source.value=src.value
     u.stock.value=this.stock
-    u.focusScale.value=lensRadius(v.camera,this.wide)*.5*v.height*v.camera.projectionMatrix.elements[5]
+    u.focusScale.value=lensRadius(v.camera,this)*.5*v.height*v.camera.projectionMatrix.elements[5]
     this.proof.setSize(v.width,v.height)
     v.screen(this.live,this.proof)
     src.value=this.proof.texture
   }
-  begin(v){
+  // Choose a point on the depth buffer that was just displayed. Read back
+  // only after a tap or a shutter press, never for routine live focusing.
+  focusAt(v,x,y){
+    this.u.manualFocus.value=0
+    this.u.meterAt.value.set(x,y)
+    v.screen(this.meter,this.spot)
+    this.u.meterAt.value.set(.5,.5)
+    return this.distance(v)
+  }
+  distance(v){
     const bytes=new Uint8Array(4)
     v.r.readRenderTargetPixels(this.spot,0,0,1,1,bytes)
-    this.focus=2**(14*(256*bytes[0]+bytes[1])/65535-4)
-    this.radius=lensRadius(v.camera,this.wide)
+    return 2**(14*(256*bytes[0]+bytes[1])/65535-4)
+  }
+  begin(v){
+    this.focus=this.distance(v)
+    this.radius=lensRadius(v.camera,this)
     this.u.stock.value=this.stock
     this.index=0
     this.count=!v.fp?0:this.wide?(v.mobile?24:48):(v.mobile?6:12)

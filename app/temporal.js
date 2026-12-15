@@ -31,7 +31,7 @@ export class Temporal {
     this.index=0
     this.stable=0
     this.u={
-      pixel:view.u.pixel,film:view.u.film,time:view.u.time,
+      pixel:view.u.pixel,film:view.u.film,grainAmount:{value:1},time:view.u.time,
       depthTex:view.u.sceneDepth,scene:view.u.sceneImage,nowTex:{value:this.input.texture},prevTex:{value:null},
       sampleShift:{value:new T.Vector2()},
       filterX:{value:new T.Vector3()},filterY:{value:new T.Vector3()},

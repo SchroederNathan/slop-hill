@@ -3,6 +3,7 @@ uniform sampler2D resolved;
 uniform vec2 pixel;
 uniform float time;
 uniform float film;
+uniform float grainAmount;
 uniform float sharpen;
 uniform float eyepiece;
 void main(){
@@ -51,5 +52,5 @@ void main(){
     float grain=float((r&65535u)+(r>>16u))/65535.-1.;
     float density=dot(c,vec3(.2126,.7152,.0722));
     float gain=.0071+.037*density*(1.-density);
-    gl_FragColor=vec4(c+grain*gain*film,1.);
+    gl_FragColor=vec4(c+grain*gain*film*grainAmount,1.);
 }
