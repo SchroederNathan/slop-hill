@@ -20,6 +20,9 @@ export function downpour(view){
   const material=new T.ShaderMaterial({
     vertexShader:common+vertex,fragmentShader,uniforms:u,transparent:true,
     side:T.DoubleSide,forceSinglePass:true,depthWrite:false,premultipliedAlpha:true,
+    // Leave the motion of the opaque surface under each streak intact.
+    blending:T.CustomBlending,blendSrc:T.OneFactor,blendDst:T.OneMinusSrcAlphaFactor,
+    blendSrcAlpha:T.ZeroFactor,blendDstAlpha:T.OneFactor,
   })
   const mesh=new T.Mesh(geometry,material)
   mesh.name='Rain'

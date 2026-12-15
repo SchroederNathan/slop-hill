@@ -17,6 +17,30 @@ const fragmentShader=[
   '#define FIGURE',common,...lightDefines(),fixtures,probes,surface.replace('// direct lighting',lighting),
 ].join('\n')
 
+// Save only the bones that made it to the main colour pass. A shadow
+// camera, reflection, or aperture sample must not advance this history.
+function palette(view,mesh,uniforms){
+  const count=mesh.skeleton.bones.length
+  const data=new Float32Array(count*16)
+  const old=new T.DataTexture(data,4,count,T.RGBAFormat,T.FloatType)
+  old.needsUpdate=true
+  uniforms.previousSkin={value:old}
+  uniforms.previousVP={value:view.temporal.last}
+  const tracked=uniforms.tracked={value:false}
+  let frame=-2
+  mesh.onBeforeRender=(r,scene,camera)=>{
+    tracked.value=camera===view.camera&&!view.plate&&view.options.temporal&&
+      view.temporal.stable>0&&view.temporal.index===frame+1
+  }
+  mesh.onAfterRender=(r,scene,camera)=>{
+    if(camera!==view.camera||view.plate||!view.options.temporal)return
+    frame=view.temporal.index
+    data.set(mesh.skeleton.boneMatrices.subarray(0,count*16))
+    old.needsUpdate=true
+  }
+  return old
+}
+
 async function skin(loader,name){
   const blob=await asset('/cast/'+name+'.glb','model/gltf-binary')
   const data=await blob.arrayBuffer()
@@ -49,8 +73,9 @@ export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','To
     const uniforms={...view.u,swatches:{value:swatches},nap:{value:nap},
       tension:{value:tension},variation:{value:tint}}
     const own=name==='Kit'
+    const previous=view.fp?palette(view,mesh,uniforms):null
     mesh.material=new T.ShaderMaterial({vertexShader,fragmentShader,uniforms,vertexColors:true,side:T.DoubleSide,
-      defines:own?{OPERATOR:1}:{}})
+      defines:{OPERATOR:own,MOTION:!!previous}})
     mesh.name=name
     mesh.geometry=levels[0]
     mesh.layers.enable(7)
@@ -69,6 +94,6 @@ export async function wardrobe(mobile,progress=()=>{},names=['Clerk','Creel','To
       root.add(shell)
     }
     const pose=new Pose(mesh)
-    return {mesh,root,levels,pose,tension,tint,shell}
+    return {mesh,root,levels,pose,tension,tint,shell,previous}
   }
 }

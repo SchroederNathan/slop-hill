@@ -42,6 +42,7 @@ export class Company {
     if(!actor)return
     actor.root.removeFromParent()
     actor.mesh.skeleton.dispose()
+    actor.previous?.dispose()
     actor.mesh.material.dispose()
     this.members.delete(id)
   }

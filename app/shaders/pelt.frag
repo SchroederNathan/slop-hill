@@ -11,6 +11,19 @@ varying vec3 rest;
 varying vec3 painted;
 varying vec4 tissue;
 varying mat3 warp;
+#ifdef MOTION
+varying vec3 priorClip;
+uniform vec2 pixel;
+// Pack a pair of 119-step signed speeds in the finite negative half
+// floats between -2^-14 and -1. Zero rejects history. Positive is scenery.
+float motionCode(){
+    if(priorClip.z<.05)return 0.;
+    vec2 delta=(.5+.5*priorClip.xy/priorClip.z)/pixel-gl_FragCoord.xy;
+    if(any(greaterThan(abs(delta),vec2(32.))))return 0.;
+    uvec2 ij=uvec2(59.5+sign(delta)*sqrt(abs(delta)/32.)*59.);
+    return unpackHalf2x16(0x8400u+ij.y*119u+ij.x).x;
+}
+#endif
 vec4 irradiance(vec3 p,vec3 ng,vec3 n){
     return probeLight(p,ng,n);
 }
@@ -173,5 +186,9 @@ void main(){
     #endif
     if(mat==1)c+=vec3(.081,.011,.008)*(.31*tension.x+.46*tension.z)*occ;
     c=mix(c,c*vec3(1.64,.651,.496),tension.z*.484);
-    gl_FragColor=vec4(max(c,vec3(.0)),1.);
+    float code=0.;
+    #ifdef MOTION
+    if(mirrorPass<.5)code=motionCode();
+    #endif
+    gl_FragColor=vec4(max(c,vec3(.0)),mirrorPass>.5?1.:code);
 }
