@@ -21,7 +21,7 @@ import {notes,has,intercepts,recorded,heard,current,calls,titles,endings} from '
 import {logbook} from './chart.js'
 import voices from '../world/voices.js'
 import {Survival} from './survival.js'
-import {dialSounds} from './telephone.js'
+import {echo,clearEchoes,seeScreen} from './echoes.js'
 import {clamp,random} from '../world/build.js'
 
 const $=s=>document.querySelector(s),all=s=>document.querySelectorAll(s)
@@ -71,6 +71,7 @@ export class Journey {
   }
   returnToLight(){
     this.coda.reset()
+    clearEchoes(this.view)
     this.rail.finish()
     this.call=null
     this.audio.stopVoice()
@@ -232,7 +233,7 @@ export class Journey {
     this.coda.reset()
     this.history=[]
     this.showTitle=true
-    this.view.kioskCall=null
+    clearEchoes(this.view)
     this.survival.reset()
     this.rail.finish()
     this.offshore.stop()
@@ -308,7 +309,7 @@ export class Journey {
     this.hud.reset()
     this.showTitle=false
     this.coverTime=null
-    this.view.surge=0
+    clearEchoes(this.view)
     this.started=true
     if(fresh)this.save.reset()
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
@@ -448,15 +449,11 @@ export class Journey {
   }
   broadcast(){
     const {audio,t,call,hud}=this
-    const phone=call?.point&&(call.id===9||call.id===15)
-    this.view.kioskCall=phone?call:null
-    if(!call){hud.speech(-1,0,false);return}
+    if(!call){echo(this,null,0);hud.speech(-1,0,false);return}
     const {id,at}=call
     const elapsed=Math.max(call.previous??-Infinity,t-at)
     const s=elapsed<0?elapsed:audio.follow(call,elapsed)
-    if(phone&&Math.hypot(this.frame[0]-call.point[0],this.frame[2]-call.point[2])<8.3){
-      dialSounds(audio,id,call.previous??-1,s)
-    }
+    echo(this,call,s)
     call.previous=s
     hud.speech(id,s,this.settings.subtitles||call.fallback||!audio.available)
     if(s>voices[id].duration){
@@ -562,6 +559,7 @@ export class Journey {
     if(!this.frozen&&this.showTitle)opening(this)
     else if(!this.frozen&&this.coda.active)this.coda.draw()
     else if(!this.frozen&&f.panel.id)frameEvidence(this)
+    else if(!this.frozen&&view.atScreen)seeScreen(this)
     else if(!this.frozen&&this.rail.active)this.rail.draw()
     else if(!this.frozen&&!this.showTitle)atReceiver(this)
     view.render(f,t)

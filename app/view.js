@@ -14,6 +14,7 @@ import {flypast} from './flypast.js'
 import {fleet} from './fleet.js'
 import {deliveries} from './deliveries.js'
 import {dial} from './telephone.js'
+import {condensation} from './impressions.js'
 import {address} from '../world/addresses.js'
 import {positions} from '../world/reflections.js'
 import {tally} from './tally.js'
@@ -170,6 +171,7 @@ export class View {
     this.eaves=eaves(this)
     coastline(this,assets.range)
     this.launchHull=makeGeometry(launch().groups.values().next().value)
+    condensation(this)
     projector(this,world.cinema)
     u.received={value:0}
     this.temporal=new Temporal(this)
@@ -392,6 +394,7 @@ export class View {
     this.updateFlock(frame,time,p)
     this.updateCetaceans(frame,time,p)
     this.cast?.refresh(p)
+    this.updatePrints(p,frame)
     this.updateReel(p,frame,time)
     u.received.value=frame[12]&0xffff
     const developed=Math.floor(frame[12]/2**tray)%2
@@ -405,7 +408,7 @@ export class View {
     u.traceFire.value=o.rays?1:0
     const bell=this.pealing||frame.panel?.id===26
     const inspect=frame.panel?.id===27||bell
-    u.flashOn.value=inspect?1:this.inReturn||frame[133]||frame.panel?.id?0:frame[11]
+    u.flashOn.value=inspect?1:this.inReturn||this.atScreen||frame[133]||frame.panel?.id?0:frame[11]
     // Jacket lamp. The hot centre crosses the gaze at about 3.2 m.
     this.torchCamera.quaternion.copy(camera.quaternion)
     this.torchCamera.rotateY(.01882).rotateX(.03538)

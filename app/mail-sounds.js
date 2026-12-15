@@ -34,6 +34,12 @@ export function knocks(){
   }
   return a
 }
+export function tap(){
+  const a=new Float32Array(rate*.531)
+  strike(a,0,1.,[[177,.056,.286],[329,.082,.197],[754,.047,.117],[1682,.028,.104],[3297,.013,.081]])
+  strike(a,.011,.54,[[239,.037,.212],[653,.029,.148],[1879,.036,.122]])
+  return a
+}
 export function jangle(){
   const a=new Float32Array(rate*.834)
   const left=[[947,.079,.28],[1461,.056,.264],[2703,.039,.112],[3319,.041,.101],[4937,.015,.061]]
@@ -43,7 +49,7 @@ export function jangle(){
 }
 export function effects(ctx){
   const sounds={}
-  for(const [name,gen] of Object.entries({paper,knocks,jangle})){
+  for(const [name,gen] of Object.entries({paper,knocks,tap,jangle})){
     const a=gen()
     const b=ctx.createBuffer(1,a.length,rate)
     b.getChannelData(0).set(a)

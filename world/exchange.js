@@ -175,7 +175,7 @@ export function exchange(w){
     const wall=new Frame(f,[0,0,0],i*PI/2)
     for(let j=-1;j<=1;j++)for(let k=0;k<6;k++){
       const x=j*.377,y=.512+k*.317
-      wall.box([x,y,.654],[.04,.318,.052],deep)
+      if(j<1)wall.box([x+.1885,y,.654],[.04,.318,.052],deep)
       wall.box([x,y+.155,.654],[.378,.043,.065],vermilion)
       if(k<2||i===2&&k===3&&j===1||i===3&&j===0&&k===5)continue
       wall.rect([x-.183,y-.156,.647],[.366,0,0],[0,.312,0],pane)
