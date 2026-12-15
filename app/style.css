@@ -53,6 +53,9 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
 .prose,#bindings{font:400 clamp(14px,1.07vw,18px)/1.58 system-ui,sans-serif;color:#d7d7c7;max-width:39ch;margin:.71em 0 1.64em}
 .preferences{width:min(78vw,410px);display:grid;gap:0;font-size:clamp(17px,2.21vh,24px)}
 .preferences label{display:flex;gap:22px;justify-content:space-between;align-items:center;min-height:clamp(35px,5.45vh,60px);border-bottom:1px solid #d9d9c530}
+.fog-setting b{margin-left:.42em;font:400 .71em Log,monospace;color:var(--gold)}
+.preferences .fog-setting{min-height:44px}
+.fog-setting input{height:44px}
 .preferences input,.preferences select{cursor:pointer}
 .preferences input[type=range]{width:42%;margin:0}
 .preferences input[type=checkbox]{width:17px;height:17px;margin:0}

@@ -4,13 +4,21 @@ import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {simulation,start} from '../app/simulation.js'
 import {has} from '../app/story.js'
-import {Checkpoint} from '../app/save.js'
+import {Checkpoint,preferences,savePreferences} from '../app/save.js'
 import {circuit} from '../world/luggage.js'
 
 const store=new Map()
 Object.defineProperty(globalThis,'localStorage',{value:{
   getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value),
 }})
+assert.equal(preferences(false,false).fog,100)
+for(const [input,expected] of [[0,0],[47,47],[124.91,125],[250,250],[660,250],[-9,0],['50',100]]){
+  savePreferences({fog:input,brightness:125})
+  const restored=preferences(false,false)
+  assert.equal(restored.fog,expected)
+  assert.equal(restored.brightness,125)
+}
+console.log('Fog preferences keep old defaults, round-trip and clamp safely')
 const {instance}=await WebAssembly.instantiate(readFileSync('public/runtime/the-bell-below.wasm'))
 const ground=[0,-.5,0,100,1,100,0,0,0,.5,.45,.47]
 const sim=simulation(instance.exports,{blocks:[ground],signals:[[31,0,1.4,-1.3,1,0]]})

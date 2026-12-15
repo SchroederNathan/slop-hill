@@ -7,6 +7,7 @@ import {FinalReturn} from './final-return.js'
 import {NightShift} from './shift.js'
 import {frameEvidence} from './inspection.js'
 import {atReceiver} from './receiver-view.js'
+import {mistAt} from './climate.js'
 import {CameraKit} from './photographs.js'
 import {Optics} from './optics.js'
 import {ring} from './stop.js'
@@ -98,6 +99,10 @@ export class Journey {
       this.flash=null
       this.view.u.lightning.value=0
     }
+    if(o.mist!==mistAt(s.fog))this.view.temporal.stable=0
+    o.mist=mistAt(s.fog)
+    $('#fog-value').textContent=s.fog?s.fog+'%':'Off'
+    $('#fog').setAttribute('aria-valuetext',$('#fog-value').textContent)
     o.exposure=1.85*s.brightness/100
     o.bounce=s.gi
     o.water=s.reflection

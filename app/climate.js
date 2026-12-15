@@ -1,5 +1,7 @@
 import {clamp} from '../world/build.js'
 
+// 100% retains the local climate and its time-varying density.
+export const mistAt=percent=>percent/100
 export const forecasts=['tide','still','nightRain']
 const ease=x=>x*x*(3-2*x)
 const smooth=(a,b,x)=>ease(clamp((x-a)/(b-a)))

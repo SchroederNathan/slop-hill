@@ -33,6 +33,16 @@ try{
     await page.waitForSelector('#enter',{timeout:90000})
     await menu()
     assert.equal(await page.inputValue('#weather'),expectation)
+    const fog=page.locator('#fog')
+    assert.equal(await fog.inputValue(),'100')
+    for(const [key,value] of [['Home','Off'],['End','250%'],['ArrowLeft','249%']]){
+      await fog.press(key)
+      assert.equal(await page.textContent('#fog-value'),value)
+      if(!process.env.BASE)await page.waitForFunction(value=>{
+        const mist=window.lab.view.u.mist.value
+        return value==='Off'?mist===0:mist>1
+      },value)
+    }
     assert.deepEqual(await page.locator('#weather option').evaluateAll(items=>items.map(i=>i.value)),forecasts)
     for(const choice of forecasts){
       await page.selectOption('#weather',choice)
@@ -54,6 +64,8 @@ try{
     await page.waitForSelector('#enter',{timeout:90000})
     await menu()
     assert.equal(await page.inputValue('#weather'),'nightRain')
+    assert.equal(await fog.inputValue(),'249')
+    await fog.fill('100')
     await click('#settings [data-back]')
     await click('#enter')
     await page.waitForTimeout(615)

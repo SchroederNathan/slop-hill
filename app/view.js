@@ -7,7 +7,7 @@ import {request} from './stop.js'
 import {eaves} from './roofs.js'
 import {glazing} from './panes.js'
 import {downpour} from './rain.js'
-import {lightWeather} from './climate.js'
+import {lightWeather,mistAt} from './climate.js'
 import {release} from '../world/stop.js'
 import {goodsLine} from './luggage.js'
 import {flypast} from './flypast.js'
@@ -137,7 +137,7 @@ export class View {
     this.rooms=world.rooms
     this.adaption=1
     this.fires=world.fires
-    this.options={weather:'tide',rain:null,temporal:true,mist:1,exposure:1.85,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.111}
+    this.options={weather:'tide',rain:null,temporal:true,mist:mistAt(100),exposure:1.85,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.111}
     this.rays=new FireRays(this.fires,lighting(world.lights))
     this.u=uniforms({
       lookouts:Array.from({length:maxLookouts},(_,i)=>{
