@@ -540,6 +540,18 @@ for i,(number,street) in enumerate([('18','HERON ROW'),('7','ORCHARD LANE'),('61
 canvas('exchange',268,78,'#e4dab6')
 frame(2,2,coal,1)
 text('TELEPHONE',134,38,239,44,'normal',coal,12)
+canvas('switchboard',172,172)
+d.ellipse((0,0,171,171),'#191713',outline='#d4b064',width=4)
+for i in range(10):
+    a=.39+math.pi*i/6
+    x,y=86+62*math.cos(a),86-62*math.sin(a)
+    d.ellipse((x-13,y-13,x+13,y+13),paper,outline='#887c56',width=2)
+    text(str((i+1)%10),x,y,10,14,'strong',coal)
+d.ellipse((49,49,123,123),'#c0a477')
+d.ellipse((52,52,120,120),paper,outline=coal,width=2)
+text('MORROW',86,72,49,10,'strong',coal,6)
+text('EX  715',86,89,53,13,'mono',rust)
+text('10 CENTS',86,104,41,7,'normal',coal,15)
 canvas('keyhole',122,59,'#172725')
 text('LETTERS',61,30,115,29,'normal',paper,14)
 
