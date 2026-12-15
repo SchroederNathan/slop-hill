@@ -4,6 +4,7 @@ import windows from './shaders/windows.glsl?raw'
 import glass from './shaders/glass.glsl?raw'
 import shader from './shaders/world.frag?raw'
 import {finishes,layers} from '../world/build.js'
+import edges from './shaders/edges.glsl?raw'
 import relief from './shaders/relief.glsl?raw'
 import {depths} from '../world/depth.js'
 import {lightDefines} from './lights.js'
@@ -11,5 +12,5 @@ import {lightDefines} from './lights.js'
 const field=layers.map(k=>`vec2(${depths[k].join(',')})`).join(',')
 const names=Object.entries(finishes).map(([key,n])=>'#define F_'+key+' '+n+'.')
 export const worldV=[...names,vertex].join('\n')
-const detail=['#define RELIEF_COUNT '+layers.length,'#define RELIEF_SCALES '+field,relief].join('\n')
+const detail=['#define RELIEF_COUNT '+layers.length,'#define RELIEF_SCALES '+field,relief,edges].join('\n')
 export default [...names,...lightDefines(),probes,shader.replace('// sealed rooms',windows+'\n'+detail).replace('// through glass',glass)].join('\n')

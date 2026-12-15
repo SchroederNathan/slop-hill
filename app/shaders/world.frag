@@ -782,6 +782,9 @@ void main(){
         metallic=0.;
         rough=.86;
     }
+    #if !defined(SALVAGE) && !defined(WINDOW)
+        weatherEdges(p,finish,slopes,base,rough,metallic);
+    #endif
     vec3 n=perturb(ng,p,local,slopes*.94);
     n=normalize(n+vec3(splashes.x,0.,splashes.y)*(.011+.194*water));
     vec3 f0=mix(vec3(.038),base,metallic);

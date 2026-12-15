@@ -1,5 +1,9 @@
 attribute vec2 chart;
 attribute vec4 ink;
+#if !defined(SALVAGE) && !defined(WINDOW)
+attribute vec2 extents;
+varying vec4 toEdge;
+#endif
 varying vec3 worldPos;
 varying vec3 geom;
 varying vec2 st;
@@ -15,6 +19,10 @@ uniform float pull;
 uniform vec4 stopCord;
 uniform float drive;
 void main(){
+    #if !defined(SALVAGE) && !defined(WINDOW)
+        vec2 size=exp2((abs(extents)-74.)/6.)*step(.5,abs(extents));
+        toEdge=vec4(size*step(.5,extents),size*step(.5,-extents));
+    #endif
     vec3 pos=position;
     vec3 n=normal;
     #ifdef USE_INSTANCING
