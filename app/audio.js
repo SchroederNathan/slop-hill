@@ -1,4 +1,7 @@
 import clips from './sounds.js'
+import {telephone} from '../world/exchange.js'
+import {ringing} from './deliveries.js'
+import {effects,ringPower} from './mail-sounds.js'
 import voices from '../world/voices.js'
 import {strikes} from './bell.js'
 import {clamp,random} from '../world/build.js'
@@ -65,6 +68,7 @@ export class QuayAudio {
         limiter.connect(ctx.destination)
         this.master=gain(ctx,limiter,0)
         this.tail=roomTail(ctx,this.master)
+        this.mail=effects(ctx)
         this.bus=gain(ctx,this.master,1)
         this.bus.connect(this.tail)
         this.air=filter(ctx,this.bus,8300)
@@ -151,6 +155,15 @@ export class QuayAudio {
     src.start(ctx.currentTime+delay,offset,length)
     return src
   }
+  oneShot(name,level,delay=0,balance=0){
+    if(!this.mail)return
+    const src=this.ctx.createBufferSource()
+    src.buffer=this.mail[name]
+    src.connect(gain(this.ctx,pan(this.ctx,this.bus,balance),level))
+    src.start(this.ctx.currentTime+delay)
+  }
+  knock(){this.oneShot('knocks',.587)}
+  rustle(delay=0){this.oneShot('paper',.394,delay)}
   depart(){
     this.fx('switch',.63,1.15)
     this.fx('creak',.403,1.278,0,.53)
@@ -229,6 +242,12 @@ export class QuayAudio {
     const r=this.rng,inside=room.amount,outside=1-inside*.733
     const duck=voicing?.436:1
     this.project(f,t,room,duck,loop,phase)
+    const ringingNow=ringing(f[12],t)
+    if(!this.ringing&&ringingNow){
+      const [dist,side]=this.locate(telephone,f)
+      if(dist<48)this.oneShot('jangle',ringPower(dist)*.443*outside*duck,0,side*.898)
+    }
+    this.ringing=ringingNow
     const motorSpeed=clamp(Math.min(f[126]-2,46-f[126])/6)
     volume(this.motor.volume,motorSpeed*.039,now,.154)
     volume(this.motor.pitch,39+motorSpeed*18+Math.sin(t*3.5)*.45,now,.151)

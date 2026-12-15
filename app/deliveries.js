@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {envelope,flap,postSlot,houses,satchel} from '../world/postal.js'
 import {airPoint,course} from '../world/flight.js'
-import {has} from './story.js'
+import {has,postCount} from './story.js'
 import {clamp,PI} from '../world/build.js'
 
 const smooth=x=>clamp(x)**2*(3-2*clamp(x))
@@ -15,6 +15,13 @@ export function delivery(age){
   const on=smooth((age-1.574)/.104)
   const glow=on*(1.-.611*Math.exp(-(((age-1.747)*31)**2)))
   return {approach,push,open,glow}
+}
+
+// Two bursts separated by a short pause, then the exchange waits three
+// seconds. Both the lamp and the gongs follow the same distributor.
+export function ringing(bits,t){
+  const phase=t%4.12
+  return !has(bits,35)&&postCount(bits)===3&&(phase<.409||phase>.634&&phase<1.07)
 }
 
 export function deliveries(view,enamel,geometry){
@@ -51,6 +58,7 @@ export function deliveries(view,enamel,geometry){
   view.postTimes=[-Infinity,-Infinity,-Infinity]
   view.updatePost=(frame,time,eye)=>{
     const bits=frame[12]
+    view.u.callPower.value=ringing(bits,time)?.897+.087*Math.sin(time*76.):has(bits,35)?.268:0
     satchelAt.visible=!has(bits,31)&&eye.distanceToSquared(satchelAt.position)<42*42
     for(const [i,{house,at,hinge,letter}] of stops.entries()){
       const age=time-view.postTimes[i]

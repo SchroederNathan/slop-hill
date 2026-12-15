@@ -25,6 +25,7 @@ uniform float traceFire;
 uniform float reelGlow;
 uniform float received;
 uniform vec3 delivered;
+uniform float callPower;
 uniform vec3 radarOrigin;
 uniform vec3 bPosition[9];
 uniform vec3 bNormal[9];
@@ -176,6 +177,7 @@ vec3 emissiveColour(vec4 power,vec3 lamp){
     }
     if(s==27.)return mix(power.rgb,vec3(.262,.71,.40),drive);
     if(s==14.)return power.rgb*reelGlow;
+    if(s==35.)return power.rgb*(.387+callPower);
     if(s>=32.&&s<35.)return power.rgb*delivered[int(s)-32];
     if(s>=0.){
         if(mod(floor(received/exp2(s)),2.)>.5)return vec3(.011,.057,.041);
@@ -747,6 +749,7 @@ void main(){
     if(finish>=F_PORCH&&finish<F_PORCH+3.){
         c=mix(c*.267,vec3(5.3,2.641,.889),delivered[int(finish-F_PORCH)]);
     }
+    if(finish==F_CALL)c=mix(vec3(.431,.188,.046),vec3(6.873,3.631,.517),callPower);
     if(finish==F_ROSE){
         vec3 panel=texture(diffuseMaps,vec3(st,roseIndex)).rgb;
         float inside=step(dot(v,roseAxis),0.);

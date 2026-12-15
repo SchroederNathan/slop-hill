@@ -124,7 +124,7 @@ export class View {
       rosePlane:new T.Vector4(...rose.p,.5/rose.radius),roseAxis:vec(...rose.n),roseIndex:layers.length,
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
       radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),beaconAxis:vec(),beaconOn:0,pull:0,
-      gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,delivered:vec(),
+      gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,delivered:vec(),callPower:0,
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
       fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,
       sunNearVP:matrix(),sunFarVP:matrix(),nearSun:this.nearSun.depthTexture,farSun:this.farSun.depthTexture,
