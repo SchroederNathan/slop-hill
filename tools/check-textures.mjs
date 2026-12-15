@@ -19,6 +19,19 @@ try{
   await page.addInitScript(()=>{
     window.arrays=[]
     const gl=WebGL2RenderingContext.prototype
+    window.bitmaps=[]
+    for(const key of ['texImage2D','texSubImage2D']){
+      const upload=gl[key]
+      gl[key]=function(...args){
+        const source=args.at(-1)
+        if(source instanceof ImageBitmap&&!document.documentElement.dataset.ready){
+          const map={width:source.width,height:source.height,closed:false}
+          bitmaps.push(map)
+          queueMicrotask(()=>{map.closed=!source.width&&!source.height})
+        }
+        return upload.apply(this,args)
+      }
+    }
     const tracked=new WeakMap()
     const current=ctx=>ctx.getParameter(ctx.TEXTURE_BINDING_2D_ARRAY)
     const real=gl.texStorage3D,upload=gl.texSubImage3D,generate=gl.generateMipmap
@@ -64,7 +77,12 @@ try{
   const measure=async reduced=>{
     const expect=[[1024,64],[512,32],[512,124],[1024,7],[1024,6]].map(([w,n])=>[reduced?w/2:w,n])
     expect.push([256,124])
-    const records=await page.evaluate(()=>arrays)
+    const {records,maps}=await page.evaluate(()=>({records:arrays,maps:bitmaps}))
+    assert.equal(maps.length,8,'Upload the eight static maps before showing the title')
+    for(const map of maps){
+      assert(map.width>0&&map.height>0,'Bitmap was already closed before upload')
+      assert(map.closed,'Bitmap left open after upload '+map.width+'×'+map.height)
+    }
     let bytes=0
     assert.equal(records.length,expect.length)
     for(const [width,depth] of expect){

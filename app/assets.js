@@ -147,6 +147,10 @@ export async function materials(r,world,reduced,progress){
     ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp','cast/soles.png'].map(async(path,i)=>{
       const t=await picture('/'+path,i<2||i>=4)
       if(i===4)t.anisotropy=4
+      // These maps never change. Upload each one as it arrives so the
+      // decoded sky, lettering and light maps can be released immediately.
+      r.initTexture(t)
+      t.image.close()
       advance()
       return t
     }),
