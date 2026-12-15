@@ -1,5 +1,5 @@
 // Survey of Windrow Park. North is -Z. Keep the paths on the same pair of
-// triangles used by Exact3, including props and the ends of ramps.
+// triangles used by Exact, including props and the ends of ramps.
 import {finishes,clamp,mat,unit} from './build.js'
 export const terrace=4.276
 const x=-160,z=60,width=100,depth=100,spacing=1

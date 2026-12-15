@@ -1,4 +1,4 @@
-// A single geometric description feeds the renderer, the daylight tracer and Exact3.
+// A single geometric description feeds the renderer, the daylight tracer and Exact.
 import {reflectance} from './surfaces.js'
 
 export const X=[1,0,0], Y=[0,1,0], Z=[0,0,1], PI=Math.PI, TAU=PI*2

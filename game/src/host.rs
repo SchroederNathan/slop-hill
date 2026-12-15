@@ -1,4 +1,4 @@
-//! The web renderer consumes a compact snapshot of each Exact3 presentation.
+//! The web renderer consumes a compact snapshot of each Exact presentation.
 //! One WebAssembly instance owns one world, its layout and output buffer.
 use super::*;
 use std::cell::RefCell;

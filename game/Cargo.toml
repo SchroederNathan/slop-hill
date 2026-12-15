@@ -8,12 +8,12 @@ publish = false
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-exact-game-core = {path="../.work/exact3/game/core"}
-exact-game-3d = {path="../.work/exact3/game/3d"}
-exact-game-steer = {path="../.work/exact3/game/steer"}
-exact-game-spatial = {path="../.work/exact3/game/spatial"}
-exact-game-collide = {path="../.work/exact3/game/collide"}
-exact-game-physics-kinematic = {path="../.work/exact3/game/kinematic"}
+exact-game-core = {path="../.work/exact/game/core"}
+exact-game-3d = {path="../.work/exact/game/3d"}
+exact-game-steer = {path="../.work/exact/game/steer"}
+exact-game-spatial = {path="../.work/exact/game/spatial"}
+exact-game-collide = {path="../.work/exact/game/collide"}
+exact-game-physics-kinematic = {path="../.work/exact/game/kinematic"}
 
 [profile.dev]
 opt-level = 1

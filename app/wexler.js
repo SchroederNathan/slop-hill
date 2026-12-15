@@ -98,7 +98,7 @@ function angular(f,q){
   return Math.abs(dx)*Math.cos(pitch)>Math.abs(dy)?dx>0?'Pan left':'Pan right':dy>0?'Tilt up':'Tilt down'
 }
 // The browser can guide an approach from a few metres away. Grounding,
-// proximity and the angle of the final shot all come from Exact3.
+// proximity and the angle of the final shot all come from Exact.
 export function framing(f,power,zoom,requested,touch){
   const bits=f[12]
   if(!has(bits,studio)||has(bits,tray))return null

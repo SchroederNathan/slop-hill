@@ -1,4 +1,4 @@
-//! The drowned. Their feet move through the same Exact3 colliders,
+//! The drowned. Their feet move through the same Exact colliders,
 //! steps, grades and terrain source as the operator. Route suggestions
 //! are inert input until a creature actually chooses to follow one.
 use super::*;

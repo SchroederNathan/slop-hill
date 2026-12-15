@@ -7,7 +7,7 @@ import {magnification} from '../projection.js'
 export const species={Clerk,Creel,Toller,Kit}
 const spans={Clerk:2.16,Creel:1.98,Toller:2.65,Kit:1.796}
 
-// Exact3 gives us the eyes and feet of the player. The xz point at
+// Exact gives us the eyes and feet of the player. The xz point at
 // the base of the spine lies just behind the eyes in turning space.
 export function operator(f,time,action){
   const yaw=f[3]+Math.PI
