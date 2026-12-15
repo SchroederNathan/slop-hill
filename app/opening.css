@@ -14,15 +14,17 @@
 #intro #loading{min-height:24dvh;padding:4dvh 1.5vw 0}
 #intro #title-actions{justify-content:flex-start}
 .menu{gap:clamp(2px,.78dvh,12px);text-transform:none}
-.menu button{
+.menu button,#trailer-link{
   font:500 clamp(21px,3.24dvh,38px)/1.03 Registry,Georgia,serif;
   min-height:1.49em;letter-spacing:.035em;gap:.66em;color:#eae3d6;
 }
+#trailer-link{display:flex;align-items:center;position:relative;text-decoration:none;touch-action:manipulation;
+  transition:transform .17s,color .17s}
 .menu button.primary{font-weight:600;color:#f2ca9e;font-size:clamp(27px,4.13dvh,50px);margin:0 0 .12em}
 .menu button.primary:before,.menu button:focus-visible:before{
   top:50%;left:-.78em;width:.22em;height:.22em;background:currentColor;transform:translateY(-50%) rotate(45deg)}
 #title-actions .primary kbd{position:absolute;left:100%;margin-left:11px;top:50%;transform:translateY(-50%);opacity:.68}
-#title-actions button:hover,#title-actions button:focus-visible{color:#fff6df;transform:scale(1.04)}
+#title-actions :is(button,a):is(:hover,:focus-visible){color:#fff6df;transform:scale(1.04)}
 :is(#pause-menu,#confirm,#settings,#credits,#album) h2,#read.transcript h2{
   font:500 clamp(43px,7.9dvh,101px)/.95 Registry,Georgia,serif;letter-spacing:-.043em;text-transform:none}
 :is(#pause-menu,#settings,#credits) .place{margin-bottom:1.53em}
@@ -39,7 +41,7 @@
     position:absolute;bottom:10.77dvh;margin:0;min-height:0;gap:0;
   }
   #intro #loading{min-height:15dvh}
-  #intro #title-actions button{min-height:clamp(34px,4.88dvh,61px);font-size:clamp(20px,3.23dvh,35px)}
+  #intro #title-actions :is(button,a){min-height:clamp(34px,4.88dvh,61px);font-size:clamp(20px,3.23dvh,35px)}
   #intro #title-actions button.primary{font-size:clamp(26px,4.34dvh,49px);min-height:1.23em}
   #shade{background:linear-gradient(180deg,#0c1011e3,#0e13155c 26%,transparent 40%,transparent 51%,#090b0c83 67%,#070a09bf 82%,#070807d6)}
   #headphone{font-size:9px;letter-spacing:.079em}
@@ -47,7 +49,7 @@
 }
 @media (max-height:670px) and (max-aspect-ratio:117/100){
   #intro #title-actions{bottom:9dvh}
-  #intro #title-actions button{min-height:30px}
+  #intro #title-actions :is(button,a){min-height:30px}
   #headphone{font-size:8px;bottom:max(3.2dvh,env(safe-area-inset-bottom))}
   #mute{bottom:0}
 }
@@ -55,12 +57,12 @@
   :root{--title:min(31vw,44dvh)}
   #intro{padding-bottom:4.1dvh}
   #intro :is(#title-actions,#loading){margin-top:3.86dvh;gap:0;min-height:29.8dvh}
-  #intro #title-actions button{font-size:clamp(17px,4.54dvh,24px);min-height:1.57em}
+  #intro #title-actions :is(button,a){font-size:clamp(17px,4.54dvh,24px);min-height:1.57em}
   #intro #title-actions .primary{font-size:clamp(20px,5.98dvh,32px);min-height:1.37em}
   #headphone{font-size:8px}
   .menu button{font-size:21px}
   .menu button.primary{font-size:26px}
 }
 @media (prefers-reduced-motion:reduce){
-  .menu button,.menu button:hover,#title-actions button:hover{transition:none;transform:none}
+  .menu button,.menu button:hover,#title-actions :is(a,button):hover{transition:none;transform:none}
 }

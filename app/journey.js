@@ -174,7 +174,7 @@ export class Journey {
         if(code==='KeyO')this.back()
         else this.photos.album.key(code)
       }
-      if(code==='Enter'&&this.mode==='title'&&!document.activeElement.matches('button,input,select'))this.start(!this.save.pose)
+      if(code==='Enter'&&this.mode==='title'&&!document.activeElement.matches('a,button,input,select'))this.start(!this.save.pose)
       if(code==='Escape'&&this.mode!=='title'||code==='KeyM'&&this.mode==='journal')this.back()
       return
     }
