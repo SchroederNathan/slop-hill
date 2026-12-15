@@ -48,7 +48,7 @@ Harbour sound
 
   Additional original sound credits include Fantozzi and transitking.
 
-Surface photography, object scans and skies
+Surface photography, object scans, skies and interior panoramas
   Poly Haven and its contributors. Original assets released under CC0.
   https://polyhaven.com/license
 
@@ -182,6 +182,18 @@ Surface photography, object scans and skies
   https://polyhaven.com/a/wooden_picnic_table
   https://polyhaven.com/a/plastic_monobloc_chair_01
   https://polyhaven.com/a/painted_wooden_cabinet_02
+  https://polyhaven.com/a/abandoned_bakery
+  https://polyhaven.com/a/abandoned_factory_canteen_02
+  https://polyhaven.com/a/abandoned_games_room_01
+  https://polyhaven.com/a/carpentry_shop_01
+  https://polyhaven.com/a/storeroom
+  https://polyhaven.com/a/artist_workshop
+  https://polyhaven.com/a/abandoned_tiled_room
+  https://polyhaven.com/a/abandoned_hall_01
+  https://polyhaven.com/a/abandoned_workshop
+  https://polyhaven.com/a/old_hall
+  https://polyhaven.com/a/old_room
+  https://polyhaven.com/a/reading_room
 
 Type
   Barlow Condensed, Caveat, Space Mono, Libre Baskerville, Lobster,

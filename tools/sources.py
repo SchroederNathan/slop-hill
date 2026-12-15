@@ -32,6 +32,13 @@ hand_truck coast_rocks_03 coast_line_02 root_cluster_01 life_jacket
 vintage_oil_lamp vintage_spacecraft_instrument wall_clock'''.split()
 extra+='''bench_vice_01 cement_bag overhead_crane portable_welding_cart tool_cart drill_press_01 industrial_wall_lamp sledgehammer_01 lateral_sea_marker tree_stump_01 coast_land_rocks_02 coastal_cliff_02 coastal_cliff_04 bronze_whale_statue old_military_compressor carved_wooden_plate food_apple_01 CoffeeCart_01 root_cluster_02 grass_medium_02 fir_tree_01 rusted_wheel_rim_01'''.split()
 extra+='''water_manhole_cover island_tree_01 island_tree_02 pine_tree_01 bark_debris_01 dry_branches_medium_01 modular_industrial_pipes_01 grass_bermuda_01 wild_rooibos_bush flower_gazania boombox folding_wooden_stool metal_toolbox planter_box_03 rollershutter_door street_lamp_01 wooden_picnic_table plastic_monobloc_chair_01 painted_wooden_cabinet_02'''.split()
+# Centre each capture on a view away from the photographer's window.
+rooms = dict(abandoned_bakery=.495, abandoned_factory_canteen_02=.389,
+             abandoned_games_room_01=.794, carpentry_shop_01=.607,
+             storeroom=.773, artist_workshop=.271,
+             abandoned_tiled_room=.299, abandoned_hall_01=.158,
+             abandoned_workshop=.276, old_hall=.712,
+             old_room=.219, reading_room=.291)
 sky = 'farm_field_puresky'
 
 def fetch(url, path, md5=None):
@@ -54,6 +61,8 @@ def get(name):
         fetch(info['url'], cache/name/local, info['md5'])
     if name==sky:
         grab(files['hdri']['4k']['hdr'], 'sky.hdr')
+    elif name in rooms:
+        grab(files['hdri']['2k']['hdr'],'inside.hdr')
     elif name in surfaces.values():
         for key in ('Diffuse','nor_gl','arm'):
             layer = files.get(key,{}).get('1k',{}).get('jpg')
@@ -71,7 +80,7 @@ def get(name):
     print(name,flush=True)
 
 if __name__ == '__main__':
-    keys=sys.argv[1:] or list(surfaces.values())+[sky]+props+extra
+    keys=sys.argv[1:] or list(surfaces.values())+[sky]+props+extra+list(rooms)
     with ThreadPoolExecutor(4) as pool:
         jobs=[(k,pool.submit(get,k)) for k in keys]
         for k,job in jobs:
