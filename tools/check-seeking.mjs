@@ -2,7 +2,7 @@
 // the right caption. Simulate a 6 Mbps downlink with 125 ms latency.
 import {chromium} from 'playwright'
 import assert from 'node:assert/strict'
-const origin=process.env.BASE||'https://the-bell-below.pages.dev/'
+const origin=process.env.BASE||'https://slop-hill.pages.dev/'
 const browser=await chromium.launch({channel:'chromium'})
 try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
@@ -33,7 +33,7 @@ try{
     await page.tap('#start')
     await page.waitForFunction(()=>document.querySelector('video').currentTime>.14)
   })
-  for(const [target,caption] of [[23.14,/shriek/],[2.40,/telephone/],[27.18,/surf/]]){
+  for(const [target,caption] of [[22.78,/metal scrapes/],[2.40,/telephone/],[27.18,/surf/]]){
     await log('seek '+target,async()=>{
       await page.evaluate(target=>{
         const v=document.querySelector('video')
