@@ -3,7 +3,8 @@ import vertexShader from './shaders/screen.vert?raw'
 import tone from './shaders/tone.glsl?raw'
 import finder from './shaders/finder.frag?raw'
 
-export const stocks=['Colour','Silver','Amber']
+export const stocks=['Colour','Silver','Amber','High Water']
+export const highStock=stocks.indexOf('High Water')
 // Match the game's field of view to a 35 mm still, including portrait crops.
 export function focalLength(camera){
   return .043267*.5*camera.projectionMatrix.elements[5]/Math.hypot(1,camera.aspect)
@@ -49,7 +50,7 @@ export class Lens {
   }
   preview(v){
     v.screen(this.meter,this.spot)
-    if(!this.stock&&!this.wide)return
+    if((!this.stock||this.stock===highStock)&&!this.wide)return
     const u=this.u,src=v.temporal.u.resolved
     u.source.value=src.value
     u.stock.value=this.stock

@@ -1,4 +1,4 @@
-import {showPrints} from './wexler.js'
+import {showPrints,filmEvent,finalPrint} from './wexler.js'
 import {CameraKit} from './photographs.js'
 import {Optics} from './optics.js'
 import {ring} from './stop.js'
@@ -249,6 +249,7 @@ export class Journey {
     this.frame=fresh?this.sim.spawn():this.save.resume(this.sim)
     if(!fresh&&this.world.signals.some(s=>s[0]===this.save.picked))this.hud.picked=this.save.picked
     this.view.rescueAt=rescued(this.frame[12])?this.t-arrival:null
+    this.printDue=Infinity
     this.view.developAt=this.view.windAt=this.view.bellAt=this.view.returnAt=this.view.stopAt=this.view.flightAt=-Infinity
     this.view.postTimes.fill(-Infinity)
     this.view.roost.reset()
@@ -272,6 +273,7 @@ export class Journey {
     const {audio,hud,t}=this
     if(id===hud.picked)hud.picked=-1
     if(id>=31&&id<=35||id>=160&&id<=163)return postEvent(this,id,was)
+    if(filmEvent(this,id,was))return
     if(id===37){
       if(t-this.view.stopAt>.857){
         this.view.stopAt=t
@@ -428,6 +430,7 @@ export class Journey {
       $('#tally').textContent=`4 transmissions  ·  ${noteCount(f[12])} of ${Object.keys(notes).length} notes`
       this.open('ending')
     }
+    if(playing()&&this.t>=this.printDue)finalPrint(this)
     if(!playing())return
     if(this.t>this.storm&&view.u.rain.value>.442){
       this.flash=this.t
@@ -437,10 +440,11 @@ export class Journey {
     const s=this.t-(this.flash??-10)
     view.u.lightning.value=this.settings.flashes?.657*Math.exp(-s*9)+.73*Math.exp(-Math.abs(s-.24)*14):0
     this.optics.update(dt,this.openField,f[3],this.settings.sway)
+    if(this.photos.active)this.photos.compose()
     this.draw()
     if(this.photos.active)this.photos.draw()
     audio.update(f,this.t,view.room,view.u.rain.value,!!this.call,view.u.reelAge.value,this.t-view.flightAt,view.heard)
-    hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13]))
+    hud.draw(f,this.t,view.camera,input.touch,posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
   }
   draw(){
     const {frame:f,t,view}=this

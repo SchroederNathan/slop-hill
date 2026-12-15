@@ -24,7 +24,7 @@ export function lightWeather(view,initial){
   u.night={value:0}
   return t=>{
     const o=view.options
-    const {cloud,rain,night}=forecast(t,o.weather)
+    const {cloud,rain,night}=forecast(t,view.exposureWeather??o.weather)
     const wet=o.rain??rain
     u.rain.value=wet
     u.night.value=night

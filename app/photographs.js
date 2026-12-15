@@ -1,4 +1,7 @@
-import {Lens,stocks,focalLength} from './plate.js'
+import {viewfinder,framing} from './wexler.js'
+import {tray} from '../world/exposures.js'
+import {has,printCount} from './story.js'
+import {Lens,stocks,highStock,focalLength} from './plate.js'
 import {Roll,expose} from './negatives.js'
 import {Album} from './album.js'
 import {bearing} from './projection.js'
@@ -40,8 +43,10 @@ export class CameraKit {
     this.active=this.pending=this.working=false
     this.until=0
   }
-  open(){
+  get flooded(){return this.lens?.stock===highStock&&has(this.j.frame[12],tray)}
+  open(requested=null){
     const {view,input,optics}=this.j
+    this.requested=requested
     if(optics.active)this.zoom=powers.indexOf(optics.power)
     optics.reset()
     input.follow=null
@@ -51,6 +56,7 @@ export class CameraKit {
     optics.projection(this.j.openField)
     view.temporal.stable=0
     this.lens??=new Lens(view)
+    if(!has(this.j.frame[12],tray)&&this.lens.stock===highStock)this.lens.stock=0
     view.finder=this.lens
     this.active=true
     this.finder.hidden=false
@@ -65,6 +71,8 @@ export class CameraKit {
     const {view,input,optics}=this.j
     this.abort()
     this.active=false
+    this.guide=this.requested=null
+    viewfinder(this,null)
     this.finder.hidden=true
     this.hud.classList.remove('shooting')
     $('[data-action=camera]').setAttribute('aria-pressed','false')
@@ -106,10 +114,18 @@ export class CameraKit {
     }else{
       if(code==='closer'||code==='wider')this.zoom=clamp(this.zoom+(code==='closer'?1:-1),0,powers.length-1)
       if(code==='aperture'&&this.j.view.fp)this.lens.wide=!this.lens.wide
-      if(code==='stock')this.lens.stock=(this.lens.stock+1)%stocks.length
+      if(code==='stock'){
+        this.lens.stock=(this.lens.stock+1)%(has(this.j.frame[12],tray)?stocks.length:highStock)
+      }
       this.update()
     }
     return true
+  }
+  compose(){
+    const {frame,input}=this.j
+    this.guide=framing(frame,input.photoPower,input.zoom,this.requested,input.touch)
+    this.requested=this.guide?.p
+    viewfinder(this,this.guide)
   }
   draw(){
     const {view,t,frame,audio}=this.j
@@ -123,7 +139,9 @@ export class CameraKit {
     this.pending=false
     if(frame[126]<0)return
     this.lens.begin(view)
-    this.info={place:neighbourhood(view.camera.position),heading,film:stocks[this.lens.stock],
+    const given=this.guide?.match?this.guide.p:null
+    this.shot=given&&!has(frame[12],given.id)?given:null
+    this.info={place:given?.place||neighbourhood(view.camera.position),heading,film:view.highWater?stocks[highStock]:stocks[this.lens.stock],
       focal:Math.round(focalLength(view.camera)*1000),aperture:this.lens.wide?'f/2':'Deep',
       focus:this.lens.focus,where:view.camera.position.toArray()}
     this.status.hidden=true
@@ -137,6 +155,7 @@ export class CameraKit {
   }
   abort(){
     if(this.working&&this.j.call)this.j.audio.pause(false)
+    this.shot=null
     this.working=this.pending=this.reviewAfter=false
     this.advance.hidden=true
     this.j.view.temporal.stable=0
@@ -148,13 +167,28 @@ export class CameraKit {
       this.advance.style.setProperty('--fill',lens.index/lens.count)
       return
     }
-    const info=this.info,review=this.reviewAfter
+    const info=this.info,review=this.reviewAfter,shot=this.shot
     this.abort()
+    // A resize or pause can cancel a shutter in mid-exposure. Only the
+    // completed optical integration advances the in-world film.
+    let taken=0
+    if(shot){
+      const before=j.frame
+      j.sim.drive(0,0,0,0,64,Math.round(shot.power*100))
+      const after=j.frame=j.sim.frame()
+      if(after[15]!==before[15]){
+        j.event(after[14],before[12])
+        j.checkpoint()
+        taken=printCount(after[12])
+      }
+    }
     j.audio.fx('switch',.36,1.274)
     j.audio.fx('metal2',.036,1.323,0,.083)
     this.saving=expose(j.view.r.domElement,info)
       .then(parts=>this.roll.keep(...parts))
-      .then(saved=>this.notice(saved?'Saved to photographs':'Temporary print · Download before leaving'))
+      .then(saved=>this.notice(taken===3?'Three exposures  ·  Return to the darkroom':
+        taken?'Exposure '+taken+' of 3  ·  Check Film on the field map':
+        saved?'Saved to photographs':'Temporary print · Download before leaving'))
       .catch(()=>this.notice('Could not save the photograph'))
       .finally(()=>{this.saving=null})
     if(review)j.open('album')

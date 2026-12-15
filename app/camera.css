@@ -140,3 +140,25 @@
   .envelope .writing,.envelope .signature{font-size:20px}
   #film-help{margin-top:1.62em}
 }
+
+#match{position:absolute;top:10.8%;left:7.17%;width:clamp(143px,15.23vw,283px);text-align:center}
+#match figure{margin:0;padding:4% 4% 5%;transform:rotate(-3.21deg);background:#f0e2bf;color:#28261f;box-shadow:0 4px 10px #0009}
+#match img{display:block;width:100%;aspect-ratio:16/9}
+#match figcaption{font:400 clamp(15px,1.42vw,26px)/1.03 Pen,cursive;text-shadow:none;margin-top:4.6%}
+#guide-print{display:block;font-size:clamp(16px,1.44vw,25px);margin-top:1.04em;white-space:nowrap}
+.registered #guide-print{color:var(--gold)}
+.registered #finder-spot{border:2px solid var(--gold)}
+.touch #match{top:6%;left:5%;width:clamp(109px,18.4vh,184px)}
+.touch #guide-print{white-space:normal;line-height:1.1}
+.touch #match figcaption{font-size:clamp(14px,1.82vh,19px)}
+.touch #controls .lens-settings [data-action=stock]{line-height:1.04}
+@media(max-aspect-ratio:1/1){
+  .touch #match{top:max(104px,12vh);left:6.25vw;width:clamp(117px,36vw,181px)}
+}
+@media(max-height:530px) and (min-aspect-ratio:1/1){
+  .touch #match{display:flex;align-items:center;gap:10px;width:41%;text-align:left}
+  .touch #match figure{width:101px;flex:none;padding:4px;text-align:center}
+  .touch #match figcaption{font-size:12px;line-height:1}
+  .touch #guide-print{max-width:14ch;margin:0}
+  .touch #photo-status{bottom:11vh;max-width:33vw}
+}
