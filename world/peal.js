@@ -101,7 +101,8 @@ function dial(f){
       q.beam(p(i,2.434,.368),p(i,2.828,.354),.044,.069,lead)
     }
   }
-  for(let [a,l] of [[2.083,1.182],[.508,1.671]]){
+  // Power to the tower and the West Shore clock failed at 04.17.
+  for(let [a,l] of [[TAU*(4+17/60)/12,1.182],[TAU*17/60,1.671]]){
     const u=t=>[t*Math.sin(a),t*Math.cos(a),.243]
     q.beam(u(-.232),u(l),.134,.045,soot)
     q.beam(u(.023),u(l*.93),.022,.09,brass)

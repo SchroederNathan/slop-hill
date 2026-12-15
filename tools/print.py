@@ -31,7 +31,7 @@ shops=[
  ('diner','Last Stop Diner','cafe','HOT MEALS','FRESH PIE'),
  ('hotel','MORROW   HOTEL','serif','ROOMS','VACANCY'),
  ('laundry','SUDS & SONS','tilt','DRY CLEANING','COIN WASH'),
- ('radio','COAST  RADIO','strong','MARINE  •  VHF','SALES & SERVICE'),
+ ('radio','COAST  EXCHANGE','strong','CITY  •  COUNTY','NIGHT DESK'),
  ('grocer','EAST END MARKET','slab','FRESH PRODUCE','NO.  219'),
  ('bakery','Cortland  Bread','cafe','PASTRY','FAMILY BAKERY'),
  ('quay','FERRY   OFFICE','normal','NORTH PIER','TICKETS'),
@@ -115,16 +115,27 @@ text('TUNE TO  87.6',198,264,314,51,'code',coal)
 columns(36,314,330,164,2,3)
 text('MARINE   BULLETIN     /    09',192,524,314,27,'mono',rust)
 canvas('lost',386,517,'#f0e9d7')
-text('HAVE YOU SEEN',193,49,339,52,'strong',coal)
-text('THIS BOAT?',193,116,329,58,'normal',coal)
-d.rectangle((28,166,360,347),'#979787')
-d.polygon([(72,298),(204,296),(335,269),(288,320),(104,320)],coal)
-rule(195,192,195,302,6,coal)
-d.polygon([(201,194),(309,272),(202,287)],paper)
-d.polygon([(188,205),(113,285),(186,287)],paper)
-text('S/V    ANTHEA',193,393,284,41,'code',coal)
-columns(29,435,337,53,1,2)
-for i,head in enumerate(['KING TIDE AT DAWN','BRIDGES CLOSED','FERRY STILL MISSING']):
+# A two-ink relief print distributed by the relatives at the station.
+frame(12,3,coal,0)
+text('HAVE YOU SEEN',193,53,321,46,'strong',coal)
+text('THIS COAT?',193,111,319,52,'normal',coal)
+d.rectangle((29,155,357,355),'#373839')
+ochre='#e2aa48'
+for sign in (1,-1):
+    def path(pts):return [(193+sign*x,y) for x,y in pts]
+    d.polygon(path([(0,169),(16,176),(23,189),(26,204),(49,218),(84,287),(66,303),(45,272),
+                    (58,338),(18,344),(0,342)]),fill=ochre)
+    d.polygon(path([(0,189),(9,190),(20,200),(13,209),(0,211)]),fill=coal)
+    for line in [[(0,226),(25,205),(16,230),(0,217)],[(14,298),(38,290),(41,307),(20,314),(14,298)],
+                 [(40,261),(36,244),(45,271)],[(61,294),(78,280)],[(0,334),(57,330)]]:
+        d.line(path(line),coal,3)
+    d.polygon(path([(8,254),(12,270),(10,315)]),fill=coal)
+    d.line(path([(0,211),(0,341)]),coal,2)
+for y in range(234,336,23):d.ellipse((192,y-3,198,y+3),coal)
+text('LAST TRAIN   /   WEST SHORE',193,383,315,17,'code',coal)
+text('Call the night desk',191,430,315,39,'script',rust,angle=3)
+text('MORROW   QUAY    •    EXCHANGE',193,480,295,13,'code',coal,8)
+for i,head in enumerate(['KING TIDE AT DAWN','BRIDGES CLOSED','MISSING LIST CLOSED']):
     canvas('press'+str(i),300,445,['#c5bda3','#d8d0bb','#aca79a'][i])
     text('The Quay Post',150,32,265,37,'serif',coal)
     rule(12,59,288,59,3,coal)
@@ -148,8 +159,8 @@ for i in range(4):
 for name,txt,col in [
  ('back','GO BACK',paper),('quiet','KEEP QUIET',rust),('flood','HIGH WATER   07/12',paper),
  ('safe','STILL HERE',paper),('bridge','TO THE SHIP',gold),('signal','87.6  FM',gold),
- ('gone','the tide took her',paper),('listen','LISTEN',coal),('alive','WE WERE HERE',rust),
- ('count','3  DAYS LEFT',paper),('notide','NO MORE TIDES',coal)]:
+ ('gone','the tide took her',paper),('listen','LISTEN',coal),('alive','TWO OF US',rust),
+ ('count','COUNT  AGAIN',paper),('notide','DON’T  ANSWER',coal)]:
     canvas(name,691,207)
     text(txt,345,100,633,147,'marker' if name!='gone' else 'script',col,2,3)
     for j in range(8):
@@ -170,7 +181,7 @@ d.rectangle((47,104,242,180),white)
 canvas('rail',299,307,sea)
 text('M',150,132,199,156,'strong')
 text('GULL  LINE',149,257,194,32,'code',gold)
-for name,txt in [('rooms','HOTEL'),('eat','DINER'),('film','ORPHEUM'),('freq','RADIO')]:
+for name,txt in [('rooms','HOTEL'),('eat','DINER'),('film','ORPHEUM'),('freq','CALLS')]:
     canvas(name,150,704,'#681e15' if name!='freq' else sea)
     frame(5,4,gold)
     for j,ch in enumerate(txt):
@@ -212,7 +223,7 @@ text('A CORTLAND PICTURE',215,617,279,15,'mono',paper,11)
 canvas('horns',482,207,'#57322c')
 frame(5,4,paper)
 text('FOG SIGNAL',241,71,397,72,'strong',paper,11)
-text('PULL   TWICE',242,153,295,35,'code',gold)
+text('PULL   CORD',242,153,295,35,'code',gold)
 canvas('fuse',391,174,'#b1904b')
 text('DANGER',196,49,347,70,'strong',coal)
 text('HIGH VOLTAGE',196,125,317,41,'code',coal)
@@ -235,11 +246,11 @@ for i,(name,main,sub,colour) in enumerate([
 for i,(name,main,col) in enumerate([
     ('prescription','PRESCRIPTIONS','#295850'),('vitamin','VITAMINS','#295850'),
     ('onair','ON AIR','#7a2b1d'),('service','SERVICE','#1f3633'),('cash','TICKETS','#65221d'),
-    ('pilot','PILOT CHANNEL','#323b39'),('sector','DRY DOCK  4','#4c4540'),('fresh','FRESH DAILY','#923626')]):
+    ('pilot','COUNTY  NET','#323b39'),('sector','DRY DOCK  4','#4c4540'),('fresh','FRESH DAILY','#923626')]):
     canvas(name,385,91,col)
     frame(5,2,paper,4)
     text(main,192,46,min(341,36*len(main)),46,'normal',white,9)
-for i,(f,n) in enumerate([('94.2','IRENE'),('102.8','TRAM'),('106.4','HESPER')]):
+for i,(f,n) in enumerate([('87.6','DINER'),('102.8','TRAM'),('106.4','HESPER')]):
     canvas('tune'+str(i+1),272,114,'#e9dbac')
     text(n,133,28,145,22,'code',coal,5)
     text(f+' FM',133,74,213,49,'marker','#4b3326',angle=-2)
@@ -379,7 +390,7 @@ for i in range(60):
     x,y=math.sin(a),math.cos(a)
     t=137 if i%5==0 else 143
     rule(173+x*t,173-y*t,173+x*150,173-y*150,4 if i%5==0 else 2,coal)
-for a,l in [(2.083,88),(.508,124)]:
+for a,l in [(math.tau*(4+17/60)/12,88),(math.tau*17/60,124)]:
     rule(173,173,173+l*math.sin(a),173-l*math.cos(a),11,coal)
 d.ellipse((163,163,183,183),fill=coal)
 
