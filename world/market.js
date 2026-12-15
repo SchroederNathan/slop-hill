@@ -11,6 +11,8 @@ import {drum} from './beacons.js'
 import {car} from './motor.js'
 import {mound} from './damage.js'
 import {countingRail} from './tally.js'
+import {skiff} from './skiff.js'
+import {pine,shoreTree} from './wood.js'
 
 const teal=mat('plate',0x547b79,1.518)
 const girder=mat('rust',0x885b3f,1.527)
@@ -283,10 +285,128 @@ function aisles(w){
   scatter(w,[-129.581,0,57.948],[2.651,7.156],423,.119,random(1184),[10,4,7,9])
 }
 
+function rig(w,x,z,angle){
+  const f=new Frame(w,[x,0,z],angle)
+  for(const a of [-1,1]){
+    const x=a*2.536
+    f.tube([x,0,0],[x,3.331,0],.084,old,9,.068,true)
+    f.tube([x,.021,0],[x,.584,0],.141,teal,10,.113,true)
+    f.obstacle([x,1.544,0],[.173,3.074,.174],old)
+    f.beam([x,2.129,0],[x*.672,3.112,0],.089,.096,boards)
+  }
+  f.box([0,3.11,0],[5.623,.181,.156],boards)
+  f.obstacle([0,1.818,.053],[5.124,2.281,.156],boards)
+  net(f,[-2.501,3.065,0],[2.576,3.032,0],5.077,1.848,.311,54967)
+  for(let j=0;j<3;j++){
+    const x=1.615+.329*j,y=1.751+Math.sin(j*5.181)*.437
+    f.cable([x,3.149,0],[x,y+.153,.207],.011,.014,twine,6)
+    float(f,[x,y,.235],.87,j===1?pacific:blaze)
+  }
+  coil(f,[-1.357,0,.626],.471,9,197)
+  furniture(f,'wooden_crate_02',[1.458,0,.791],1.634,1.21)
+  fishBox(f,[1.565,.563,.704],.158,2)
+  trap(f,[-.641,0,-1.193],1.321)
+}
+function landings(w){
+  const r=random(6206)
+  // Flotsam caught in the timber frames behind the market.
+  rig(w,-115.174,46.541,1.541)
+  rig(w,-143.746,53.418,-1.409)
+  skiff(w,[-114.031,.078,52.065],.487,-.133,0)
+  skiff(w,[-145.861,.062,45.533],-2.194,.189,1,true)
+  trap(w,[-145.184,0,49.136],1.141)
+  trap(w,[-146.772,0,49.173],1.582)
+  trap(w,[-146.147,.492,49.098],1.668)
+  trap(w,[-111.924,.006,49.609],.526)
+  trap(w,[-111.003,.002,49.238],.347)
+  fishBox(w,[-115.344,0,50.107],.28,1)
+  fishBox(w,[-115.413,.283,50.146],-.036,3)
+  coil(w,[-112.863,0,50.061],.321,5,791)
+  furniture(w,'industrial_storage_cart',[-116.431,0,59.276],.47,1.28)
+  furniture(w,'wooden_crate_02',[-118.721,0,57.911],-1.856,1.113)
+  furniture(w,'metal_trash_can',[-119.617,0,59.875],1.173)
+  furniture(w,'painted_wooden_bench',[-112.758,0,63.138],.062,1.938)
+  drum(w,[-116.972,0,61.924],1.039,.764)
+  furniture(w,'folding_wooden_stool',[-116.198,0,62.962],-.374,1.014)
+  furniture(w,'plastic_monobloc_chair_01',[-118.476,0,61.828],1.578)
+  w.prop('metal_jerrycan',[-118.817,.013,60.625],1.259,1.228)
+  w.prop('rubber_boots',[-118.401,.003,62.638],.926,1.047)
+  litter(w,[-117.947,.009,62.269],[2.37,1.269],random(1126))
+  for(let x of [-141.017,-120.059]){
+    for(let j=0;j<6;j++){
+      const z=45.922+j*2.453
+      const p=[x+r(-.17,.17),.003,z]
+      if(j%3===0){
+        furniture(w,'barrel_03',p,r(0,TAU))
+        w.prop('metal_jerrycan',add(p,Z,.498),r(0,TAU),1.217)
+      }else if(j%3===1){
+        w.prop('trashbag',p,r(0,TAU),1.131)
+        w.prop('trashbag',add(p,Z,.471),r(0,TAU),1.197)
+      }else furniture(w,'wooden_crate_02',p,r(-.698,.766))
+    }
+  }
+  car(w,[-133.683,-.025,37.506],-1.366,7,3)
+  car(w,[-110.249,-.042,33.821],.642,4,2)
+  car(w,[-146.894,-.037,59.873],.574,2,3)
+  furniture(w,'covered_car',[-111.253,0,13.736],-.164,1.071)
+  furniture(w,'concrete_road_barrier',[-140.498,0,38.173],.134,1.086)
+  furniture(w,'concrete_road_barrier',[-142.683,0,37.623],-.569,1.034)
+  furniture(w,'metal_trash_can',[-132.108,0,34.927],.021)
+  furniture(w,'portable_generator',[-120.453,0,34.786],.153,1.357)
+  w.cable([-120.661,.477,34.778],[-120.442,3.54,33.901],.183,.023,tar)
+  w.prop('hand_truck',[-137.833,.008,34.51],-.624,1.122)
+  furniture(w,'wooden_crate_02',[-139.023,0,34.817],1.438,1.177)
+  furniture(w,'cardboard_box_01',[-138.742,.548,34.761],.014,1.172)
+  w.prop('trashbag',[-134.629,0,34.681],.316,1.238)
+  w.prop('trashbag',[-134.129,0,34.749],.041,1.183)
+}
+
+function wash(w){
+  const r=random(7278),v=random(1056)
+  for(const [x,z,s,i] of [
+    [-148.631,35.169,.928,1],[-150.554,46.844,1.272,2],[-146.016,54.627,1.271,2],[-148.842,61.919,.984,0],
+    [-140.875,62.718,.711,1],[-140.544,52.534,1.264,2],[-108.591,13.794,.586,1],[-109.847,18.996,1.218,2],
+    [-115.189,40.896,.613,1],[-117.208,48.757,1.117,2],[-110.817,56.699,.819,2],[-111.417,60.435,.546,1],
+    [-121.179,67.185,1.267,2],[-147.773,22.217,.615,0],[-152.139,15.197,1.047,0],
+  ]){
+    const a=r(0,TAU),p=[x,-.08,z]
+    if(!i)pine(w,p,s,a)
+    else if(i===1)tree(w,p,s,a)
+    else shoreTree(w,p,s,a,s>1.283?1:0)
+    const d=i===2?1.876:3.378
+    bed(w,[x,0,z],[d*r(.83,1.108),d*r(.841,1.287)],v,1.277)
+    w.prop('root_cluster_01',[x,-.134,z],a,.416*s)
+  }
+  for(let [x,z,a,b,h] of [[-136.897,40.259,1.683,1.211,.662],[-108.932,30.228,1.812,2.173,.843],
+     [-152.417,39.375,3.331,2.371,1.86],[-151.886,54.174,3.716,4.33,2.268],[-109.932,54.063,1.222,1.58,.713]]){
+    mound(w,x,z,a,b,h,r)
+  }
+  for(let [x,z,rx,rz] of [[-121.339,35.487,1.735,1.318],[-141.091,36.214,2.147,1.71],
+    [-133.736,37.203,2.753,1.142],[-127.407,42.055,1.351,2.732],[-132.237,56.112,.929,2.652],
+    [-125.013,65.889,2.341,.832],[-111.103,32.581,.659,3.105],[-113.07,52.423,2.351,.972],
+    [-142.55,50.751,1.418,2.3],[-146.764,60.401,1.225,2.724],[-144.727,46.837,2.407,1.238]]){
+    bed(w,[x,0,z],[rx,rz],v)
+    scatter(w,[x,.003,z],[rx*1.5,rz*1.5],138,.183,v,[1,3,6,8,10])
+  }
+  for(let side of [-1,1]){
+    for(let i=0;i<21;i++){
+      if(i>14&&side===1)continue
+      if(v()<.32)continue
+      turf(w,[-130+side*2.621,0,43.71+1.017*i],.669,12,v,i%3===1)
+    }
+    for(let i=0;i<7;i++){
+      const p=[-130+side*(4.389+i*1.813),.014,34.376]
+      turf(w,p,.472,17,v,true)
+      scatter(w,p,[1.272,.768],36,.221,v,[3,4,6,7,8,9])
+    }
+  }
+}
 export function market(w){
   w.rooms.push({name:'stalls',p:[-130,1.618,53.474],half:[8.671,3.039,11.299],yaw:0,shelter:.583})
   gate(w,false)
   gate(w,true)
   countingRail(w)
   aisles(w)
+  landings(w)
+  wash(w)
 }
