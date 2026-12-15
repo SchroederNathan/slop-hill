@@ -43,6 +43,7 @@
     <link rel="stylesheet" href="/app/shift.css">
     <link rel="stylesheet" href="/app/opening.css">
     <link rel="stylesheet" href="/app/field-guide.css">
+    <link rel="stylesheet" href="/app/settings.css">
     <title>The Bell Below — Morrow Quay</title>
   </head>
   <body>
@@ -94,6 +95,7 @@
         <button id="halt" class="icon" aria-label="Pause"><svg><use href="#pause"/></svg></button>
       </div>
       <div id="injury"></div>
+      <span id="frame-rate" hidden></span>
       <div id="condition" role="group" aria-label="Condition">
         <svg viewBox="0 0 32 28"><path id="heart" d="M1 15h6l3-6 5 13 4-19 4 12h8"/></svg>
         <div>
@@ -356,24 +358,65 @@
           <div id="discard" hidden><div><p>Delete this photograph?</p><button id="keep-frame">Keep</button><button id="discard-frame">Delete</button></div></div>
         </div>
       </section>
-      <section id="settings" class="panel" hidden>
-        <p class="fine place">The Bell Below</p><h2>Settings</h2>
+      <section id="settings" class="panel options" hidden>
+        <header><h2>Settings</h2><button class="back" data-back>Back</button></header>
         <div class="preferences">
-          <label>Sound<input id="volume" type="range" min="0" max="100" step="1"></label>
-          <label>Look speed<input id="sensitivity" type="range" min="25" max="220" step="5"></label>
-          <label>Brightness<input id="brightness" type="range" min="65" max="165" step="5"></label>
-          <label class="fog-setting"><span>Fog <b id="fog-value"></b></span><input id="fog" aria-label="Fog density" type="range" min="0" max="250" step="1"></label>
-          <label>Resolution<select id="quality"><option value="eco">Performance</option><option value="high">High</option><option value="ultra">Ultra</option><option value="native">Native</option></select></label>
-          <label>Encounters<select id="difficulty"><option value="story">Story · no death</option><option value="normal">Normal</option><option value="severe">Severe</option></select></label>
-          <label>Weather<select id="weather"><option value="tide">Changing tide</option><option value="still">Quiet fog</option><option value="nightRain">Night rain</option></select></label>
-          <label>Head movement<input id="sway" type="checkbox"></label>
-          <label>Captions<input id="subtitles" type="checkbox"></label>
-          <label>Bounced light<input id="gi" type="checkbox"></label>
-          <label>Ray-traced fire shadows<input id="fireShadows" type="checkbox"></label>
-          <label>Reflections<input id="reflection" type="checkbox"></label>
-          <label>Lightning flashes<input id="flashes" type="checkbox"></label>
+          <div>
+            <h3 class="fine">Graphics</h3>
+            <label>Preset<select id="quality" aria-describedby="preset-hint">
+              <option value="eco">Performance</option><option value="balanced">Balanced</option>
+              <option value="high">High</option><option value="ultra">Ultra</option><option value="native">Native</option>
+            </select></label>
+            <div class="readout">
+              <div><span id="render-size"></span><span id="modified" hidden>Custom</span></div>
+              <p id="preset-hint"></p>
+            </div>
+            <label><span>Render scale <b id="scale-value"></b></span><input id="renderScale" aria-label="Render scale" type="range" min="50" max="100" step="5"></label>
+            <label>Adaptive resolution<select id="targetFps" aria-describedby="adapt-hint">
+              <option value="off">Off</option><option value="30">30 fps</option><option value="45">45 fps</option><option value="60">60 fps</option>
+            </select></label>
+            <label>Show frame rate<input id="counter" type="checkbox"></label>
+            <button class="advance" data-open="graphics">Advanced graphics<span aria-hidden="true">→</span></button>
+            <p class="explain" id="adapt-hint"></p>
+          </div>
+          <div>
+            <h3 class="fine">Game &amp; sound</h3>
+            <label class="fog-setting"><span>Fog <b id="fog-value"></b></span><input id="fog" aria-label="Fog density" type="range" min="0" max="250" step="1"></label>
+            <label>Weather<select id="weather"><option value="tide">Changing tide</option><option value="still">Quiet fog</option><option value="nightRain">Night rain</option></select></label>
+            <label>Brightness<input id="brightness" type="range" min="65" max="165" step="5"></label>
+            <label>Sound<input id="volume" type="range" min="0" max="100" step="1"></label>
+            <label>Look speed<input id="sensitivity" type="range" min="25" max="220" step="5"></label>
+            <label>Encounters<select id="difficulty"><option value="story">Story · no death</option><option value="normal">Normal</option><option value="severe">Severe</option></select></label>
+            <label>Head movement<input id="sway" type="checkbox"></label>
+            <label>Lightning flashes<input id="flashes" type="checkbox"></label>
+            <label>Captions<input id="subtitles" type="checkbox"></label>
+          </div>
         </div>
-        <button class="back" data-back>Back</button>
+      </section>
+      <section id="graphics" class="panel options" hidden>
+        <header><h2>Graphics</h2><button class="back" data-back>Back</button></header>
+        <div class="preferences">
+          <div>
+            <h3 class="fine">Detail</h3>
+            <label>World &amp; creatures<select id="detail" data-tiers></select></label>
+            <label>Shadows<select id="shadows" data-tiers></select></label>
+            <label>Volumetric fog<select id="volumetrics" data-tiers></select></label>
+            <label>Reflections<select id="reflection">
+              <option value="off">Off</option><option value="reduced">Reduced</option><option value="full">Full</option><option value="ultra">Ultra</option>
+            </select></label>
+            <label>Ambient occlusion<select id="occlusion" data-tiers><option value="off">Off</option></select></label>
+            <p class="explain">For smoother movement, lower reflections and shadows first. Fog detail controls how finely light scatters through the mist.</p>
+          </div>
+          <div>
+            <h3 class="fine">Light &amp; image</h3>
+            <label>Bounced light<input id="gi" type="checkbox"></label>
+            <label>Ray-traced fire shadows<input id="fireShadows" type="checkbox"></label>
+            <label>Temporal anti-aliasing<input id="antiAlias" type="checkbox"></label>
+            <label>Bloom<input id="bloom" type="checkbox"></label>
+            <button class="advance" id="restore-graphics">Restore preset</button>
+            <p class="explain" id="graphics-status" role="status"></p>
+          </div>
+        </div>
       </section>
       <section id="credits" class="panel" hidden>
         <p class="fine place">The Bell Below</p><h2>Credits</h2>

@@ -33,6 +33,7 @@
   #controls button[data-action=swing]{width:53px;height:53px}
   #controls button[data-action=swing] svg{width:23px;height:23px}
   .touch #condition{bottom:max(5.74vh,env(safe-area-inset-bottom))}
+  .touch #help{bottom:12%;width:42%;text-wrap:balance}
   .touch #hud:has(#captions:not([hidden])) #condition{opacity:0}
 }
 @media(orientation:portrait){
@@ -41,6 +42,7 @@
   .touch #condition{bottom:max(3.14vh,env(safe-area-inset-bottom))}
   .touch #task{max-width:58vw}
   .touch #help,.touch #toast{width:78%}
+  .touch #help{bottom:64%;text-wrap:balance}
   .touch #captions{bottom:max(32dvh,232px)}
 }
 @media(max-height:700px) and (orientation:portrait){

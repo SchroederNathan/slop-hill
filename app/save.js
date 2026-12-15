@@ -1,3 +1,4 @@
+import {graphics} from './graphics.js'
 import {start} from './simulation.js'
 import {forecasts} from './climate.js'
 import {clamp} from '../world/build.js'
@@ -13,19 +14,18 @@ function store(key,data){
 }
 export function preferences(mobile,still){
   const saved=read(prefs)||{}
-  const settings={difficulty:'normal',weather:still?'still':'tide',quality:mobile?'eco':'high',volume:70,sensitivity:100,brightness:100,fog:100,
-    sway:!still,flashes:!still,subtitles:true,gi:true,reflection:true,fireShadows:!mobile}
+  const settings={difficulty:'normal',weather:still?'still':'tide',volume:70,sensitivity:100,brightness:100,fog:100,
+    sway:!still,flashes:!still,subtitles:true}
   for(const key in settings){
     if(typeof saved[key]===typeof settings[key])settings[key]=saved[key]
   }
   if(!['normal','story','severe'].includes(settings.difficulty))settings.difficulty='normal'
   if(!forecasts.includes(settings.weather))settings.weather=still?'still':'tide'
-  if(!['high','ultra','eco','native'].includes(settings.quality))settings.quality='high'
   settings.volume=clamp(settings.volume,0,100)
   settings.brightness=clamp(settings.brightness,65,165)
   settings.fog=clamp(Math.round(settings.fog),0,250)
   settings.sensitivity=clamp(settings.sensitivity,25,220)
-  return settings
+  return Object.assign(settings,graphics(saved,mobile))
 }
 export const savePreferences=settings=>store(prefs,settings)
 export class Checkpoint {

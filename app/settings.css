@@ -1,0 +1,64 @@
+[data-mode=settings] #overlay,[data-mode=graphics] #overlay{
+  background:linear-gradient(90deg,#080e0ff7 0,#0a0f10ed 42%,#0b1111c9 min(93%,1100px),#0a0f1059);
+  line-height:1.15}
+#overlay .options{max-width:100%;width:min(100%,calc(900px + var(--left) * 2));padding:5dvh var(--left);
+  scrollbar-width:thin;overscroll-behavior:contain;scroll-padding:8px}
+.options header{display:flex;align-items:center;justify-content:space-between;gap:1em;margin-bottom:clamp(22px,5dvh,60px)}
+#overlay .options h2{font:500 clamp(40px,7dvh,84px)/1 Registry,Georgia,serif;letter-spacing:-.04em;text-transform:none}
+.options .back{display:flex;align-items:center;min-height:44px;margin:0;padding:0 1px 0 12px;color:var(--gold)}
+.options h3{font-size:clamp(11px,1.36dvh,15px);letter-spacing:.17em;color:var(--gold);margin:0;
+  padding-bottom:.98em;border-bottom:1px solid #ead6b07a}
+.options .preferences{width:100%;grid-template-columns:1fr 1fr;gap:clamp(32px,6vw,86px);font-size:clamp(18px,2.23dvh,23px)}
+.options .preferences>div{min-width:0}
+.options label,.options .advance{min-height:clamp(42px,5.96dvh,61px);gap:10px}
+.options label:focus-within,.options label:hover,.options .advance:hover{color:#fff6e6}
+.options :is(button,select,input):focus-visible{outline-offset:3px}
+.options select{padding:0 24px 0 4px;min-width:30%;height:38px;appearance:none;
+  text-align:right;text-align-last:right;color:#f4d2ad;border-radius:0;
+  background:transparent url("data:image/svg+xml,%3Csvg width='12' height='7' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23efc69c' fill='none' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 3px center}
+.options option{background:#161b1a;color:var(--paper)}
+.options .readout{padding:1em 0 1.08em;border-bottom:1px solid #d9d9c530}
+.readout>div{display:flex;gap:1.12em;align-items:baseline}
+#render-size{font:400 clamp(19px,2.32dvh,26px)/1.1 Log,monospace;letter-spacing:.018em}
+#modified{color:var(--gold);font:400 11px Log,monospace;text-transform:uppercase;letter-spacing:.092em}
+.options :is(.readout p,.explain){font:400 clamp(13px,1.52dvh,16px)/1.47 system-ui,sans-serif;color:#c5c3b9;
+  margin:.63em 0 0;max-width:46ch;text-wrap:pretty}
+.options .explain{margin:1.22em 0 0;color:#babcb5}
+.options b{margin-left:.42em;font:400 .7em Log,monospace;color:var(--gold)}
+.options .advance{display:flex;align-items:center;justify-content:space-between;width:100%;border-bottom:1px solid #d9d9c530;color:var(--gold)}
+.options .advance span{font:400 1.14em system-ui,sans-serif;line-height:1}
+.options .advance:disabled{color:var(--dim);opacity:.57;cursor:default}
+.options input[type=checkbox]{appearance:none;flex:none;width:34px;height:18px;
+  border:1px solid #aea99e91;background:#0e1212;position:relative;border-radius:12px}
+.options input[type=checkbox]:before{content:"";position:absolute;top:3px;left:3px;
+  width:10px;height:10px;border-radius:50%;background:#b8b9ad}
+.options input[type=checkbox]:checked{border-color:var(--gold);background:#ebae7126}
+.options input[type=checkbox]:checked:before{left:auto;right:3px;background:var(--gold)}
+.options input[type=range]{appearance:none;height:40px;touch-action:pan-y;
+  background:linear-gradient(to right,#eabe8f var(--mark),#b2aea150 var(--mark)) center / 100% 2px no-repeat}
+.options input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;border-radius:50%;background:#f0c18e}
+.options input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;border-radius:50%;background:#f0c18e}
+#frame-rate{position:fixed;top:max(7px,env(safe-area-inset-top));right:max(11px,env(safe-area-inset-right));
+  padding:5px 8px;background:#090e0fa8;color:#f8e4cc;pointer-events:none;
+  font:400 11px/1.15 Log,monospace;letter-spacing:.025em}
+.touch #frame-rate{font-size:10px;top:max(3px,env(safe-area-inset-top));padding:3px 5px;
+  left:max(4.3vw,env(safe-area-inset-left));right:auto}
+.touch #hud:has(#frame-rate:not([hidden])) #task{top:max(5.3vh,calc(env(safe-area-inset-top) + 24px))}
+html:not([data-mode=play]) #frame-rate,#hud:is(.looking,.photographing,.ending) #frame-rate{display:none}
+@media (max-width:760px){
+  #overlay .options{padding:max(24px,env(safe-area-inset-top)) var(--left) max(36px,env(safe-area-inset-bottom))}
+  .options .preferences{grid-template-columns:minmax(0,1fr);gap:36px;font-size:18px}
+  .options header{margin-bottom:22px}
+  .options label,.options .advance{min-height:46px}
+  .options .explain,.options .readout p{max-width:none}
+}
+@media (max-height:530px) and (min-width:620px){
+  #overlay .options{padding-block:18px 36px}
+  .options header{margin-bottom:18px}
+  .options .preferences{grid-template-columns:1fr 1fr;gap:5vw}
+  .options label,.options .advance{min-height:42px}
+}
+@media (forced-colors:active){
+  .options :is(select,input[type]){appearance:auto}
+  .options input[type=checkbox]:before{content:none}
+}

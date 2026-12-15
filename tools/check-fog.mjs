@@ -14,6 +14,9 @@ async function render(mobile){
     await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready)
     const result=await page.evaluate(async()=>{
       const {view:v,journey:j,sim}=window.lab
+      // Exercise mirrored air on phones as well as the desktop. The
+      // Performance preset normally skips this whole reflected view.
+      v.resize(innerWidth,innerHeight,'high')
       const {a,b,inject}=v.fog
       v.options.temporal=false
       v.temporal.index=0

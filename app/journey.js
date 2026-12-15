@@ -1,3 +1,4 @@
+import {Display} from './display.js'
 import {showPrints,filmEvent,finalPrint} from './wexler.js'
 import {Listening} from './listening.js'
 import {NorthRail} from './north-rail.js'
@@ -38,6 +39,7 @@ export class Journey {
     this.world=world
     this.view=view
     this.settings=settings
+    this.display=new Display(this)
     this.frame=frame
     this.audio=new QuayAudio(world)
     this.offshore=new Offshore(this.audio)
@@ -107,7 +109,8 @@ export class Journey {
     $('#fog').setAttribute('aria-valuetext',$('#fog-value').textContent)
     o.exposure=1.85*s.brightness/100
     o.bounce=s.gi
-    o.water=s.reflection
+    o.bloom=s.bloom?.111:0
+    o.water=s.reflection!=='off'
     o.rays=s.fireShadows
     o.flashes=s.flashes
     o.sway=s.sway
@@ -116,7 +119,9 @@ export class Journey {
       const el=$('#'+key)
       if(el.type==='checkbox')el.checked=s[key]
       else el.value=s[key]
+      if(el.type==='range')el.style.setProperty('--mark',100*(s[key]-el.min)/(el.max-el.min)+'%')
     }
+    this.display.sync()
     $('#mute use').setAttribute('href',s.volume?'#audio':'#silent')
     $('#mute').setAttribute('aria-label',s.volume?'Mute sound':'Unmute sound')
     this.refresh=4
@@ -125,7 +130,8 @@ export class Journey {
     if(this.photos.working)this.photos.abort()
     this.openField=innerHeight>innerWidth?75:this.showTitle?58:61
     this.optics.projection(this.openField)
-    this.view.resize(innerWidth,innerHeight,this.settings.quality)
+    this.display.pace.reset()
+    this.display.resize()
     if(this.studio.active)this.studio.print.update()
     this.refresh=6
   }
@@ -154,13 +160,23 @@ export class Journey {
       this.apply()
       savePreferences(this.settings)
     }
+    $('#restore-graphics').onclick=()=>{
+      this.display.select(this.settings.quality)
+      this.apply()
+      this.display.resize()
+      savePreferences(this.settings)
+    }
     for(const el of all('.preferences input,.preferences select')){
       el.oninput=()=>{
         const s=this.settings
         s[el.id]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value
+        if(el.id==='quality')this.display.select(el.value)
         this.apply()
+        if(this.display.fields.includes(el.id)){
+          this.display.pace.reset()
+          this.display.resize()
+        }
         savePreferences(s)
-        if(el.id==='quality')this.resize()
       }
     }
   }
@@ -223,6 +239,7 @@ export class Journey {
     if(!playingNow&&!keep)this.photos.close()
     if(mode==='pause-menu')$('[data-open=photo]').hidden=!this.studio.available
     this.mode=mode
+    this.display.hold()
     document.documentElement.dataset.mode=mode
     $('#intro').hidden=!title
     $('#hud').hidden=!playingNow&&!composing
@@ -587,13 +604,15 @@ export class Journey {
     if(!this.frozen)this.listening.draw(f,c)
   }
   update(now){
-    const dt=clamp((now-this.prev)/1000,0,.099)
+    const interval=now-this.prev
+    const dt=clamp(interval/1000,0,.099)
     this.prev=now
     if(this.frozen||document.hidden)return
     if(this.mode==='photo'){this.studio.render();return}
     if(this.studio.active)return
     if(playing()){
       if(this.photos.working){this.photos.develop();return}
+      this.display.frame(interval)
       this.t+=dt
       this.tick(dt)
     }else if(this.mode==='title'||this.refresh>0){

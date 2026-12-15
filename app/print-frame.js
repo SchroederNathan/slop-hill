@@ -113,11 +113,11 @@ export class PrintFrame {
   }
   restore(){
     if(!this.capturing)return
-    const {view,settings,photos}=this.studio.j
+    const {view,display,photos}=this.studio.j
     this.capturing=false
     this.paper=null
     view.camera.clearViewOffset()
-    view.resize(innerWidth,innerHeight,settings.quality)
+    display.resize()
     photos.lens.release()
     this.held.hidden=true
     this.held.width=this.held.height=1

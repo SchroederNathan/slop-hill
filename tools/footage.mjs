@@ -58,7 +58,9 @@ try{
     await page.evaluate(({quality,shot})=>{
       const j=lab.journey
       j.update=()=>{}
-      Object.assign(j.settings,{quality,weather:shot.weather,flashes:false,volume:88})
+      if(j.display)j.display.select(quality)
+      else j.settings.quality=quality
+      Object.assign(j.settings,{weather:shot.weather,flashes:false,volume:88})
       j.apply()
     },{quality,shot})
     await page.click('#enter')

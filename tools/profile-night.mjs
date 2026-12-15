@@ -22,7 +22,7 @@ try{
     const {journey:j,view:v}=lab
     j.update=()=>{}
     await j.audio.ready
-    j.settings.quality=preset
+    j.display.select(preset)
     j.settings.difficulty='story'
     j.apply()
     j.resize()

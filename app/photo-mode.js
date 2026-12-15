@@ -57,7 +57,7 @@ export class PhotoMode {
       this.base={...view.options}
       this.initial={crop:'screen',size:'screen',fog:settings.fog,rain:this.base.rain??forecast(t,this.base.weather).rain,ev:0,
         zoom:aimed?photos.zoom:0,aperture:lens.wide?stops.indexOf(lens.fNumber):0,
-        focus:0,roll:0,stock:lens.stock,warmth:0,bloom:100,grain:100}
+        focus:0,roll:0,stock:lens.stock,warmth:0,bloom:this.base.bloom?100:0,grain:100}
       // A photograph taken in stopped time cannot complete a live survey.
       photos.guide=null
       this.stock.options[highStock].hidden=!has(frame[12],tray)||rail.active
@@ -155,7 +155,7 @@ export class PhotoMode {
     const o=v.options
     o.mist=mistAt(s.fog)
     o.rain=s.rain
-    o.bloom=this.base.bloom*s.bloom/100
+    o.bloom=(this.base.bloom||.111)*s.bloom/100
     o.exposure=this.base.exposure*2**s.ev
     const w=s.warmth/100
     v.u.whiteBalance.value.set(2**(.68*w),2**(-.079*w),2**(-.892*w))
