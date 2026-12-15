@@ -48,8 +48,8 @@ mkdirSync('public/light',{recursive:true})
 run('.work/py/bin/python','tools/pools.py',String(lights.length))
 if(!samples)process.exit(0)
 const [x,y,z]=grid.dims
-const pack=(name,sx,sy)=>run('.work/py/bin/python','-c',
-  "from PIL import Image;Image.frombytes('RGBA',("+sx+","+sy+"),open('.work/"+name+".rgba','rb').read()).save('public/light/"+name+".png',optimize=True)")
-pack('atlas',ATLAS,ATLAS)
-pack('probes',x,y*z)
-writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,texels:w.texels,charts:w.charts.length,lamps:lights.filter(l=>l.station<0).length,pointShadows:lights.length,triangles:geometry,scans:shells.length/12,grid}))
+// Three upright bands for the atlas and three columns of probe slices.
+const rows=Math.max(...w.charts.map(c=>c.y+c.h+2))
+if(rows*3>4096)throw Error('Light charts exceed three bands at 4096px')
+run('.work/py/bin/python','tools/daylight.py',String(ATLAS),String(rows),String(x),String(y*z))
+writeFileSync('public/light/bake.json',JSON.stringify({samples,probes,bounces,rows,texels:w.texels,charts:w.charts.length,lamps:lights.filter(l=>l.station<0).length,pointShadows:lights.length,triangles:geometry,scans:shells.length/12,grid}))

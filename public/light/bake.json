@@ -1,1 +1,1 @@
-{"samples":256,"probes":104,"bounces":4,"texels":1273554,"charts":4350,"lamps":172,"pointShadows":190,"triangles":3136400,"scans":1240154,"grid":{"dims":[224,14,232],"start":[-167.25,0.4,-179.25],"spacing":[1.5,1.5,1.5]}}
+{"samples":256,"probes":104,"bounces":4,"rows":1029,"texels":1273554,"charts":4350,"lamps":172,"pointShadows":190,"triangles":3136400,"scans":1240154,"grid":{"dims":[224,14,232],"start":[-167.25,0.4,-179.25],"spacing":[1.5,1.5,1.5]}}

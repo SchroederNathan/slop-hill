@@ -77,16 +77,32 @@ vec3 streetLight(vec3 ray,float r){
 }
 
 // sealed rooms
+vec4 probeBand(vec2 uv,float t){
+    return mix(textureLod(probes,uv,0.),textureLod(probes,uv+vec2(0.,1./gridDims.y),0.),t);
+}
+// Decode each path class before combining them in linear light. The last
+// channel remains the visibility of the open sky, used by cabin glass.
 vec4 irradiance(vec3 p,vec3 ng) {
-    if(lightUV.x>0.) return textureLod(atlas,lightUV,0.);
-    vec3 cell=clamp((p+ng*.42-gridStart)/gridStep,vec3(0.),gridDims-1.);
-    vec2 a=(cell.xz+.5)/gridDims.xz;
-    float y=floor(cell.y);
-    vec2 q=vec2(a.x,(a.y+y)/gridDims.y);
-    vec4 v=mix(textureLod(probes,q,0.),textureLod(probes,q+vec2(0.,1./gridDims.y),0.),fract(cell.y));
-    v.a*=sqrt(max(.2,1.+ng.y*.7));
-    v.a=mix(v.a,.55,smoothstep(15.,21.,p.y));
-    return v;
+    vec4 skyPaths;
+    vec3 solar,fixtures;
+    if(lightUV.x>0.){
+        vec2 size=vec2(textureSize(atlas,0));
+        vec2 a=lightUV*vec2(1.,size.x/size.y);
+        skyPaths=textureLod(atlas,a,0.);
+        solar=textureLod(atlas,a+vec2(0.,1./3.),0.).rgb;
+        fixtures=textureLod(atlas,a+vec2(0.,2./3.),0.).rgb;
+    }else{
+        vec3 cell=clamp((p+ng*.42-gridStart)/gridStep,vec3(0.),gridDims-1.);
+        vec2 a=(cell.xz+.5)/gridDims.xz;
+        float y=floor(cell.y);
+        vec2 q=vec2(a.x/3.,(a.y+y)/gridDims.y);
+        skyPaths=probeBand(q,fract(cell.y));
+        solar=probeBand(q+vec2(1./3.,0.),fract(cell.y)).rgb;
+        fixtures=probeBand(q+vec2(2./3.,0.),fract(cell.y)).rgb;
+        skyPaths.a*=sqrt(max(.2,1.+ng.y*.7));
+        skyPaths.a=mix(skyPaths.a,.55,smoothstep(15.,21.,p.y));
+    }
+    return vec4(skyPaths.rgb*skyPaths.rgb*skyGain+solar*solar*directGain+fixtures*fixtures,skyPaths.a);
 }
 vec3 perturb(vec3 ng,vec3 p,vec2 uv,vec2 xy){
     vec3 a=dFdx(p),b=dFdy(p);
@@ -223,9 +239,9 @@ float lampShadow(highp sampler2DArray source,int id,vec3 dir,float r,vec3 n){
 }
 vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p){
     vec4 ir=irradiance(p,ng);
-    ir*=ir;
-    vec3 skylight=vec3(.178,.227,.264)*ir.a;
-    vec3 incident=skylight+ir.rgb*.79*gi+vec3(.0019)+lightning*.34*ir.a;
+    ir.a*=ir.a;
+    vec3 skylight=vec3(.178,.227,.264)*ir.a*skyGain;
+    vec3 incident=skylight+ir.rgb*.79*gi+.0019*skyGain+lightning*.34*ir.a;
     vec3 result=(base+f0*.21)*incident;
     float nl=dot(ng,sunDir);
     if(nl>-.045){

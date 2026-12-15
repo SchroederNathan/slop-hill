@@ -187,10 +187,13 @@ struct Frame {
     }
 };
 struct Irradiance {
-    V indirect;
+    // Keep linear path contributions independent all the way through
+    // filtering. Clouds must never dim a filament or a candle.
+    V dome,solar,bulbs;
     float sky=0;
-    Irradiance operator+(Irradiance a)const{return {indirect+a.indirect,sky+a.sky};}
-    Irradiance operator*(float k)const{return {indirect*k,sky*k};}
+    V indirect()const{return dome+solar+bulbs;}
+    Irradiance operator+(Irradiance a)const{return {dome+a.dome,solar+a.solar,bulbs+a.bulbs,sky+a.sky};}
+    Irradiance operator*(float k)const{return {dome*k,solar*k,bulbs*k,sky*k};}
 };
 V sun,emission;
 struct Rose {
@@ -241,7 +244,7 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
             if(!s){
                 float dome=.38f+.62f*max(0.f,d.y);
                 if(k==0&&tint.x==1.f)sum.sky+=dome;
-                else sum.indirect=sum.indirect+throughput*sky*dome;
+                else sum.dome=sum.dome+throughput*sky*dome;
                 break;
             }
             if(k==bounces)break;
@@ -249,11 +252,11 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
             if(dot(n,d)>0)n=n*(-1.f);
             p=p+d*dist+n*.002f;
             throughput=throughput*s->colour;
-            sum.indirect=sum.indirect+throughput*localLight(p,n);
+            sum.bulbs=sum.bulbs+throughput*localLight(p,n);
             float weight=dot(n,sun);
             if(weight>0){
                 float end=1000.f;
-                if(!scene.ray<true>(p,sun,end))sum.indirect=sum.indirect+throughput*emission*rose.sample(p,sun,end)*weight;
+                if(!scene.ray<true>(p,sun,end))sum.solar=sum.solar+throughput*emission*rose.sample(p,sun,end)*weight;
             }
             if(k>0){
                 float survival=clamp(throughput.high()*3.f,.1f,.8f);
@@ -267,10 +270,14 @@ Irradiance trace(V origin,V normal,int samples,uint32_t seed,bool sphere){
 }
 struct Chart{int x,y,w,h;V corner,u,v,n;};
 struct Pixel{uint8_t r,g,b,a;};
-Pixel pack(Irradiance q){
+using Layers=array<Pixel,3>;
+Layers pack(Irradiance q){
     auto byte=[](float f){return uint8_t(255*sqrtf(clamp(f,0.f,1.f))+.5f);};
-    V i=q.indirect*2.f;
-    return {byte(i.x),byte(i.y),byte(i.z),byte(q.sky)};
+    auto rgb=[&](V a,unsigned char channel){
+        V i=a*2.f;
+        return Pixel{byte(i.x),byte(i.y),byte(i.z),channel};
+    };
+    return {rgb(q.dome,byte(q.sky)),rgb(q.solar,255),rgb(q.bulbs,255)};
 }
 template<class F>void parallel(int jobs,int threads,F work){
     atomic<int> next{0};
@@ -337,7 +344,7 @@ int main(int argc,char**argv){
     cout<<"Tracing "<<count<<" triangles, "<<lights<<" lamps, "<<nfaces<<" charts, "<<samples<<" samples, "<<bounces<<" bounces"<<endl;
     fixtureShadows(sources,threads);
     if(!samples)return 0;
-    vector<Pixel> atlas(size*size);
+    vector<Layers> atlas(size*size);
     vector<Irradiance> field(size*size);
     vector<pair<int,int>> rows;
     for(int j=0;j<nfaces;j++)for(int y=0;y<faces[j].h;y++)rows.emplace_back(j,y);
@@ -362,7 +369,7 @@ int main(int argc,char**argv){
             float total=0;
             for(int j=-2;j<=2;j++)for(int i=-2;i<=2;i++){
                 auto b=at(x+i,y+j);
-                V d=b.indirect-a.indirect;
+                V d=b.indirect()-a.indirect();
                 float err=(b.sky-a.sky)*(b.sky-a.sky)+9*dot(d,d);
                 float k=expf(-.57f*(i*i+j*j)-min(100.f,err*(samples<128?22.f:62.f)));
                 colour=colour+b*k;total+=k;
@@ -370,9 +377,9 @@ int main(int argc,char**argv){
             atlas[q.x+x+size*(q.y+y)]=pack(colour*(1.f/total));
         }
     });
-    ofstream(".work/atlas.rgba",ios::binary).write((char*)atlas.data(),atlas.size()*4);
+    ofstream(".work/atlas.rgba",ios::binary).write((char*)atlas.data(),atlas.size()*sizeof(Layers));
     cout<<"Tracing "<<px*py*pz<<" free-space probes at "<<nprobe<<" samples"<<endl;
-    vector<Pixel> probes(px*py*pz);
+    vector<Layers> probes(px*py*pz);
     parallel(py*pz,threads,[&](int row){
         for(int x=0;x<px;x++){
             V p=start+V{float(x),float(row/pz),float(row%pz)}*spacing;
@@ -380,6 +387,6 @@ int main(int argc,char**argv){
             probes[id]=pack(trace(p,{0,1,0},nprobe,id+79,true));
         }
     });
-    ofstream(".work/probes.rgba",ios::binary).write((char*)probes.data(),probes.size()*4);
+    ofstream(".work/probes.rgba",ios::binary).write((char*)probes.data(),probes.size()*sizeof(Layers));
     cout<<"Completed in "<<chrono::duration<float>(chrono::steady_clock::now()-zero).count()<<" s"<<endl;
 }

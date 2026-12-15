@@ -126,7 +126,7 @@ export class View {
         return p?new T.Vector4(...p,positions[address(p)]??-1):new T.Vector4(0,0,0,-1)
       }),
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
-      sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
+      directGain:vec(1,1,1),skyGain:vec(1,1,1),sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
       rosePlane:new T.Vector4(...rose.p,.5/rose.radius),roseAxis:vec(...rose.n),roseIndex:layers.length,
       gridDims:vec(...grid.dims),gridStart:vec(...grid.start),gridStep:vec(...grid.spacing),
       radarOrigin:vec(...world.radar),boatPosition:vec(),lightPoint:vec(...lightPoint),beaconAxis:vec(),beaconOn:0,pull:0,

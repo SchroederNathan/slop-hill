@@ -1,6 +1,8 @@
 precision highp sampler2DShadow;
 uniform vec3 sunDir;
 uniform vec3 sunTint;
+uniform vec3 directGain;
+uniform vec3 skyGain;
 uniform vec4 rosePlane;
 uniform vec3 roseAxis;
 uniform float roseIndex;
