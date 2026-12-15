@@ -1,10 +1,19 @@
 import {strict as assert} from 'node:assert'
 import {build} from '../world/index.js'
+import {folded} from '../world/folded.js'
 import {fleet,drift,afloat} from '../world/flotilla.js'
 import {soundings} from '../world/flood.js'
 const n=2048,chart=soundings(build(true).blocks,n)
 const boats=fleet()
 assert.equal(boats.length,400)
+assert.equal(new Set(boats.map(b=>b.name)).size,400)
+const mesh=folded()
+for(const a of Object.values(mesh))assert(a.every(Number.isFinite))
+const vertices=mesh.p.length/3
+assert.equal(mesh.uv.length,vertices*2)
+assert.equal(mesh.normal.length,vertices*3)
+assert.equal(mesh.kind.length,vertices)
+for(let i=0;i<vertices;i++)assert(Math.abs(Math.hypot(...mesh.normal.slice(i*3,i*3+3))-1)<1e-5)
 let least=400,fastest=0,close=0,aboard=0
 for(let t=0;t<1200;t+=3.73){
   let count=0

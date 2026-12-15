@@ -25,6 +25,8 @@ export function ocean(view,blocks){
   const u=view.u,grid=view.mobile?124:220
   const spectrum=oceanSpectrum(view)
   u.inundation={value:view.dummy}
+  u.lanterns={value:view.dummy}
+  u.sheet={value:new T.Vector3()}
   u.highWater={value:0}
   u.immersed={value:0}
   u.swell={value:spectrum?.height||view.dummy}

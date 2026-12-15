@@ -40,8 +40,11 @@ try{
         for(let i=0;i<data.length;i+=4)for(let k=0;k<3;k++)sum[k]+=data[i+k]
         const flame=v.scene.getObjectByName('Flame').visible
         const mist=v.scene.getObjectByName('Suspended silt')?.visible||false
+        const boats=v.scene.getObjectByName('Paper boats')
+        const fleet=boats?.visible?boats.geometry.instanceCount:0
+        const glow=v.scene.getObjectByName('Tea lights')?.visible
         return {tide:u.tide.value,mirror:u.mirrorPlane.value,wet:u.immersed.value,
-          colour:sum.map(x=>4*x/data.length),err:gl.getError(),flame,mist}
+          colour:sum.map(x=>4*x/data.length),err:gl.getError(),flame,mist,glow,fleet}
       }
       v.options.weather='sunbreak'
       v.highWater=true
@@ -72,6 +75,8 @@ try{
       assert.equal(test.wet,+wet)
       assert.equal(test.err,0)
       assert.equal(test.mist,wet)
+      assert.equal(test.fleet,raised?400:0)
+      assert.equal(test.glow,raised)
       if(raised)assert(!test.flame)
       assert(test.colour.every(x=>x>.000007&&x<4))
     }

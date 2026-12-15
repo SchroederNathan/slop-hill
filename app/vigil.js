@@ -1,0 +1,75 @@
+import * as T from 'three'
+import {folded,wick} from '../world/folded.js'
+import {afloat,drift,fleet} from '../world/flotilla.js'
+import {crest} from '../world/flood.js'
+import {patch} from '../world/spectrum.js'
+import common from './shaders/common.glsl?raw'
+import swell from './shaders/swell.glsl?raw'
+import boatVertex from './shaders/folded.vert?raw'
+import boatFragment from './shaders/folded.frag?raw'
+
+const floats=(a,n)=>new T.Float32BufferAttribute(a,n)
+function shape(){
+  const g=new T.InstancedBufferGeometry()
+  const {p,normal,kind,uv}=folded()
+  return g.setAttribute('position',floats(p,3)).setAttribute('normal',floats(normal,3))
+    .setAttribute('kind',floats(kind,1)).setAttribute('uv',floats(uv,2))
+}
+function quad(){
+  const g=new T.InstancedBufferGeometry()
+  g.setAttribute('position',floats([-1,-1,0,1,-1,0,1,1,0,-1,1,0],3))
+  return g.setIndex([0,1,2,0,2,3])
+}
+export function vigil(v){
+  const {u}=v
+  const boats=fleet(),count=boats.length
+  const instance=()=>new T.InstancedBufferAttribute(new Float32Array(4*count),4).setUsage(T.DynamicDrawUsage)
+  const keel=instance(),card=instance()
+  const name=new T.TextureLoader().load('/surface/folds.webp')
+  name.flipY=false
+  name.anisotropy=4
+  const uniforms={...u,signatures:{value:name},wick:{value:new T.Vector3(...wick)}}
+  const model=(g,define)=>{
+    const emit=!!define
+    const m=new T.ShaderMaterial({
+      vertexShader:swell+boatVertex,fragmentShader:common+boatFragment,uniforms,
+      defines:{PATCH:patch,...(v.fp?{SPECTRUM:1}:{}),...(emit?{[define]:1}:{})},
+      depthTest:define!=='SPILL',depthWrite:!emit,side:T.DoubleSide,forceSinglePass:true,
+      transparent:emit,blending:emit?T.AdditiveBlending:T.NoBlending,premultipliedAlpha:emit,
+    })
+    g.instanceCount=count
+    g.setAttribute('keel',keel)
+    g.setAttribute('card',card)
+    const mesh=new T.Mesh(g,m)
+    mesh.name=define==='GLOW'?'Tea lights':define?'Lantern ripples':'Paper boats'
+    mesh.frustumCulled=false
+    return mesh
+  }
+  const cards=model(shape()),halo=model(quad(),'GLOW'),spill=model(quad(),'SPILL')
+  halo.renderOrder=154
+  v.scene.add(cards,halo)
+  const side=v.mobile?512:1024
+  const target=new T.WebGLRenderTarget(side,side,{depthBuffer:false})
+  const {data,width}=u.inundation.value.image
+  let previous=-1
+  return (eye,time,raised)=>{
+    cards.visible=halo.visible=raised
+    if(!raised)return
+    u.sheet.value.set(eye.x,eye.z,v.mobile?.02857:.02083)
+    if(previous!==time){
+      previous=time
+      for(let i=0;i<count;i++){
+        const b=boats[i]
+        const {x,z,angle,amount}=drift(b,time)
+        const vis=Math.min(amount,afloat(data,width,x,z))
+        keel.setXYZW(i,x,z,b.size,angle)
+        card.setXYZW(i,vis,b.name,b.tint,106*b.flicker)
+      }
+      keel.needsUpdate=card.needsUpdate=true
+    }
+    if(eye.y<crest)return
+    v.r.setRenderTarget(target)
+    v.r.render(spill,v.ortho)
+    u.lanterns.value=target.texture
+  }
+}

@@ -22,6 +22,7 @@ import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
 import {ocean} from './sea.js'
 import {below} from './submerged.js'
+import {vigil} from './vigil.js'
 import {lightPoint,tide,passage} from '../world/channel.js'
 import {launch} from '../world/launch.js'
 import {projector} from './cinema.js'
@@ -391,6 +392,8 @@ export class View {
     }
     this.updateRings(rain,p)
     this.rain.visible=false
+    if(this.highWater)this.paperBoats??=vigil(this)
+    this.paperBoats?.(p,time,!!this.highWater)
     this.underwater(p,time)
     if(o.water)this.reflection(dir)
     this.rain.visible=rain>.001&&!u.immersed.value

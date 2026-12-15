@@ -41,7 +41,7 @@ export function fleet(){
       const lane=r(-width,width)
       const offset=(i+r(.1,.89))/n*track.distance
       const spin=r(0,TAU),size=r(.719,1.214)
-      list.push({track,offset,speed,lane,spin,size,phase:r(0,TAU),name:Math.floor(16*r()),tint:r()})
+      list.push({track,offset,speed,lane,spin,size,phase:r(0,TAU),name:list.length,tint:r(),flicker:r()})
     }
   }
   return list

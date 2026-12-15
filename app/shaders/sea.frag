@@ -1,5 +1,7 @@
 uniform sampler2D slopes;
 uniform sampler2D inundation;
+uniform sampler2D lanterns;
+uniform vec3 sheet;
 uniform sampler2D airDepth;
 uniform sampler2D airColour;
 uniform mat4 airVP;
@@ -111,6 +113,13 @@ void main(){
     float close=1.-smoothstep(13.,46.,depth);
     normalOffset+=close*vec2(.341,.967)*sin(21.73*row+lumps.b*5.1-10.46*time)*.041;
     normalOffset+=close*vec2(-.573,.807)*sin(47.61*wind+small.b*3.07-18.37*time)*.024;
+    vec3 card=vec3(0.);
+    if(highWater>0.&&immersed<.5){
+        vec2 uv=.5+.5*(p.xz-sheet.xy)*sheet.z;
+        float edge=1.-smoothstep(.438,.496,max(abs(uv.x-.5),abs(uv.y-.5)));
+        card=texture(lanterns,uv).rgb*edge;
+        normalOffset+=.019*card.b*vec2(cos(row*63.+time),sin(row*43.+time));
+    }
     if(rain>.001)normalOffset+=.154*ringsAt(p);
     vec3 n=normalize(waveNormal-vec3(normalOffset.x,0.,normalOffset.y));
     vec3 ray=reflect(-v,n);
@@ -125,7 +134,7 @@ void main(){
         uv+=dr*vec2(.146,.318)*(.417+.583*smoothstep(.0,2.7,coast));
         float borderMask=1.-smoothstep(.426,.5,max(abs(uv.x-.5),abs(uv.y-.5)));
         vec3 planar=texture(waterImage,clamp(uv,.002,.998)).rgb;
-        reflected=mix(reflected,min(planar,vec3(1.35)),borderMask);
+        reflected=mix(reflected,min(planar,vec3(highWater>0.?8.:1.35)),borderMask);
     }
     if(immersed>.5){
         // From inside, angles beyond the critical cone reflect the town
@@ -171,6 +180,11 @@ void main(){
         float beam=beamEnergy(off);
         float focus=max(0.,dot(n,normalize(v-normalize(off))));
         c+=beaconTint*beam*(.036+3.61*pow(focus,153.));
+    }
+    if(highWater>0.){
+        float shimmer=saturate(.46+6.77*dot(n.xz,v.xz));
+        c*=1.-.37*card.g;
+        c+=vec3(1.,.278,.051)*card.r*(.043+.23*shimmer*shimmer+.088*card.b);
     }
     float haze=smoothstep(167.,715.,depth);
     c=mix(c,skyLight(normalize(vec3(-v.x,.001,-v.z)))*.534,haze);
