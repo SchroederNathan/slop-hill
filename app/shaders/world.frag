@@ -200,195 +200,199 @@ void main(){
     float rough=clamp(maps.b*.79+.13,.14,.95);
     float metallic=float(layer==5.||layer==6.||layer==17.||layer==20.)*.5;
     float orient=abs(ng.y);
-    if(finish>=32.&&finish<38.){
-        // Runoff from the bulwarks exposes red oxide along the welds.
-        vec2 q=st*4.87;
-        float t=texture(grainMap,vec2(q.x*.133,q.y*.018)).r;
-        float wash=texture(grainMap,vec2(q.x*.65,q.y*.031)).g;
-        vec3 grain=texture(grainMap,st*4.731).rgb;
-        float seam=smoothstep(.474,.492,abs(fract(q.x*.198+floor(q.y*.65)*.823)-.5));
-        float salt=smoothstep(.43,.78,wear.z-.073*t+dry*.133);
-        float crust=texture(diffuseMaps,vec3(st*1.806,5.)).r;
-        float rim=clamp(1.-abs(p.y-3.49)*3.,0.,1.);
-        float rust=smoothstep(.48,.63,t*.674+wash*.43+grain.b*.21+seam*.071+rim*.18-.173);
-        vec3 colour=vec3(.067,.11,.138);
-        if(finish<=33.)colour=vec3(.264,.049,.024);
-        if(finish==35.)colour=vec3(.045,.074,.084);
-        if(finish==36.)colour=vec3(.518,.51,.397);
-        if(finish==37.)colour=vec3(.112,.067,.044);
-        vec3 ox=mix(vec3(.076,.027,.009),vec3(.334,.085,.023),crust);
-        base=mix(colour*(.57+salt*.41+.25*dry),ox,rust);
-        base*=mix(vec3(.58),vec3(1.47),d.ggg)*(.99-.22*seam);
-        rough=mix(.46,.85,rust);
-        metallic=.21;
-    }
-    if(finish>=32.&&finish<38.){
-        vec2 mark=(st*4.87-vec2(1.079,8.76))/vec2(7.604,1.828);
-        mark.y=1.-mark.y;
-        if(!gl_FrontFacing)mark.x=1.-mark.x;
-        if(all(greaterThan(mark,vec2(0.)))&&all(lessThan(mark,vec2(1.)))){
-            vec4 decal=texture(letters,shipMark.xy+mark*shipMark.zw);
-            float chip=smoothstep(.15,.40,dry*.52+.48*wear.g);
-            base=mix(base,pow(decal.rgb,vec3(2.2))*(.53+.47*d.b),decal.a*chip);
-        }
-    }
-    bool printInBath=finish==F_BILL&&paint.g>2.5&&paint.g<3.5;
-    if(printed){
-        vec4 ink=finish==F_BILL?texture(diffuseMaps,vec3(st,billIndex+floor(paint.r+.5))):texture(letters,st);
-        if(ink.a<.416)discard;
-        float inkWear=texture(grainMap,local*1.374).g;
-        if((finish==44.||finish==F_BILL&&paint.g<.5)&&inkWear*.54+.25*dry+.21*wear.y<.292)discard;
-        if(printInBath){
-            // The print enters the solution from one corner. Shadows reach
-            // density first, followed by half tones and the unexposed margin.
-            vec2 q=(st-printMark.xy)/printMark.zw;
-            vec2 flow=texture(grainMap,q*.561+vec2(.043,-.036)*printAge).gb;
-            float arrival=length(q*vec2(1.,.57))*.723+.28*flow.x+.44*inkWear;
-            float reached=printAge-arrival;
-            vec3 transition=smoothstep(vec3(0.),2.63+1.051*ink.rgb,vec3(reached));
-            vec3 paper=vec3(.961,.93,.842)*(.991+.018*flow.r);
-            ink.rgb=mix(paper,ink.rgb,transition);
-        }
-        if(finish==F_BILL&&paint.g>3.5){
-            vec2 dial=((st-timerMark.xy)/timerMark.zw-.5)*vec2(2.,-2.);
-            float phase=printAge>=0.&&printAge<6.?printAge*10.:floor(time)+smoothstep(.85,1.,fract(time));
-            float a=phase*PI/30.;
-            vec2 hand=vec2(sin(a),cos(a));
-            vec2 offset=dial-hand*clamp(dot(dial,hand),-.19,.824);
-            float thickness=length(offset);
-            float coverage=1.-smoothstep(.014,.023+min(.154,fwidth(thickness)),thickness);
-            ink.rgb=mix(ink.rgb,vec3(.98,.371,.172),coverage);
-        }
-        base=pow(ink.rgb,vec3(2.2))*(.81+.39*d.g);
-        rough=finish==46.||finish==F_BILL&&paint.g>1.5?.41:.77;
-        metallic=.032;
-    }
-    if(finish==52.){
-        vec2 tile=p.xz/.356;
-        vec2 edge=abs(fract(tile)-.5);
-        float grout=smoothstep(.472,.497,max(edge.x,edge.y));
-        float colour=mod(floor(tile.x)+floor(tile.y),2.);
-        vec3 dirt=texture(diffuseMaps,vec3(p.xz*.39,19.)).rgb;
-        base=mix(vec3(.033,.043,.039),vec3(.641,.568,.451),colour)*pow(dirt,vec3(1.6));
-        base=mix(base,vec3(.086,.079,.062),grout);
-        rough=.326+.104*dry+.42*grout;metallic=.02;
-    }
-    if(finish==63.){
-        vec2 tile=p.xz/.38;
-        vec2 edge=abs(fract(tile)-.5);
-        float grout=smoothstep(.48,.498,max(edge.x,edge.y));
-        float code=hash(floor(tile)+31.);
-        float stripe=step(.51,mod(floor(tile.x),12.))*step(.51,mod(floor(tile.y),12.));
-        vec3 vinyl=mix(vec3(.039,.124,.115),vec3(.43,.483,.424),stripe);
-        vec3 dirt=texture(diffuseMaps,vec3(p.xz*.419,19.)).rgb;
-        base=(.731+.314*code)*vinyl*pow(dirt,vec3(1.83));
-        base=mix(base,vec3(.045,.051,.032),max(grout,1.-step(.044,code)));
-        rough=.367+.144*dry+.241*grout;
-        metallic=.04;
-    }
-    if(finish==47.){
-        vec2 paintUV=vec2(p.x+p.z*.772,p.y-p.z*.36)*.873;
-        vec3 oxide=texture(diffuseMaps,vec3(paintUV,5.)).rgb;
-        float dirt=texture(grainMap,paintUV*.417).b;
-        float drainage=texture(grainMap,paintUV*vec2(2.7,.225)).r;
-        float chips=smoothstep(.53,.633,dirt*.32+dry*.354+oxide.x*.319+(.65-p.y)*.137+drainage*.131);
-        base=mix(pow(tint,vec3(2.2))*(.221+.839*d.g)*(.677+.39*drainage),pow(oxide,vec3(2.2))*vec3(.961,.569,.197),chips);
-        float moss=smoothstep(.541,.78,dirt*.71+dry*.207+ng.y*.137);
-        base=mix(base,vec3(.051,.063,.017)*(.461+dry),moss*.886);
-        metallic=mix(.29,.12,chips);
-        rough=mix(.307,.879,chips);
-    }
-    if(finish==48.){
-        metallic=.8;rough=.183;
-        base=vec3(.018,.027,.032)*(.2+wear.g*1.04);
-    }
-    if(finish==49.){
-        metallic=.24;rough=.24;
-        base=pow(tint,vec3(2.2))*(.619+.221*dry+.151*sin(local.x*156.));
-    }
     float dark=1.;
     vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
-    if(finish==F_NICKEL){
-        float rust=texture(grainMap,vec2(p.x-p.z*.877,p.y)*4.).g;
-        float corrosion=smoothstep(.485,.689,wear.g*.39+rust*.254+dry*.246+maps.b*.196);
-        base=mix(pow(tint,vec3(2.2))*(.768+.35*d.r),vec3(.098,.053,.025),corrosion);
-        rough=.155+.113*wear.b+.592*corrosion;
-        metallic=.881-.44*corrosion;
-        slopes*=.118+.4*corrosion;
-    }
-    #if !defined(SALVAGE) && !defined(WINDOW)
-      if(finish==F_COAT)base=panelCoat(tint,p,rough,metallic,slopes);
-    #endif
-    if(finish==F_AIRFRAME){
-        vec2 saltUV=vec2(p.z-.71*p.x,p.y+.54*p.x+.36*p.z);
-        vec3 grain=texture(grainMap,saltUV*1.017).rgb;
-        vec3 chip=texture(diffuseMaps,vec3(saltUV*1.239,5.)).rgb;
-        float runoff=texture(grainMap,vec2(p.z+p.x*.567,p.y*.134)*1.68).r;
-        float sunward=.08*ng.y;
-        float bare=smoothstep(.578,.638,.407*grain.g+.306*dry+.24*chip.r+.1*runoff);
-        float seal=smoothstep(.56,.71,.381*wear.b+.34*grain.b+.323*dry);
-        vec3 enamel=pow(tint,vec3(2.2))*(.451+.36*d.r+.31*runoff+sunward);
-        base=mix(enamel,mix(vec3(.234,.204,.166),vec3(.074,.034,.016),grain.r),bare);
-        base*=1.-.569*seal;
-        metallic=.157+bare*.54;
-        rough=.333+.319*grain.b+.136*bare;
-        slopes*=.257+.53*bare;
-    }
-    if(finish==F_PULL){
-        base=pow(tint,vec3(2.2))*(.346+.53*d.r+.133*dry);
-        rough=.37+.097*dry;
-        metallic=.069;
-        slopes*=.39;
-    }
-    if(finish==F_LITTER){
-        vec3 fleck=texture(grainMap,st*.932).rgb;
-        float mid=abs(st.x-.5);
-        float rib=1.-smoothstep(.006,.028,mid);
-        float vein=abs(fract((st.y-mid*.31)*9.64)-.5);
-        float dryEdge=smoothstep(.353,.591,mid+.151*fleck.b);
-        base=pow(tint,vec3(2.2))*(.237+.458*d.r+fleck.g*.498+.31*rib+.12*(1.-smoothstep(.04,.13,vein)));
-        base*=1.-.493*dryEdge;
-        metallic=.029;
-        rough=.192+.26*dryEdge+.089*fleck.b;
-        slopes*=.16;
-    }
-    if(finish==F_VINYL){
-        vec2 uv=vec2(p.z-.53*p.x,p.y+.364*p.z+.72*p.x);
-        float grain=texture(grainMap,uv*5.16).g;
-        float faded=smoothstep(.54,.747,dry*.45+wear.b*.316+grain*.285);
-        base=mix(pow(tint,vec3(2.2))*(.49+.389*d.r+.206*grain),
-                 vec3(.241,.133,.058)*(.35+.77*grain),faded);
-        rough=.286+.121*grain+.241*faded;
-        slopes*=.157+.292*faded;
-        metallic=.019;
-    }
-    if(finish==F_FLYING){
-        // The airframe in flight has its original enamel finish. Use UVs
-        // for the small scuffs so they move with the plane.
-        base=pow(tint,vec3(2.2))*(.829+.188*texture(grainMap,st*1.739).r);
-        slopes*=.074;
-        metallic=.141;
-        rough=.27;
-    }
-    if(finish==F_SAFETY){
-        slopes*=.016;
-        base=vec3(.031,.043,.037);
-        metallic=.111;
-        rough=.172;
-    }
-    if(finish==F_PRISM){
-        // A pressed glass lens divides the silver reflector into narrow
-        // vertical facets. Filter the fluting when the whole lamp is small.
-        vec2 q=local*vec2(659.,203.);
-        float resolved=1.-smoothstep(1.2,3.1,fwidth(q.x));
-        float rib=(.68*sin(q.x)+.32*sin(q.x*3.))*resolved;
-        float ridge=abs(fract(q.y*.15915)-.5);
-        float tarnish=smoothstep(.582,.71,dry*.62+d.r*.43);
-        slopes=vec2(.271*rib,.119*cos(q.y)*resolved)+.041*slopes;
-        vec3 crown=vec3(.246,.235,.201)*(.776+.217*rib+ridge*.161);
-        base=mix(crown,vec3(.122,.069,.037),tarnish);
-        rough=.163+.283*tarnish;
-        metallic=.412;
+    bool printInBath=finish==F_BILL&&paint.g>2.5&&paint.g<3.5;
+    // The first 32 finishes are ordinary mapped surfaces. Let those
+    // fragments pass the specialty materials in one branch per stage.
+    if(finish>=32.){
+        if(finish>=32.&&finish<38.){
+            // Runoff from the bulwarks exposes red oxide along the welds.
+            vec2 q=st*4.87;
+            float t=texture(grainMap,vec2(q.x*.133,q.y*.018)).r;
+            float wash=texture(grainMap,vec2(q.x*.65,q.y*.031)).g;
+            vec3 grain=texture(grainMap,st*4.731).rgb;
+            float seam=smoothstep(.474,.492,abs(fract(q.x*.198+floor(q.y*.65)*.823)-.5));
+            float salt=smoothstep(.43,.78,wear.z-.073*t+dry*.133);
+            float crust=texture(diffuseMaps,vec3(st*1.806,5.)).r;
+            float rim=clamp(1.-abs(p.y-3.49)*3.,0.,1.);
+            float rust=smoothstep(.48,.63,t*.674+wash*.43+grain.b*.21+seam*.071+rim*.18-.173);
+            vec3 colour=vec3(.067,.11,.138);
+            if(finish<=33.)colour=vec3(.264,.049,.024);
+            if(finish==35.)colour=vec3(.045,.074,.084);
+            if(finish==36.)colour=vec3(.518,.51,.397);
+            if(finish==37.)colour=vec3(.112,.067,.044);
+            vec3 ox=mix(vec3(.076,.027,.009),vec3(.334,.085,.023),crust);
+            base=mix(colour*(.57+salt*.41+.25*dry),ox,rust);
+            base*=mix(vec3(.58),vec3(1.47),d.ggg)*(.99-.22*seam);
+            rough=mix(.46,.85,rust);
+            metallic=.21;
+        }
+        if(finish>=32.&&finish<38.){
+            vec2 mark=(st*4.87-vec2(1.079,8.76))/vec2(7.604,1.828);
+            mark.y=1.-mark.y;
+            if(!gl_FrontFacing)mark.x=1.-mark.x;
+            if(all(greaterThan(mark,vec2(0.)))&&all(lessThan(mark,vec2(1.)))){
+                vec4 decal=texture(letters,shipMark.xy+mark*shipMark.zw);
+                float chip=smoothstep(.15,.40,dry*.52+.48*wear.g);
+                base=mix(base,pow(decal.rgb,vec3(2.2))*(.53+.47*d.b),decal.a*chip);
+            }
+        }
+        if(printed){
+            vec4 ink=finish==F_BILL?texture(diffuseMaps,vec3(st,billIndex+floor(paint.r+.5))):texture(letters,st);
+            if(ink.a<.416)discard;
+            float inkWear=texture(grainMap,local*1.374).g;
+            if((finish==44.||finish==F_BILL&&paint.g<.5)&&inkWear*.54+.25*dry+.21*wear.y<.292)discard;
+            if(printInBath){
+                // The print enters the solution from one corner. Shadows reach
+                // density first, followed by half tones and the unexposed margin.
+                vec2 q=(st-printMark.xy)/printMark.zw;
+                vec2 flow=texture(grainMap,q*.561+vec2(.043,-.036)*printAge).gb;
+                float arrival=length(q*vec2(1.,.57))*.723+.28*flow.x+.44*inkWear;
+                float reached=printAge-arrival;
+                vec3 transition=smoothstep(vec3(0.),2.63+1.051*ink.rgb,vec3(reached));
+                vec3 paper=vec3(.961,.93,.842)*(.991+.018*flow.r);
+                ink.rgb=mix(paper,ink.rgb,transition);
+            }
+            if(finish==F_BILL&&paint.g>3.5){
+                vec2 dial=((st-timerMark.xy)/timerMark.zw-.5)*vec2(2.,-2.);
+                float phase=printAge>=0.&&printAge<6.?printAge*10.:floor(time)+smoothstep(.85,1.,fract(time));
+                float a=phase*PI/30.;
+                vec2 hand=vec2(sin(a),cos(a));
+                vec2 offset=dial-hand*clamp(dot(dial,hand),-.19,.824);
+                float thickness=length(offset);
+                float coverage=1.-smoothstep(.014,.023+min(.154,fwidth(thickness)),thickness);
+                ink.rgb=mix(ink.rgb,vec3(.98,.371,.172),coverage);
+            }
+            base=pow(ink.rgb,vec3(2.2))*(.81+.39*d.g);
+            rough=finish==46.||finish==F_BILL&&paint.g>1.5?.41:.77;
+            metallic=.032;
+        }
+        if(finish==52.){
+            vec2 tile=p.xz/.356;
+            vec2 edge=abs(fract(tile)-.5);
+            float grout=smoothstep(.472,.497,max(edge.x,edge.y));
+            float colour=mod(floor(tile.x)+floor(tile.y),2.);
+            vec3 dirt=texture(diffuseMaps,vec3(p.xz*.39,19.)).rgb;
+            base=mix(vec3(.033,.043,.039),vec3(.641,.568,.451),colour)*pow(dirt,vec3(1.6));
+            base=mix(base,vec3(.086,.079,.062),grout);
+            rough=.326+.104*dry+.42*grout;metallic=.02;
+        }
+        if(finish==63.){
+            vec2 tile=p.xz/.38;
+            vec2 edge=abs(fract(tile)-.5);
+            float grout=smoothstep(.48,.498,max(edge.x,edge.y));
+            float code=hash(floor(tile)+31.);
+            float stripe=step(.51,mod(floor(tile.x),12.))*step(.51,mod(floor(tile.y),12.));
+            vec3 vinyl=mix(vec3(.039,.124,.115),vec3(.43,.483,.424),stripe);
+            vec3 dirt=texture(diffuseMaps,vec3(p.xz*.419,19.)).rgb;
+            base=(.731+.314*code)*vinyl*pow(dirt,vec3(1.83));
+            base=mix(base,vec3(.045,.051,.032),max(grout,1.-step(.044,code)));
+            rough=.367+.144*dry+.241*grout;
+            metallic=.04;
+        }
+        if(finish==47.){
+            vec2 paintUV=vec2(p.x+p.z*.772,p.y-p.z*.36)*.873;
+            vec3 oxide=texture(diffuseMaps,vec3(paintUV,5.)).rgb;
+            float dirt=texture(grainMap,paintUV*.417).b;
+            float drainage=texture(grainMap,paintUV*vec2(2.7,.225)).r;
+            float chips=smoothstep(.53,.633,dirt*.32+dry*.354+oxide.x*.319+(.65-p.y)*.137+drainage*.131);
+            base=mix(pow(tint,vec3(2.2))*(.221+.839*d.g)*(.677+.39*drainage),pow(oxide,vec3(2.2))*vec3(.961,.569,.197),chips);
+            float moss=smoothstep(.541,.78,dirt*.71+dry*.207+ng.y*.137);
+            base=mix(base,vec3(.051,.063,.017)*(.461+dry),moss*.886);
+            metallic=mix(.29,.12,chips);
+            rough=mix(.307,.879,chips);
+        }
+        if(finish==48.){
+            metallic=.8;rough=.183;
+            base=vec3(.018,.027,.032)*(.2+wear.g*1.04);
+        }
+        if(finish==49.){
+            metallic=.24;rough=.24;
+            base=pow(tint,vec3(2.2))*(.619+.221*dry+.151*sin(local.x*156.));
+        }
+        if(finish==F_NICKEL){
+            float rust=texture(grainMap,vec2(p.x-p.z*.877,p.y)*4.).g;
+            float corrosion=smoothstep(.485,.689,wear.g*.39+rust*.254+dry*.246+maps.b*.196);
+            base=mix(pow(tint,vec3(2.2))*(.768+.35*d.r),vec3(.098,.053,.025),corrosion);
+            rough=.155+.113*wear.b+.592*corrosion;
+            metallic=.881-.44*corrosion;
+            slopes*=.118+.4*corrosion;
+        }
+        #if !defined(SALVAGE) && !defined(WINDOW)
+          if(finish==F_COAT)base=panelCoat(tint,p,rough,metallic,slopes);
+        #endif
+        if(finish==F_AIRFRAME){
+            vec2 saltUV=vec2(p.z-.71*p.x,p.y+.54*p.x+.36*p.z);
+            vec3 grain=texture(grainMap,saltUV*1.017).rgb;
+            vec3 chip=texture(diffuseMaps,vec3(saltUV*1.239,5.)).rgb;
+            float runoff=texture(grainMap,vec2(p.z+p.x*.567,p.y*.134)*1.68).r;
+            float sunward=.08*ng.y;
+            float bare=smoothstep(.578,.638,.407*grain.g+.306*dry+.24*chip.r+.1*runoff);
+            float seal=smoothstep(.56,.71,.381*wear.b+.34*grain.b+.323*dry);
+            vec3 enamel=pow(tint,vec3(2.2))*(.451+.36*d.r+.31*runoff+sunward);
+            base=mix(enamel,mix(vec3(.234,.204,.166),vec3(.074,.034,.016),grain.r),bare);
+            base*=1.-.569*seal;
+            metallic=.157+bare*.54;
+            rough=.333+.319*grain.b+.136*bare;
+            slopes*=.257+.53*bare;
+        }
+        if(finish==F_PULL){
+            base=pow(tint,vec3(2.2))*(.346+.53*d.r+.133*dry);
+            rough=.37+.097*dry;
+            metallic=.069;
+            slopes*=.39;
+        }
+        if(finish==F_LITTER){
+            vec3 fleck=texture(grainMap,st*.932).rgb;
+            float mid=abs(st.x-.5);
+            float rib=1.-smoothstep(.006,.028,mid);
+            float vein=abs(fract((st.y-mid*.31)*9.64)-.5);
+            float dryEdge=smoothstep(.353,.591,mid+.151*fleck.b);
+            base=pow(tint,vec3(2.2))*(.237+.458*d.r+fleck.g*.498+.31*rib+.12*(1.-smoothstep(.04,.13,vein)));
+            base*=1.-.493*dryEdge;
+            metallic=.029;
+            rough=.192+.26*dryEdge+.089*fleck.b;
+            slopes*=.16;
+        }
+        if(finish==F_VINYL){
+            vec2 uv=vec2(p.z-.53*p.x,p.y+.364*p.z+.72*p.x);
+            float grain=texture(grainMap,uv*5.16).g;
+            float faded=smoothstep(.54,.747,dry*.45+wear.b*.316+grain*.285);
+            base=mix(pow(tint,vec3(2.2))*(.49+.389*d.r+.206*grain),
+                     vec3(.241,.133,.058)*(.35+.77*grain),faded);
+            rough=.286+.121*grain+.241*faded;
+            slopes*=.157+.292*faded;
+            metallic=.019;
+        }
+        if(finish==F_FLYING){
+            // The airframe in flight has its original enamel finish. Use UVs
+            // for the small scuffs so they move with the plane.
+            base=pow(tint,vec3(2.2))*(.829+.188*texture(grainMap,st*1.739).r);
+            slopes*=.074;
+            metallic=.141;
+            rough=.27;
+        }
+        if(finish==F_SAFETY){
+            slopes*=.016;
+            base=vec3(.031,.043,.037);
+            metallic=.111;
+            rough=.172;
+        }
+        if(finish==F_PRISM){
+            // A pressed glass lens divides the silver reflector into narrow
+            // vertical facets. Filter the fluting when the whole lamp is small.
+            vec2 q=local*vec2(659.,203.);
+            float resolved=1.-smoothstep(1.2,3.1,fwidth(q.x));
+            float rib=(.68*sin(q.x)+.32*sin(q.x*3.))*resolved;
+            float ridge=abs(fract(q.y*.15915)-.5);
+            float tarnish=smoothstep(.582,.71,dry*.62+d.r*.43);
+            slopes=vec2(.271*rib,.119*cos(q.y)*resolved)+.041*slopes;
+            vec3 crown=vec3(.246,.235,.201)*(.776+.217*rib+ridge*.161);
+            base=mix(crown,vec3(.122,.069,.037),tarnish);
+            rough=.163+.283*tarnish;
+            metallic=.412;
+        }
     }
     float porous=0.;
     float contact=0.;
@@ -585,100 +589,102 @@ void main(){
     }
     #endif
     if(hardSurface)base*=dark*mix(.68,1.16,wear.r)*mix(.83,1.09,dry);
-    if(finish==F_TIN||finish==F_BRASS){
-        // Stamped tin and its winding key were kept above the waterline.
-        // Small local scratches stay put as the tray moves out over the sea.
-        float scuff=texture(grainMap,st*3.719).b;
-        float chip=smoothstep(.654,.817,scuff*.49+.51*maps.b);
-        base=mix(pow(tint,vec3(2.2)),vec3(.39,.337,.265),chip)*(.68+.62*d.r);
-        metallic=finish==F_BRASS?.892:.286+.622*chip;
-        rough=.158+.27*scuff;
-        slopes*=.136;
-    }
-    if(finish==F_OPTIC){
-        base=vec3(.001,.003,.004);
-        metallic=.89;
-        rough=.114;
-        slopes*=.013;
-    }
-    if(finish==F_INSERT){
-        base=pow(texture(diffuseMaps,vec3(st,insertIndex)).rgb,vec3(2.2));
-        rough=paint.r<.5?.51:paint.r>2.5?.638:.194;
-        slopes*=.028;
-        metallic=.037;
-    }
-    if(finish==F_GLAZE||finish==F_FLINT||finish==F_DREGS){
-        // The inside of a cup and its outside see the same stains.
-        vec3 weights=ng*ng;
-        vec3 film=texture(grainMap,p.xy*2.863).rgb*weights.z+
-                  texture(grainMap,p.xz*2.863).rgb*weights.y+
-                  texture(grainMap,p.zy*2.863).rgb*weights.x;
-        vec3 grain=texture(grainMap,p.xy*12.73).rgb*weights.z+
-                   texture(grainMap,p.xz*12.73).rgb*weights.y+
-                   texture(grainMap,p.zy*12.73).rgb*weights.x;
-        float dried=smoothstep(.613,.817,film.r*.316+film.b*.429+.347*grain.g+.32*(grain.r-.6));
-        base=pow(tint,vec3(2.2));
-        rough=.136+.068*grain.b+.276*dried;
-        metallic=.023;
-        slopes*=.037+.187*dried;
-        if(finish==F_GLAZE||finish==F_DREGS&&tint.r>.65){
-            if(finish==F_DREGS){
-                vec2 q=st+vec2(.112,-.043);
-                float r=length(q)+.043*(grain.g-.5)+.095*(film.b-.5);
-                float stain=(1.-smoothstep(.032,.104,abs(r-.619)))*smoothstep(.13,.61,film.r+.277*grain.g);
-                float filmRing=(1.-smoothstep(.39,.65,r))*.432;
-                dried=max(dried,(stain+filmRing)*(.481+.577*grain.g)*smoothstep(.136,.611,film.b));
-            }
-            vec3 coffee=mix(vec3(.087,.031,.01),vec3(.198,.109,.064),grain.r);
-            base=mix(base,coffee,dried*.86)*(.746+.208*film.g+.114*grain.r);
-        }else if(finish==F_FLINT){
-            float path=1.-saturate(dot(ng,v));
-            base=base*(.316+.153*grain.g)*exp(-path*path*2.4);
-            rough=.122+.222*dried;
-            metallic=.144;
-            base=mix(base,vec3(.049,.042,.027)*film.g,dried*.457);
-        }else{
-            float residue=smoothstep(.292,.764,.62*film.g+.318*grain.g);
-            base*=.052+residue*residue*1.08;
-            rough=.131+.416*residue;
-            slopes*=.14+residue;
+    if(finish>=32.){
+        if(finish==F_TIN||finish==F_BRASS){
+            // Stamped tin and its winding key were kept above the waterline.
+            // Small local scratches stay put as the tray moves out over the sea.
+            float scuff=texture(grainMap,st*3.719).b;
+            float chip=smoothstep(.654,.817,scuff*.49+.51*maps.b);
+            base=mix(pow(tint,vec3(2.2)),vec3(.39,.337,.265),chip)*(.68+.62*d.r);
+            metallic=finish==F_BRASS?.892:.286+.622*chip;
+            rough=.158+.27*scuff;
+            slopes*=.136;
         }
-    }
-    if(finish==F_BAKELITE){
-        float stain=texture(grainMap,st*4.36).b;
-        base=pow(tint,vec3(2.2))*(.213+.48*d.g+.32*stain);
-        rough=.166+.21*stain;
-        metallic=.117;
-        slopes*=.052;
-    }
-    if(finish==F_BATH||printInBath){
-        vec2 drift=p.xz*1.144+vec2(.0117,-.0195)*time;
-        vec2 q=texture(grainMap,drift).gb-.5;
-        vec2 current=texture(grainMap,p.xz*2.379-q*.22+vec2(.016*time)).rg-.5;
-        float surge=printAge>0.?smoothstep(0.,.9,printAge)*(1.-smoothstep(1.32,4.75,printAge)):0.;
-        slopes=(current+q*.773)*(.021+.083*surge);
-        rough=.129;
-        metallic=.019;
-        base*=printInBath?1.03:.552;
-    }
-    if(finish==F_BONE){
-        vec2 pith=vec2(p.x+.674*p.y,p.z-.959*p.y);
-        vec3 grain=texture(diffuseMaps,vec3(pith*1.613,10.)).rgb;
-        vec3 detail=texture(grainMap,pith*6.817).rgb;
-        vec3 pores=texture(normalMaps,vec3(pith*2.87,2.)).rgb;
-        float patina=smoothstep(.371,.742,dot(grain,vec3(.411,.37,.219))*.651+.349*detail.g);
-        float age=.841+.136*ng.y+.159*dry;
-        base=pow(tint,vec3(2.2))*age*(.456+.284*patina+.334*detail.b);
-        base*=mix(vec3(.793,.612,.428),vec3(1.),smoothstep(.031,.463,grain.r));
-        rough=.517+.218*grain.g+.087*detail.g;
-        metallic=0.;
-        slopes=(pores.rg-.5)*.283;
-    }
-    if(finish==F_CINDER){
-        base=vec3(.014,.009,.007)*(.25+1.9*d.r);
-        slopes*=.78;
-        metallic=0.;
-        rough=.86;
+        if(finish==F_OPTIC){
+            base=vec3(.001,.003,.004);
+            metallic=.89;
+            rough=.114;
+            slopes*=.013;
+        }
+        if(finish==F_INSERT){
+            base=pow(texture(diffuseMaps,vec3(st,insertIndex)).rgb,vec3(2.2));
+            rough=paint.r<.5?.51:paint.r>2.5?.638:.194;
+            slopes*=.028;
+            metallic=.037;
+        }
+        if(finish==F_GLAZE||finish==F_FLINT||finish==F_DREGS){
+            // The inside of a cup and its outside see the same stains.
+            vec3 weights=ng*ng;
+            vec3 film=texture(grainMap,p.xy*2.863).rgb*weights.z+
+                      texture(grainMap,p.xz*2.863).rgb*weights.y+
+                      texture(grainMap,p.zy*2.863).rgb*weights.x;
+            vec3 grain=texture(grainMap,p.xy*12.73).rgb*weights.z+
+                       texture(grainMap,p.xz*12.73).rgb*weights.y+
+                       texture(grainMap,p.zy*12.73).rgb*weights.x;
+            float dried=smoothstep(.613,.817,film.r*.316+film.b*.429+.347*grain.g+.32*(grain.r-.6));
+            base=pow(tint,vec3(2.2));
+            rough=.136+.068*grain.b+.276*dried;
+            metallic=.023;
+            slopes*=.037+.187*dried;
+            if(finish==F_GLAZE||finish==F_DREGS&&tint.r>.65){
+                if(finish==F_DREGS){
+                    vec2 q=st+vec2(.112,-.043);
+                    float r=length(q)+.043*(grain.g-.5)+.095*(film.b-.5);
+                    float stain=(1.-smoothstep(.032,.104,abs(r-.619)))*smoothstep(.13,.61,film.r+.277*grain.g);
+                    float filmRing=(1.-smoothstep(.39,.65,r))*.432;
+                    dried=max(dried,(stain+filmRing)*(.481+.577*grain.g)*smoothstep(.136,.611,film.b));
+                }
+                vec3 coffee=mix(vec3(.087,.031,.01),vec3(.198,.109,.064),grain.r);
+                base=mix(base,coffee,dried*.86)*(.746+.208*film.g+.114*grain.r);
+            }else if(finish==F_FLINT){
+                float path=1.-saturate(dot(ng,v));
+                base=base*(.316+.153*grain.g)*exp(-path*path*2.4);
+                rough=.122+.222*dried;
+                metallic=.144;
+                base=mix(base,vec3(.049,.042,.027)*film.g,dried*.457);
+            }else{
+                float residue=smoothstep(.292,.764,.62*film.g+.318*grain.g);
+                base*=.052+residue*residue*1.08;
+                rough=.131+.416*residue;
+                slopes*=.14+residue;
+            }
+        }
+        if(finish==F_BAKELITE){
+            float stain=texture(grainMap,st*4.36).b;
+            base=pow(tint,vec3(2.2))*(.213+.48*d.g+.32*stain);
+            rough=.166+.21*stain;
+            metallic=.117;
+            slopes*=.052;
+        }
+        if(finish==F_BATH||printInBath){
+            vec2 drift=p.xz*1.144+vec2(.0117,-.0195)*time;
+            vec2 q=texture(grainMap,drift).gb-.5;
+            vec2 current=texture(grainMap,p.xz*2.379-q*.22+vec2(.016*time)).rg-.5;
+            float surge=printAge>0.?smoothstep(0.,.9,printAge)*(1.-smoothstep(1.32,4.75,printAge)):0.;
+            slopes=(current+q*.773)*(.021+.083*surge);
+            rough=.129;
+            metallic=.019;
+            base*=printInBath?1.03:.552;
+        }
+        if(finish==F_BONE){
+            vec2 pith=vec2(p.x+.674*p.y,p.z-.959*p.y);
+            vec3 grain=texture(diffuseMaps,vec3(pith*1.613,10.)).rgb;
+            vec3 detail=texture(grainMap,pith*6.817).rgb;
+            vec3 pores=texture(normalMaps,vec3(pith*2.87,2.)).rgb;
+            float patina=smoothstep(.371,.742,dot(grain,vec3(.411,.37,.219))*.651+.349*detail.g);
+            float age=.841+.136*ng.y+.159*dry;
+            base=pow(tint,vec3(2.2))*age*(.456+.284*patina+.334*detail.b);
+            base*=mix(vec3(.793,.612,.428),vec3(1.),smoothstep(.031,.463,grain.r));
+            rough=.517+.218*grain.g+.087*detail.g;
+            metallic=0.;
+            slopes=(pores.rg-.5)*.283;
+        }
+        if(finish==F_CINDER){
+            base=vec3(.014,.009,.007)*(.25+1.9*d.r);
+            slopes*=.78;
+            metallic=0.;
+            rough=.86;
+        }
     }
     #if !defined(SALVAGE) && !defined(WINDOW)
         weatherEdges(p,finish,slopes,base,rough,metallic);
@@ -694,67 +700,6 @@ void main(){
     vec3 c=litSurface(base*(1.-.52*metallic),f0,clamp(rough,.10,1.),ng,n,v,p,relief);
     if(ng.y>.59&&distanceToEye<14.&&mass.x>0.)contact=max(contact,soleOcclusion(p));
     c*=1.-.652*contact;
-    if(finish==F_CINDER&&highWater==0.){
-        vec2 q=st*vec2(.637,.915)+tint.b;
-        vec3 fibre=texture(grainMap,q).rgb;
-        vec3 detail=texture(grainMap,q*vec2(6.273,1.81)).rgb;
-        vec3 powder=texture(grainMap,q*vec2(15.31,11.622)).rgb;
-        float cut=smoothstep(.57,.761,tint.g);
-        vec2 end=(st-.5)*vec2(1.02,.957);
-        float rings=length(end)*22.71+.622*fibre.r+.23*detail.b;
-        // Splits follow the fibres along the log. Shorter faults break
-        // off blackened scales. At the cut end the checks are radial.
-        vec2 cell=st*vec2(11.533,6.127)+.83*fibre.rg+.171*detail.gb+.071*powder.rg;
-        float seam=abs(fract(cell.x)-.5);
-        float scale=abs(fract(cell.y-.173*floor(cell.x))-.5);
-        float crack=max(seam,scale*.953);
-        float radial=atan(end.y,end.x+1.e-7)*1.431+.321*fibre.g+.086*detail.r;
-        float endGrain=max(abs(fract(rings)-.5)*.921,abs(fract(radial)-.5));
-        float fracture=mix(crack,endGrain,cut);
-        float glint=smoothstep(.398,.493,fracture);
-        float pigment=detail.b*.327+.378*fibre.b+.178*powder.r+.117*d.r;
-        float flakes=smoothstep(.453,.692,pigment+.047*cut);
-        float fire=tint.r*(.587+.361*fibre.g+.087*sin(time*5.473+tint.b*43.+fibre.b*8.46));
-        float hot=smoothstep(.192,.762,fire+.367*(powder.b-.5)+.586*(fibre.r-.5));
-        float pulse=hot*hot*(.019+glint*(.73+2.481*hot)+.169*(1.-flakes));
-        vec3 ash=mix(vec3(.006,.004,.003),vec3(.187,.165,.129),flakes*flakes)*(.536+.723*powder.b);
-        c=min(vec3(.026,.013,.008),c*.31)+ash*(.391+.531*max(ng.y,0.)+.194*cut);
-        c*=1.-.737*glint;
-        c+=mix(vec3(.706,.013,.001),vec3(3.16,.466,.026),smoothstep(.47,1.84,pulse))*pulse;
-    }
-    if(finish==F_FLINT||finish==F_GLAZE){
-        // Attenuate the reflected sky with the local sky visibility. The
-        // glass also picks up transmitted light from the far wall.
-        float edge=pow5(1.-saturate(dot(ng,v)));
-        vec3 ray=reflect(-v,n);
-        vec3 environment=streetLight(ray,rough);
-        vec3 sheen=min(vec3(1.331),environment)*(.047+.272*edge);
-        c+=sheen*(1.-rough);
-        if(finish==F_FLINT){
-            vec3 through=probeLight(p,-ng,-n).rgb;
-            c+=through*tint*(.047+.19*edge);
-        }
-    }
-    if(finish==F_INSERT&&paint.r>.5&&paint.r<2.5){
-        c=meterLight(base,n,v)+min(c,vec3(.37))*.144;
-    }
-    if(finish==F_OPAL){
-        vec2 uv=vec2(p.x+p.y*.277,p.z-.179*p.y);
-        float dust=texture(grainMap,uv*4.67).r;
-        float haze=.732+.116*dry+.293*dust;
-        float incidence=.517+.583*abs(dot(ng,v));
-        c=mix(tint,vec3(1.),.118)*(1.36*haze*incidence);
-    }
-    if(finish==F_SAFELIGHT){
-        float flutes=.5+.5*sin((p.x+p.z*.31+p.y*.89)*287.);
-        c=vec3(5.84,.139,.023)*(.652+.116*flutes+.461*saturate(dot(ng,v)));
-    }
-    if(finish==F_BATH||printInBath){
-        float glint=pow5(1.-saturate(dot(n,v)));
-        c+=vec3(.047,.006,.002)*(.21+glint*.86);
-    }
-    if(finish==F_FLYING)c+=pow(tint,vec3(2.2))*vec3(.073,.083,.081)*(.627-.317*ng.y);
-    if(finish==43.||finish==69.)c=lodging(p,v,ng,n,c,wear,dry);
     #ifdef SALVAGE
       if(layer==0.){
           vec3 glow=vec3(0.);
@@ -769,117 +714,180 @@ void main(){
           c+=glow;
       }
     #endif
-    if(finish==F_COAT||finish==F_NICKEL||finish==F_PRISM||finish==49.){
-        float polished=1.-smoothstep(.27,.76,rough);
-        float layer=finish==F_COAT?.058:finish==F_NICKEL?.456:finish==49.?.127:.29;
-        float angle=pow5(1.-saturate(dot(ng,v)));
-        vec3 ray=reflect(-v,normalize(mix(ng,n,finish==F_PRISM?.69:.326)));
-        vec3 env=streetLight(ray,rough);
-        c+=env*(layer+.453*angle)*polished;
-    }
-    if(localProbe.w>255.5&&(finish==F_TIN||finish==F_BRASS||finish==F_BAKELITE||finish==F_VINYL)){
-        float polish=1.-smoothstep(.248,.814,rough);
-        float fresnel=pow5(1.-saturate(dot(ng,v)));
-        vec3 reflected=streetLight(reflect(-v,n),rough);
-        float amount=finish==F_BRASS?.342:finish==F_TIN?.158:.034;
-        c+=reflected*(amount+.21*fresnel)*polish;
-    }
-    if(finish==47.||finish==48.){
-        vec3 ray=reflect(-v,normalize(mix(ng,n,finish==47.?.289:.071)));
-        float glass=finish==48.?1.:.326;
-        float visibility=.24+.761*smoothstep(.12,.65,ray.y);
-        float fresnel=.074+pow5(1.-saturate(dot(ng,v)))*.67;
-        vec3 env=skyLight(ray)*visibility;
-        c+=min(env,vec3(.86))*fresnel*glass*(1.129-.516*wear.r);
-    }
-    if(finish>=54.&&finish<=61.){
-        float done=mod(floor(received/exp2(finish-54.)),2.);
-        vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
-        vec3 indicator=mix(amber,vec3(.196,1.573,.713),done);
-        if(finish<58.){
-            float lentils=.5+.5*cos(856.*p.y+196.*(p.z+p.x));
-            float rim=1.-saturate(dot(ng,v));
-            float flutes=mix(1.,.72+.412*lentils,1.-smoothstep(.61,2.73,distanceToEye));
-            indicator*=flutes*mix(.493,1.,smoothstep(.82,2.3,distanceToEye))*mix(1.,.041,smoothstep(.04,.58,rim));
-        }
-        c+=finish==61.?vec3(1.302,.827,.32):indicator;
-    }
-    if(finish==F_POWER)c=mix(vec3(2.27,.56,.056),vec3(.101,2.387,.627),drive);
-    if(finish==F_OPTIC){
-        vec3 R=reflect(-v,n);
-        float edge=pow5(1.-saturate(dot(v,n)));
-        float radius=length(st);
-        vec3 pane=streetLight(R,.149);
-        vec3 colour=.74+.26*cos(vec3(4.,6.,7.)*R.y+vec3(.2,2.7,4.));
-        float front=tint.r>.67?1.:0.;
-        vec2 q=abs(st);
-        float iris=max(max(q.x,q.y),dot(q,vec2(.707)));
-        float rim=smoothstep(.829,.902,radius);
-        float aperture=smoothstep(.361,.412,iris)*front;
-        vec3 irisColour=vec3(.0011,.0023,.0038)+aperture*vec3(.0041,.0046,.0043);
-        vec2 flare=R.xy+vec2(.105,-.319);
-        float bulb=exp(-57.*dot(flare,flare))*smoothstep(.124,.618,max(abs(R.z),abs(R.x)));
-        c=min(c,vec3(1.77))*.46+pane*colour*(.018+edge*.369)+irisColour;
-        c*=mix(1.,.29,front*rim);
-        c+=bulb*vec3(.14,.077,.039)+smoothstep(.952,.983,R.y)*.058;
-    }
-    if(finish==F_WICK){
-        float wick=time*8.54+p.x*13.45+p.z*7.96;
-        c=vec3(4.88,2.327,.517)*(.882+.113*sin(wick)+.131*sin(wick*3.71));
-    }
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
-    if(finish>=F_CURTAIN&&finish<F_PORCH){
-        float on=delivered[int(finish-F_CURTAIN)];
-        vec2 q=st+vec2(.062*v.x-.09*v.z,-.096*v.y);
-        float folds=.57+.112*sin(q.x*84.+q.y)+.173*sin(q.x*53.-q.y*3.);
-        float gap=1.-smoothstep(.013,.09,abs(q.x-.52)-.105*q.y*q.y);
-        vec3 reflection=min(vec3(.47),skyLight(reflect(-v,ng)));
-        vec3 window=mix(vec3(.01,.013,.012),vec3(.539,.284,.109),on);
-        c=window*(.41+.53*dry)*(folds+.37*gap)+reflection*(.047+fres*.54);
-    }
-    if(finish>=F_PORCH&&finish<F_PORCH+3.){
-        c=mix(c*.267,vec3(5.3,2.641,.889),delivered[int(finish-F_PORCH)]);
-    }
-    if(finish==F_DOME)c=mix(c+vec3(.064,.049,.022),vec3(9.78,5.037,1.494),stopPower);
-    if(finish==F_PULL)c+=base*(.017+.039*max(ng.y,0.));
-    if(finish==F_STOP)c=mix(.134*c,(base*vec3(6.89,2.3,.536)+vec3(.408,.036,.009)),stopPower);
-    if(finish==F_CALL)c=mix(vec3(.431,.188,.046),vec3(6.873,3.631,.517),callPower);
-    if(finish==F_ROSE){
-        vec3 panel=texture(diffuseMaps,vec3(st,roseIndex)).rgb;
-        float inside=step(dot(v,roseAxis),0.);
-        float warm=pow(max(0.,dot(-v,sunDir)),73.);
-        vec3 glass=pow(panel,vec3(2.32));
-        vec3 surface=mix(vec3(.041,.053,.067)*skyGain,sunTint,inside);
-        c=c*.074+glass*surface*(.661+warm*5.87);
-        c+=vec3(.006,.009,.013)*pow5(1.-abs(dot(ng,v)));
-    }
-    if(finish==67.)c=radar(st*2.-1.);
-    if(finish==62.)c+=vec3(1.376,1.658,1.603);
-    if(finish==64.||finish==65.||finish==66.){
-        float on=mod(floor(received/32768.),2.);
-        if(finish==64.)c+=mix(vec3(.681,.093,.015),vec3(.083,1.477,.677),on);
-        if(finish==66.){
-            vec3 r=p-lightPoint;
-            float a=dot(normalize(r.xz),normalize(beaconAxis.xz));
-            float lens=pow(abs(a),18.)*exp(-r.y*r.y*1.67);
-            float ring=abs(fract(length(vec2(a,r.y))*19.)-.5);
-            vec3 enamel=vec3(.009,.021,.027)+.047*min(skyLight(reflect(-v,ng)),vec3(1.));
-            c=enamel+beaconTint*on*(.287+(.731+ring)*12.138*lens);
+    if(finish>=32.){
+        if(finish==F_CINDER&&highWater==0.){
+            vec2 q=st*vec2(.637,.915)+tint.b;
+            vec3 fibre=texture(grainMap,q).rgb;
+            vec3 detail=texture(grainMap,q*vec2(6.273,1.81)).rgb;
+            vec3 powder=texture(grainMap,q*vec2(15.31,11.622)).rgb;
+            float cut=smoothstep(.57,.761,tint.g);
+            vec2 end=(st-.5)*vec2(1.02,.957);
+            float rings=length(end)*22.71+.622*fibre.r+.23*detail.b;
+            // Splits follow the fibres along the log. Shorter faults break
+            // off blackened scales. At the cut end the checks are radial.
+            vec2 cell=st*vec2(11.533,6.127)+.83*fibre.rg+.171*detail.gb+.071*powder.rg;
+            float seam=abs(fract(cell.x)-.5);
+            float scale=abs(fract(cell.y-.173*floor(cell.x))-.5);
+            float crack=max(seam,scale*.953);
+            float radial=atan(end.y,end.x+1.e-7)*1.431+.321*fibre.g+.086*detail.r;
+            float endGrain=max(abs(fract(rings)-.5)*.921,abs(fract(radial)-.5));
+            float fracture=mix(crack,endGrain,cut);
+            float glint=smoothstep(.398,.493,fracture);
+            float pigment=detail.b*.327+.378*fibre.b+.178*powder.r+.117*d.r;
+            float flakes=smoothstep(.453,.692,pigment+.047*cut);
+            float fire=tint.r*(.587+.361*fibre.g+.087*sin(time*5.473+tint.b*43.+fibre.b*8.46));
+            float hot=smoothstep(.192,.762,fire+.367*(powder.b-.5)+.586*(fibre.r-.5));
+            float pulse=hot*hot*(.019+glint*(.73+2.481*hot)+.169*(1.-flakes));
+            vec3 ash=mix(vec3(.006,.004,.003),vec3(.187,.165,.129),flakes*flakes)*(.536+.723*powder.b);
+            c=min(vec3(.026,.013,.008),c*.31)+ash*(.391+.531*max(ng.y,0.)+.194*cut);
+            c*=1.-.737*glint;
+            c+=mix(vec3(.706,.013,.001),vec3(3.16,.466,.026),smoothstep(.47,1.84,pulse))*pulse;
         }
-        if(finish==65.){
-            vec2 screen=st*2.-1.;
-            float t=screen.x*12.517+2.23*time;
-            float wave=.114*sin(t*5.)*sin(t*.3)+.035*sin(t*8.619);
-            wave=mix(wave,.49*sin(t)*(.84+.14*sin(t*3.3)),on);
-            float sweep=fract(.814*time-st.x);
-            float trail=exp(-1.948*sweep);
-            float line=abs(screen.y-wave);
-            float stroke=1.-smoothstep(.0,.029+min(.14,fwidth(line)),line);
-            vec2 tick=abs(fract(screen*vec2(5.,4.)+.5)-.5);
-            float grid=1.-smoothstep(.004,.025,min(tick.x,tick.y));
-            vec3 glow=vec3(.066,.713,.397);
-            c=mix(c,.011*glow,.917)+glow*(.036*grid+trail*(stroke+.062*exp(-line*7.)));
+        if(finish==F_FLINT||finish==F_GLAZE){
+            // Attenuate the reflected sky with the local sky visibility. The
+            // glass also picks up transmitted light from the far wall.
+            float edge=pow5(1.-saturate(dot(ng,v)));
+            vec3 ray=reflect(-v,n);
+            vec3 environment=streetLight(ray,rough);
+            vec3 sheen=min(vec3(1.331),environment)*(.047+.272*edge);
+            c+=sheen*(1.-rough);
+            if(finish==F_FLINT){
+                vec3 through=probeLight(p,-ng,-n).rgb;
+                c+=through*tint*(.047+.19*edge);
+            }
+        }
+        if(finish==F_INSERT&&paint.r>.5&&paint.r<2.5){
+            c=meterLight(base,n,v)+min(c,vec3(.37))*.144;
+        }
+        if(finish==F_OPAL){
+            vec2 uv=vec2(p.x+p.y*.277,p.z-.179*p.y);
+            float dust=texture(grainMap,uv*4.67).r;
+            float haze=.732+.116*dry+.293*dust;
+            float incidence=.517+.583*abs(dot(ng,v));
+            c=mix(tint,vec3(1.),.118)*(1.36*haze*incidence);
+        }
+        if(finish==F_SAFELIGHT){
+            float flutes=.5+.5*sin((p.x+p.z*.31+p.y*.89)*287.);
+            c=vec3(5.84,.139,.023)*(.652+.116*flutes+.461*saturate(dot(ng,v)));
+        }
+        if(finish==F_BATH||printInBath){
+            float glint=pow5(1.-saturate(dot(n,v)));
+            c+=vec3(.047,.006,.002)*(.21+glint*.86);
+        }
+        if(finish==F_FLYING)c+=pow(tint,vec3(2.2))*vec3(.073,.083,.081)*(.627-.317*ng.y);
+        if(finish==43.||finish==69.)c=lodging(p,v,ng,n,c,wear,dry);
+        if(finish==F_COAT||finish==F_NICKEL||finish==F_PRISM||finish==49.){
+            float polished=1.-smoothstep(.27,.76,rough);
+            float layer=finish==F_COAT?.058:finish==F_NICKEL?.456:finish==49.?.127:.29;
+            float angle=pow5(1.-saturate(dot(ng,v)));
+            vec3 ray=reflect(-v,normalize(mix(ng,n,finish==F_PRISM?.69:.326)));
+            vec3 env=streetLight(ray,rough);
+            c+=env*(layer+.453*angle)*polished;
+        }
+        if(localProbe.w>255.5&&(finish==F_TIN||finish==F_BRASS||finish==F_BAKELITE||finish==F_VINYL)){
+            float polish=1.-smoothstep(.248,.814,rough);
+            float fresnel=pow5(1.-saturate(dot(ng,v)));
+            vec3 reflected=streetLight(reflect(-v,n),rough);
+            float amount=finish==F_BRASS?.342:finish==F_TIN?.158:.034;
+            c+=reflected*(amount+.21*fresnel)*polish;
+        }
+        if(finish==47.||finish==48.){
+            vec3 ray=reflect(-v,normalize(mix(ng,n,finish==47.?.289:.071)));
+            float glass=finish==48.?1.:.326;
+            float visibility=.24+.761*smoothstep(.12,.65,ray.y);
+            float fresnel=.074+pow5(1.-saturate(dot(ng,v)))*.67;
+            vec3 env=skyLight(ray)*visibility;
+            c+=min(env,vec3(.86))*fresnel*glass*(1.129-.516*wear.r);
+        }
+        if(finish>=54.&&finish<=61.){
+            float done=mod(floor(received/exp2(finish-54.)),2.);
+            vec3 amber=vec3(5.92,1.331,.22)*(.74+.29*sin(time*4.86));
+            vec3 indicator=mix(amber,vec3(.196,1.573,.713),done);
+            if(finish<58.){
+                float lentils=.5+.5*cos(856.*p.y+196.*(p.z+p.x));
+                float rim=1.-saturate(dot(ng,v));
+                float flutes=mix(1.,.72+.412*lentils,1.-smoothstep(.61,2.73,distanceToEye));
+                indicator*=flutes*mix(.493,1.,smoothstep(.82,2.3,distanceToEye))*mix(1.,.041,smoothstep(.04,.58,rim));
+            }
+            c+=finish==61.?vec3(1.302,.827,.32):indicator;
+        }
+        if(finish==F_POWER)c=mix(vec3(2.27,.56,.056),vec3(.101,2.387,.627),drive);
+        if(finish==F_OPTIC){
+            vec3 R=reflect(-v,n);
+            float edge=pow5(1.-saturate(dot(v,n)));
+            float radius=length(st);
+            vec3 pane=streetLight(R,.149);
+            vec3 colour=.74+.26*cos(vec3(4.,6.,7.)*R.y+vec3(.2,2.7,4.));
+            float front=tint.r>.67?1.:0.;
+            vec2 q=abs(st);
+            float iris=max(max(q.x,q.y),dot(q,vec2(.707)));
+            float rim=smoothstep(.829,.902,radius);
+            float aperture=smoothstep(.361,.412,iris)*front;
+            vec3 irisColour=vec3(.0011,.0023,.0038)+aperture*vec3(.0041,.0046,.0043);
+            vec2 flare=R.xy+vec2(.105,-.319);
+            float bulb=exp(-57.*dot(flare,flare))*smoothstep(.124,.618,max(abs(R.z),abs(R.x)));
+            c=min(c,vec3(1.77))*.46+pane*colour*(.018+edge*.369)+irisColour;
+            c*=mix(1.,.29,front*rim);
+            c+=bulb*vec3(.14,.077,.039)+smoothstep(.952,.983,R.y)*.058;
+        }
+        if(finish==F_WICK){
+            float wick=time*8.54+p.x*13.45+p.z*7.96;
+            c=vec3(4.88,2.327,.517)*(.882+.113*sin(wick)+.131*sin(wick*3.71));
+        }
+        if(finish>=F_CURTAIN&&finish<F_PORCH){
+            float on=delivered[int(finish-F_CURTAIN)];
+            vec2 q=st+vec2(.062*v.x-.09*v.z,-.096*v.y);
+            float folds=.57+.112*sin(q.x*84.+q.y)+.173*sin(q.x*53.-q.y*3.);
+            float gap=1.-smoothstep(.013,.09,abs(q.x-.52)-.105*q.y*q.y);
+            vec3 reflection=min(vec3(.47),skyLight(reflect(-v,ng)));
+            vec3 window=mix(vec3(.01,.013,.012),vec3(.539,.284,.109),on);
+            c=window*(.41+.53*dry)*(folds+.37*gap)+reflection*(.047+fres*.54);
+        }
+        if(finish>=F_PORCH&&finish<F_PORCH+3.){
+            c=mix(c*.267,vec3(5.3,2.641,.889),delivered[int(finish-F_PORCH)]);
+        }
+        if(finish==F_DOME)c=mix(c+vec3(.064,.049,.022),vec3(9.78,5.037,1.494),stopPower);
+        if(finish==F_PULL)c+=base*(.017+.039*max(ng.y,0.));
+        if(finish==F_STOP)c=mix(.134*c,(base*vec3(6.89,2.3,.536)+vec3(.408,.036,.009)),stopPower);
+        if(finish==F_CALL)c=mix(vec3(.431,.188,.046),vec3(6.873,3.631,.517),callPower);
+        if(finish==F_ROSE){
+            vec3 panel=texture(diffuseMaps,vec3(st,roseIndex)).rgb;
+            float inside=step(dot(v,roseAxis),0.);
+            float warm=pow(max(0.,dot(-v,sunDir)),73.);
+            vec3 glass=pow(panel,vec3(2.32));
+            vec3 surface=mix(vec3(.041,.053,.067)*skyGain,sunTint,inside);
+            c=c*.074+glass*surface*(.661+warm*5.87);
+            c+=vec3(.006,.009,.013)*pow5(1.-abs(dot(ng,v)));
+        }
+        if(finish==67.)c=radar(st*2.-1.);
+        if(finish==62.)c+=vec3(1.376,1.658,1.603);
+        if(finish==64.||finish==65.||finish==66.){
+            float on=mod(floor(received/32768.),2.);
+            if(finish==64.)c+=mix(vec3(.681,.093,.015),vec3(.083,1.477,.677),on);
+            if(finish==66.){
+                vec3 r=p-lightPoint;
+                float a=dot(normalize(r.xz),normalize(beaconAxis.xz));
+                float lens=pow(abs(a),18.)*exp(-r.y*r.y*1.67);
+                float ring=abs(fract(length(vec2(a,r.y))*19.)-.5);
+                vec3 enamel=vec3(.009,.021,.027)+.047*min(skyLight(reflect(-v,ng)),vec3(1.));
+                c=enamel+beaconTint*on*(.287+(.731+ring)*12.138*lens);
+            }
+            if(finish==65.){
+                vec2 screen=st*2.-1.;
+                float t=screen.x*12.517+2.23*time;
+                float wave=.114*sin(t*5.)*sin(t*.3)+.035*sin(t*8.619);
+                wave=mix(wave,.49*sin(t)*(.84+.14*sin(t*3.3)),on);
+                float sweep=fract(.814*time-st.x);
+                float trail=exp(-1.948*sweep);
+                float line=abs(screen.y-wave);
+                float stroke=1.-smoothstep(.0,.029+min(.14,fwidth(line)),line);
+                vec2 tick=abs(fract(screen*vec2(5.,4.)+.5)-.5);
+                float grid=1.-smoothstep(.004,.025,min(tick.x,tick.y));
+                vec3 glow=vec3(.066,.713,.397);
+                c=mix(c,.011*glow,.917)+glow*(.036*grid+trail*(stroke+.062*exp(-line*7.)));
+            }
         }
     }
     if(hardSurface&&highWater==0.&&mirrorPass<.5&&ng.y>.84&&abs(p.y)<.021&&waterOn>.1){
