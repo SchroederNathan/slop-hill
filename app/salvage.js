@@ -16,7 +16,7 @@ import {anchorBlades,footTrail} from './trample.js'
 import {shedding} from './shedding.js'
 import {branchShadows} from './branch-shadow.js'
 import {culler} from './visibility.js'
-import {decode,placement,enclose} from './scans.js'
+import {compactScan,decode,placement,enclose} from './scans.js'
 
 async function modelData(){
   const data=new Uint8Array(bundles.reduce((n,p)=>n+p.size,0))
@@ -115,7 +115,11 @@ export function populate(view,world,pack){
     if(cover)immutable(cover.mask.geometry)
   }
   for(const {id,meshes} of groups){
-    if(id==='filmstrip_projector_8mm')continue // spools animates the scan on the CPU
+    if(id!==undefined){
+      const live=id==='filmstrip_projector_8mm'
+      for(const [k,mesh] of meshes.entries())compactScan(mesh.geometry,live?null:catalogue[id].lods[k].factor)
+      if(live)continue // spools animates this mesh on the CPU
+    }
     for(const mesh of meshes)immutable(mesh.geometry)
   }
   return {props,depth}
