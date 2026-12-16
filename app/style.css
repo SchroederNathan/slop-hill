@@ -86,7 +86,7 @@ h2{font-size:clamp(40px,7.7vh,84px);line-height:.97;letter-spacing:.006em;text-t
 #toast{font-size:20px;bottom:13%;text-align:center}
 #bearing-label{position:absolute;right:max(4.1vw,env(safe-area-inset-right));top:max(7vh,env(safe-area-inset-top));display:flex;gap:1.1em;color:var(--paper)}
 #bearing-label b{color:var(--gold);font-weight:400}
-#pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:10px}
+#pin{position:absolute;left:0;top:0;display:flex;align-items:center;gap:10px}
 #pin div{width:29px;height:29px;display:grid;place-items:center;transform:rotate(45deg);background:#101413ac;border:1px solid var(--gold);box-shadow:0 1px 7px #0b0b0b66}
 #pin svg{transform:rotate(-45deg);width:18px;color:#ffde98}
 #pin span{position:absolute;top:34px;width:156px;left:-64px;text-align:center;font-size:16px;color:#f8e6c8}

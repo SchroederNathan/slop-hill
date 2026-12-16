@@ -22,6 +22,8 @@ export class Hud {
     this.action=$('#hint span')
     this.location=$('#bearing-label')
     this.symbol=$('#pin span')
+    this.torch=$('[data-action="torch"]')
+    this.use=$('[data-action="use"]')
     this.reset()
   }
   reset(){
@@ -50,7 +52,7 @@ export class Hud {
   speech(id,elapsed,enabled){
     const speech=voices[id]
     const line=speech&&enabled?speech.captions.find(([a,b])=>elapsed>=a&&elapsed<=b):null
-    this.captions.hidden=!line
+    this.captions.toggleAttribute('hidden',!line)
     if(line){
       text(this.captions.firstElementChild,speech.speaker)
       text(this.captions.lastElementChild,line[2])
@@ -65,8 +67,9 @@ export class Hud {
     const elevation=Math.atan2(point[1]-f[1],
       Math.max(1,Math.hypot(point[0]-f[0],point[2]-f[2])*Math.cos(angle)))-f[4]
     const y=side?.44:clamp(.5-.5*k*Math.tan(clamp(elevation,-1.26,1.26))-.061,.235,.69)
-    this.pin.style.left=clamp(x*innerWidth,86,innerWidth-86)+'px'
-    this.pin.style.top=y*innerHeight+'px'
+    // Move the bearing with the camera without laying out the page.
+    const px=clamp(x*innerWidth,86,innerWidth-86)
+    this.pin.style.transform=`translate3d(${px}px,${y*innerHeight}px,0) translate(-50%,-50%)`
     this.pin.classList.toggle('left',side==='left')
     this.pin.classList.toggle('right',side==='right')
     text(this.location.firstElementChild,nameOf(target.id))
@@ -76,7 +79,7 @@ export class Hud {
   draw(f,time,camera,touch,conversation=false){
     const bits=f[12],tuning=f[121]>0||f[133]>0,focus=f[13],riding=!!f[126],interact=focus>=0&&!tuning&&!riding&&!conversation
     this.tuner.render(f,time,touch)
-    this.aim.hidden=tuning||riding||conversation
+    this.aim.toggleAttribute('hidden',tuning||riding||!!conversation)
     this.aim.classList.toggle('active',interact)
     const p=f.pulse
     const near=p.approach>0&&p.approach<=1.89+(p.strike?.16*p.weight:0)
@@ -84,8 +87,8 @@ export class Hud {
     show(this.hint,interact||f[126]>1.8&&f[126]<6.54)
     if(riding)text(this.action,'Finish ride')
     if(interact)text(this.action,focus===4&&f[125]>0?'Let the signal fade…':interaction(focus,bits))
-    $('[data-action="torch"]').classList.toggle('active',!!f[11])
-    $('[data-action="use"]').classList.toggle('active',interact||riding)
+    this.torch.classList.toggle('active',!!f[11])
+    this.use.classList.toggle('active',interact||riding)
     const nav=time<this.taskTime&&!tuning&&!riding
     show(this.task,nav)
     if(nav){
@@ -115,7 +118,7 @@ export class Hud {
     const goal=!tuning&&!riding&&time<this.guideTime&&this.pilot.bearing(f,this.picked)
     show(this.location,goal)
     if(goal){
-      this.pin.hidden=false
+      if(this.pin.hidden)this.pin.hidden=false
       this.direction(f,camera,goal)
     }
     show(this.pin,goal&&focus!==goal.id)
