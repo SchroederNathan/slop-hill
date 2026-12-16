@@ -1,5 +1,5 @@
 import {spindle,radius,bearing,suspension} from '../world/midway.js'
-import {register,readPulse} from './encounters.js'
+import {register,readPulse,visitorCache} from './encounters.js'
 export const start=[4.18,0,85.9,-2.01,.015]
 export async function loadGame(world){
   const response=await fetch('/runtime/slop-hill.wasm')
@@ -19,6 +19,7 @@ export function simulation(game,world,actors=world.haunts,shelters=world.shelter
   for(const block of world.blocks)game.obstacle(...block)
   for(const node of world.signals)game.marker(...node)
   for(const p of world.tripods||[])game.tripod(p.id,...p.here,...p.subject,Math.round(p.power*100))
+  const visitors=actors&&visitorCache(actors.length)
   function frame(){
     const ptr=game.present()
     const snapshot=new Float32Array(game.memory.buffer,ptr,158)
@@ -31,7 +32,7 @@ export function simulation(game,world,actors=world.haunts,shelters=world.shelter
     state.panel={id:s[0],choice:s[1],age:s[2],moves:s[3],error:s[4],accepted:s[5],
       attached:s[6],plugs:Array.from(s.subarray(7,10)),position:s[10],
       roll:!!s[11],latch:!!s[12],still:!!s[13],size:s[14],intent:s[15]}
-    if(actors)state.pulse=readPulse(game,actors.length)
+    if(actors)state.pulse=readPulse(game,actors.length,visitors)
     return state
   }
   function spawn(position=start,progress=0,line=[0,0,0,0],life={}){

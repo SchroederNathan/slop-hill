@@ -20,7 +20,13 @@ export function register(game,actors,shelters){
   for(const {point,radius,requires=0} of shelters)game.haven(...point,radius,requires)
 }
 
-export function readPulse(game,count){
+// The town has many residents outside hearing distance. Keep their last
+// snapshot only while every word of Exact's record stays identical.
+// Cache immutable records separately from the frames kept by the player.
+export function visitorCache(count){
+  return {bits:new Uint32Array((count+1)*32),entries:new Array(count)}
+}
+export function readPulse(game,count,cache){
   const addr=game.pulse()
   const f=new Float32Array(game.memory.buffer,addr,(count+1)*32)
   if(f[0]!==count)throw Error('The exchange has lost count')
@@ -29,14 +35,31 @@ export function readPulse(game,count){
     swingSerial:f[12],shock:f[13],side:f[14],impactType:f[15],impactSerial:f[16],
     pause:f[17],death:f[18],danger:f[19],safe:!!f[20],effort:f[21],loss:f[22],
     target:f[23],mercy:f[24],spent:!!f[25],braced:f[26],pushX:f[27],pushZ:f[28],glance:f[29],approach:f[30],visitors:[]}
+  const words=cache&&new Uint32Array(f.buffer,addr,f.length)
   for(let k=32;k<f.length;k+=32){
+    const slot=k/32-1
+    const quiet=cache&&!f[k+24]
+    if(quiet&&cache.entries[slot]){
+      let i=k
+      while(i<k+32&&words[i]===cache.bits[i])i++
+      if(i===k+32){
+        pulse.visitors.push(cache.entries[slot])
+        continue
+      }
+    }
     const id=f[k]
-    pulse.visitors.push({id,kind:castNames[f[k+1]],x:f[k+2],y:f[k+3],z:f[k+4],yaw:f[k+5],
+    const resident={id,kind:castNames[f[k+1]],x:f[k+2],y:f[k+3],z:f[k+4],yaw:f[k+5],
       scale:f[k+6],seed:id*1.341,attention:f[k+7],gaze:f[k+8],pitch:f[k+9],strike:f[k+10],hand:f[k+11],
       hurt:f[k+12],side:f[k+13],down:f[k+14],stun:f[k+15],cry:f[k+16],still:f[k+17],
       notice:notices[f[k+18]],serial:f[k+19],memory:f[k+20],
       goal:[f[k+21],f[k+22],f[k+23]],awake:!!f[k+24],seen:!!f[k+25],heard:!!f[k+26],
-      route:f[k+27],stuck:f[k+28],enabled:!!f[k+29],sleep:f[k+30],resistance:f[k+31]})
+      route:f[k+27],stuck:f[k+28],enabled:!!f[k+29],sleep:f[k+30],resistance:f[k+31]}
+    if(quiet){
+      Object.freeze(resident.goal)
+      cache.entries[slot]=Object.freeze(resident)
+      for(let i=k;i<k+32;i++)cache.bits[i]=words[i]
+    }
+    pulse.visitors.push(resident)
   }
   return pulse
 }
