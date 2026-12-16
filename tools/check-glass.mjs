@@ -1,16 +1,23 @@
 // Compare the same opaque scene, light and rain at fixed time. Switch the
 // caps on and off and step only the water to isolate the moving menisci.
 import {strict as assert} from 'node:assert'
-import {chromium} from 'playwright'
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+import {driver,launchRenderer} from './render-driver.mjs'
+const browser=await launchRenderer()
 try{
   for(const touch of [false,true]){
-    const page=await browser.newPage({hasTouch:touch,isMobile:touch,viewport:{width:826,height:472}})
+    const page=await browser.newPage({hasTouch:touch,isMobile:touch&&driver!=='firefox',viewport:{width:826,height:472}})
     const errors=[]
-    page.on('console',m=>{if(['error','warning'].includes(m.type()))errors.push(m.text().slice(0,800))})
+    // Firefox reports driver advisories for the initial depth comparison
+    // and WebKit reports unused menu preloads in this offscreen test.
+    // Check the entire load for errors and every glass draw for warnings.
+    let checking=driver==='chromium'
+    page.on('console',m=>{
+      if(m.type()==='error'||checking&&m.type()==='warning')errors.push(m.text().slice(0,800))
+    })
     page.on('pageerror',e=>errors.push(e.message))
     await page.goto('http://127.0.0.1:5174/')
     await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready)
+    checking=true
     const stats=await page.evaluate(()=>{
       lab.freeze(true)
       const {view:v}=lab,r=v.r,u=v.u
@@ -18,7 +25,12 @@ try{
       const copy=r.copyFramebufferToTexture.bind(r)
       let captures=0,wet=true,offset=0
       r.copyFramebufferToTexture=(tex,...args)=>{
-        if(tex===u.transmission.value)captures++
+        if(tex===u.transmission.value){
+          if(tex!==v.haze.texture||r.getRenderTarget()!==v.image)throw Error('Expected shared glass and fog storage')
+          if(tex.type!==v.image.texture.type||tex.image.width!==v.width||tex.image.height!==v.height)
+            throw Error('Stale glass target after resize')
+          captures++
+        }
         return copy(tex,...args)
       }
       v.updateGlass=(t,rain)=>{
@@ -75,7 +87,7 @@ try{
       results.flood=inspect(car)
       return {results,gl:r.getContext().getError()}
     })
-    console.log(touch?'Touch':'Desktop',stats)
+    console.log(driver,touch?'Touch':'Desktop',stats)
     assert.deepEqual(errors,[])
     assert.equal(stats.gl,0)
     const {results:a}=stats

@@ -85,37 +85,29 @@ export function glazing(view,material,vehicles){
     blending:T.CustomBlending,blendEquation:T.MaxEquation,blendSrc:T.OneFactor,blendDst:T.OneFactor,
   })
   view.pendingPrograms?.push(bead)
-  let step,background
+  let step
   u.beadField={value:dummy}
-  u.transmission={value:dummy}
+  // The fog pass overwrites every pixel of this target after all glass
+  // has been drawn. It has the same dimensions, filtering and HDR format
+  // as the camera image, so the two passes can share its storage.
+  u.transmission={value:view.haze.texture}
   u.gatherRain={value:0}
   let needsCopy=false
   // Capture the HDR scene only once, after the opaque pass and before
   // the first pane. Mirror and depth passes never sample this copy.
   material.onBeforeRender=(r,scene,camera)=>{
     if(!needsCopy||camera!==view.camera||r.getRenderTarget()!==view.image)return
-    r.copyFramebufferToTexture(background)
+    r.copyFramebufferToTexture(view.haze.texture)
     needsCopy=false
   }
   return (time,rain)=>{
-    const {width,height}=view.image
-    if(background&&(background.image.width!==width||background.image.height!==height)){
-      background.dispose()
-      background=undefined
-      u.transmission.value=dummy
-    }
-    // A distant pane can be subpixel at the entrance. Prepare the same
-    // targets now so approaching a windscreen cannot allocate them.
+    // Prepare the drop field while the entrance is still hidden.
     const active=rain>.001&&!u.immersed.value&&(!!view.preload||visible())
     needsCopy=active
     u.gatherRain.value=active?rain:0
     if(!active)return
-    if(!background){
-      background=new T.FramebufferTexture(width,height)
-      background.minFilter=background.magFilter=T.LinearFilter
-      background.type=view.image.texture.type
-      u.transmission.value=background
-    }
+    // The first wet frame may also be the first frame after a resize.
+    view.r.initRenderTarget(view.haze)
     step??=makeField(view,bead)
     step(time)
   }
