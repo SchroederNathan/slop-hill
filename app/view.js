@@ -212,7 +212,7 @@ export class View {
     this.leafMeshes=[]
     this.cutout=[]
     this.cutoutCovers=[]
-    const depth=earlyDepth()
+    const depth=earlyDepth(!!this.preload)
     for(const g of world.groups.values()){
       const mesh=new T.Mesh(makeGeometry(g),g.pass==='glass'?window:g.pass==='letters'?enamel:solids)
       mesh.matrixAutoUpdate=false // The district vertices are in world space.
@@ -395,6 +395,9 @@ export class View {
       mirror&&this.reflectionLevel===1?2.18:[1.87,1.29,1,.91][this.detail]
     const scale=bias*(mirror?2.05/this.mirror.height:torch?.00204:sun?.00134:1.05/this.height)
     const trim=(mirror?.704:1)/Math.max(1,Math.sqrt(bias))
+    // At full desktop resolutions even a switchboard key can cover
+    // thousands of shaded pixels. Farther away the extra vertices lose.
+    const fineDepth=pass==='colour'&&this.width*this.height>=900000
     if(!shadow)this.coastalRange(camera.position,mist,mirror)
     for(const {mesh,bounds,hull,range,counts,cover,split} of this.buildings){
       const metres=bounds.distanceToPoint(camera.position)
@@ -409,9 +412,10 @@ export class View {
       if(split)setSurfaceRange(mesh,split,k,counts[k],shadow)
       else districtRange(mesh,0,counts[k])
       if(!shadow&&cover){
-        const {mask,above}=cover
-        mask.visible=!mirror||this.u.mirrorPass.value===1&&this.u.mirrorPlane.value<=0&&above>0
-        districtRange(mask,0,mirror?above:Infinity)
+        const {mask,above,broad,levels}=cover
+        const count=mirror?above:fineDepth&&levels&&d<8?levels[k]:broad
+        mask.visible=count>0&&(!mirror||this.u.mirrorPass.value===1&&this.u.mirrorPlane.value<=0)
+        if(mask.visible)districtRange(mask,0,count)
       }
     }
     this.cast?.prepare(camera,pass)

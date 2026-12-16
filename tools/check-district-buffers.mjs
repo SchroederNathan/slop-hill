@@ -11,11 +11,28 @@ import {splitSurfaces,setSurfaceRange} from '../app/surfaces.js'
 import {packDistricts,districtRange} from '../app/district-buffers.js'
 
 const digest=a=>createHash('sha256').update(a).digest('hex')
-const full=new T.ShaderMaterial(),mapped=new T.ShaderMaterial(),depth=earlyDepth()
+const full=new T.ShaderMaterial(),mapped=new T.ShaderMaterial(),depth=earlyDepth(true)
 const buildings=[]
 for(const g of build().groups.values()){
   const geometry=makeGeometry(g),mesh=new T.Mesh(geometry,full)
   const cover=g.pass==='solid'?depth(mesh,g):null
+  if(cover){
+    // Each depth range must be a subset of the triangles actually
+    // available to shade at that same level, in the same winding.
+    const mask=cover.mask.geometry.index.array
+    assert(cover.above<=cover.broad&&cover.broad<=cover.levels[0])
+    assert.equal(cover.levels.at(-1),mask.length)
+    const source=new Set()
+    assert(Number.isSafeInteger(g.vertices**3))
+    let i=0,j=0
+    const key=(a,k)=>(a[k]*g.vertices+a[k+1])*g.vertices+a[k+2]
+    for(const [k,end] of g.counts.entries()){
+      for(;i<end;i+=3)source.add(key(g.idx,i))
+      const limit=cover.levels[k]
+      assert(limit>=j&&limit%3===0)
+      for(;j<limit;j+=3)assert(source.has(key(mask,j)))
+    }
+  }
   const split=g.pass==='solid'?splitSurfaces(mesh,g,mapped):null
   if(g.pass==='leaf')anchorBlades(geometry)
   const attributes=Object.entries(geometry.attributes).map(([name,a])=>
@@ -65,6 +82,10 @@ for(const {mesh,cover,split,attributes,counts,vertices,sphere,indices,mask} of b
     const start=verify(mask,cover.mask,base)
     districtRange(cover.mask,0,cover.above)
     draw(cover.mask,start,cover.above)
+    for(const count of [cover.broad,...cover.levels]){
+      districtRange(cover.mask,0,count)
+      draw(cover.mask,start,count)
+    }
     districtRange(cover.mask,0,Infinity)
     draw(cover.mask,start,cover.mask.district?mask.length:Infinity)
   }

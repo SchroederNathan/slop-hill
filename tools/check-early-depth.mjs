@@ -82,7 +82,7 @@ try{
         })
         if(!cars)throw Error('Missing vehicles')
       }
-      const result={main:0,mirror:0,masks:0,cutouts:0,pixels:0,changed:0,peak:0}
+      const result={main:0,mirror:0,masks:0,fine:0,cutouts:0,pixels:0,changed:0,peak:0}
       const render=r.render.bind(r)
       r.render=(scene,camera)=>{
         const target=r.getRenderTarget()
@@ -91,7 +91,13 @@ try{
         const masks=[]
         for(const {mesh,cover} of v.buildings){
           if(!mesh.visible||!cover?.mask.visible)continue
-          if((cover.mask.district||cover.mask.geometry.drawRange).count===0)throw Error('Empty depth draw')
+          const {count}=cover.mask.district||cover.mask.geometry.drawRange
+          if(count===0)throw Error('Empty depth draw')
+          if(target===v.mirror&&count!==cover.above)throw Error('Unclipped mirror depth')
+          if(count>cover.broad){
+            if(!eager||!cover.levels?.includes(count))throw Error('Unexpected fine depth range')
+            result.fine++
+          }
           masks.push(cover.mask)
         }
         for(const {mesh,mask} of v.cutoutCovers){
@@ -160,6 +166,7 @@ try{
       if(!portrait){
         v.resize(2560,1440,'native',1)
         for(const i of [0,1,3,4])lab.shot(...poses[i],5.19+i*.47)
+        lab.shot(14.05,.152,15.86,-1.55,-.12,206)
         v.highWater=true
         lab.shot(...poses[1],5.19)
         lab.shot(-1.8,4.6,30,.063,-.34,7.19)
@@ -201,6 +208,7 @@ try{
     // The animated projector needs its CPU vertices at all three levels.
     if(stats.eager)assert.deepEqual(stats.retainedProps,catalogue.filmstrip_projector_8mm.lods.map(l=>l.count))
     assert(stats.main>=12&&stats.mirror>=6&&stats.masks>100)
+    assert(stats.eager?stats.fine>0:stats.fine===0)
     assert(portrait?stats.cutouts===0:stats.cutouts>100)
     assert(stats.changed<stats.pixels*.000001)
     await page.close()
