@@ -43,6 +43,9 @@ export function wildlife(view){
   const models=[0,1,2].map(i=>skin(i,roost.birds.length,surface,depth,scene))
   const axis=new T.Euler(0,0,0,'YXZ'),mat=new T.Matrix4(),scale=new T.Vector3()
   view.torchCamera.layers.enable(4)
+  // Each pose goes straight into the three instance attributes. The
+  // next bird can reuse the same path as soon as those writes finish.
+  const scratch={pos:[0,0,0]}
   view.updateFlock=(frame,t,p)=>{
     const eye=p.toArray()
     view.heard=roost.update(t,eye,frame[9],frame[5])
@@ -51,8 +54,8 @@ export function wildlife(view){
     for(const m of models)m.mesh.count=0
     let close=false
     for(const bird of roost.birds){
-      const {pos,yaw,pitch,roll,flap,tip,spread,tuck,bob,head,nod,breath}=pose(bird,t,eye)
-      const [x,y,z]=pos
+      const {pos,yaw,pitch,roll,flap,tip,spread,tuck,bob,head,nod,breath}=pose(bird,t,eye,scratch)
+      const x=pos[0],y=pos[1],z=pos[2]
       const d2=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2
       if(y<view.u.highWater.value&&view.highWater||d2>260*260||view.skipVehicle!=null)continue
       if(d2<47*47)close=true

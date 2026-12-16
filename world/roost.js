@@ -74,7 +74,7 @@ export function colony(){
 // Each circuit starts and ends on the perch, at rest. Integrate the
 // acceleration ramp, then differentiate the flight path analytically.
 // The bird banks into each turn by atan(lateral acceleration/g).
-export function flight(bird,time){
+export function flight(bird,time,out={pos:[0,0,0]}){
   const {p,yaw,across:a,off:b,lift:h,duration,seed,carried}=bird
   const t=carried?(time+bird.phase)%duration:clamp(time,0,duration)
   const edge=Math.min(t,duration-t)
@@ -96,21 +96,34 @@ export function flight(bird,time){
   const y=carried?h*s+.56*Math.sin(time*.612+seed):
     h*Math.sin(theta*.5)+.961*(1-Math.exp(-3.64*edge))
   const pitch=-Math.atan2(dy,length)*(carried?1:ease(edge/.29))
-  const pos=plus(p,rot([b*(1-c)+push*Math.sin(theta*.5),y,a*s],yaw))
-  const bearing=yaw+Math.atan2(vx,a*c)
-  return {pos,yaw:bearing,pitch,roll:-bank,edge,speed}
+  const dx=b*(1-c)+push*Math.sin(theta*.5),dz=a*s
+  const co=Math.cos(yaw),si=Math.sin(yaw)
+  out.pos[0]=p[0]+(dx*co+dz*si)
+  out.pos[1]=p[1]+y
+  out.pos[2]=p[2]+(dz*co-dx*si)
+  out.yaw=yaw+Math.atan2(vx,a*c)
+  out.pitch=pitch
+  out.roll=-bank
+  out.edge=edge
+  out.speed=speed
+  return out
 }
 
 // Separate the wingbeat from the path. The wrist lags on the downstroke
 // and flexes during recovery. The last few metres include a braking flare.
-export function pose(bird,time,eye){
+export function pose(bird,time,eye,path={pos:[0,0,0]}){
   const {carried,scaleTime,seed,at,p,yaw,look,duration}=bird
   const t=time-at
   const up=carried||t>0&&t<duration
   const next=carried?Infinity:duration-t
   const nearJump=!up&&t<0&&t>-.33
   const walk=nearJump?ease(1+t/.33):0
-  const path=up?flight(bird,carried?time:t):{pos:p,yaw,pitch:0,roll:0,speed:0,edge:0}
+  if(up)flight(bird,carried?time:t,path)
+  else{
+    path.pos[0]=p[0];path.pos[1]=p[1];path.pos[2]=p[2]
+    path.yaw=yaw
+    path.pitch=path.roll=path.speed=path.edge=0
+  }
   const edge=carried?Infinity:path.edge
   const spread=up?ease((edge+.059)/.296):0
   const tuck=up?ease(edge/.621):0
@@ -133,7 +146,18 @@ export function pose(bird,time,eye){
   const scan=Math.tanh(4*Math.sin(time*.99*scaleTime+seed))*.406+.292*Math.cos(seed+time*1.96)
   const head=(turn?turn+.149*scan:scan)*(1-spread)-.397*roll
   const nod=(1-spread)*(.033*breath+.53*Math.pow(Math.max(0,Math.cos(time*1.81+2*seed)),26))
-  return {...path,yaw:direction,pitch:tilt,roll,spread,tuck,flap,tip,bob,head,nod,breath}
+  path.yaw=direction
+  path.pitch=tilt
+  path.roll=roll
+  path.spread=spread
+  path.tuck=tuck
+  path.flap=flap
+  path.tip=tip
+  path.bob=bob
+  path.head=head
+  path.nod=nod
+  path.breath=breath
+  return path
 }
 
 export function flock(){

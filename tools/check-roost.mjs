@@ -42,18 +42,21 @@ for(const b of bird){
   assert(d>.439,b.name+' '+b.id+' passes masonry at '+where)
 }
 const eye=[-38.529,19.33,-46.53]
+const scratch={pos:[0,0,0]}
 let speed=0,roll=0
 for(const b of bird){
   b.at=0
   const duration=b.duration
   for(let i=-1;i<120*duration;i+=3){
     const p=pose(b,i/120,eye)
+    if(i%30===2)assert.deepEqual(pose(b,i/120,eye,scratch),p)
     assert(Object.values(p).flat().every(Number.isFinite))
     speed=Math.max(speed,p.speed)
     roll=Math.max(roll,Math.abs(p.roll))
     assert(p.spread>=0&&p.spread<=1)
   }
   for(const time of [0,duration]){
+    assert.deepEqual(pose(b,time,eye,scratch),pose(b,time,eye))
     const {pos}=pose(b,time,eye),other=pose(b,time+.0001,eye)
     if(!b.carried)assert.deepEqual(pos,b.p)
     assert(Math.hypot(...pos.map((x,i)=>x-other.pos[i]))<.002)
