@@ -8,7 +8,9 @@ vec4 fogTap(vec2 p,int k){
     return readFog(textureLod(scattering,t,0.));
 }
 void main(){
-    float depth=texture(fogDepth,tc).x;
+    // The reflection occupies the lower-left part of the larger
+    // camera target. Only the fog grid spans the full UV rectangle.
+    float depth=texelFetch(fogDepth,ivec2(gl_FragCoord.xy),0).x;
     vec4 q=fogVP*vec4(tc*2.-1.,depth*2.-1.,1.);
     float d=min(fogReach,length(q.xyz/q.w-fogEye));
     float i=min(63.,floor(sqrt(d/fogReach)*64.));
@@ -22,7 +24,7 @@ void main(){
     if(a<.976)f=(1.-pow(max(.00001,a),f))/(1.-a);
     vec4 air=mix(front,back,f);
     #ifdef RETURNING
-        gl_FragColor=vec4(air.rgb+air.a*texture(incidentImage,tc).rgb,1.);
+        gl_FragColor=vec4(air.rgb+air.a*texelFetch(incidentImage,ivec2(gl_FragCoord.xy),0).rgb,1.);
     #else
         gl_FragColor=air;
     #endif

@@ -56,7 +56,7 @@ function solidDepth(view){
   let frame=-1
   function copy(){
     const src=r.getRenderTarget()
-    if(src!==view.image||frame===r.info.render.frame)return
+    if(src!==view.image||view.u.mirrorPass.value||frame===r.info.render.frame)return
     frame=r.info.render.frame
     const {width,height}=src
     if(width!==target.width||height!==target.height){

@@ -67,7 +67,7 @@ try{
       return prepare(camera,pass)
     }
     r.render=(scene,camera)=>{
-      if(!expected||mirrored||r.getRenderTarget()!==v.image)return draw(scene,camera)
+      if(!expected||mirrored||camera!==v.camera||r.getRenderTarget()!==v.image)return draw(scene,camera)
       draw(scene,camera)
       const reference=read()
       u.waterImage.value=v.dummy

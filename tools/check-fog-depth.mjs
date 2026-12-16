@@ -19,6 +19,38 @@ try{
       r.readRenderTargetPixels(target,0,0,target.width,target.height,data)
       return data
     }
+    // Repeat the reflected draw into its own colour and depth textures.
+    // An accidental full-size UV lookup in either input would now sample
+    // a different pixel than the one in the shared camera buffer.
+    const dedicated=v.image.clone(),reference=v.mirror.clone()
+    const render=r.render.bind(r),screen=v.screen.bind(v)
+    let mirrorPixels=0,peak=0,mirrors=0
+    r.render=(scene,c)=>{
+      render(scene,c)
+      if(scene!==v.scene||c!==v.reflected)return
+      dedicated.setSize(v.mirror.width,v.mirror.height)
+      r.setRenderTarget(dedicated)
+      render(scene,c)
+      r.setRenderTarget(v.image)
+    }
+    v.screen=(material,target)=>{
+      screen(material,target)
+      if(material!==fog.returning)return
+      const actual=read(target)
+      reference.setSize(target.width,target.height)
+      u.fogDepth.value=dedicated.depthTexture
+      u.incidentImage.value=dedicated.texture
+      screen(material,reference)
+      u.fogDepth.value=v.image.depthTexture
+      u.incidentImage.value=v.image.texture
+      const expected=read(reference)
+      const a=v.fp?new Float16Array(actual.buffer):actual
+      const b=v.fp?new Float16Array(expected.buffer):expected
+      for(let i=0;i<a.length;i++)peak=Math.max(peak,Math.abs(a[i]-b[i]))
+      mirrorPixels+=target.width*target.height
+      mirrors++
+      r.setRenderTarget(target)
+    }
     const views=[
       [1381,771,'native',-1.82,0,31.8,-.059,.016],
       [991,619,'high',11.93,.152,21.84,-.87,-.038],
@@ -49,11 +81,11 @@ try{
       fog.integrate()
       u.fogLimit.value=mask
       full.dispose()
-      const reference=read(v.haze)
+      const uncapped=read(v.haze)
       let changes=0
       for(let k=0;k<scene.length;k+=4){
-        if(scene[k]!==reference[k]||scene[k+1]!==reference[k+1]||
-           scene[k+2]!==reference[k+2]||scene[k+3]!==reference[k+3])changes++
+        if(scene[k]!==uncapped[k]||scene[k+1]!==uncapped[k+1]||
+           scene[k+2]!==uncapped[k+2]||scene[k+3]!==uncapped[k+3])changes++
       }
       if(changes)changed.push([i,changes])
       pixels+=scene.length/4
@@ -64,11 +96,14 @@ try{
       for(let k=0;k<limits.length;k+=4)saved+=Math.max(0,63-limits[k])
       total+=x*y*64
     }
-    return {views:views.length,pixels,total,saved,changed,error:r.getContext().getError()}
+    dedicated.dispose()
+    reference.dispose()
+    return {views:views.length,pixels,total,saved,changed,mirrors,mirrorPixels,peak,error:r.getContext().getError()}
   },process.env.LARGE==='1')
   console.log(driver,JSON.stringify(result))
   assert.deepEqual(errors,[])
   assert.equal(result.error,0)
   assert.deepEqual(result.changed,[])
+  assert(result.mirrors>=6&&result.mirrorPixels>1000000&&result.peak<=.001)
   assert(result.saved>result.total*.2&&result.saved<result.total*.95)
 }finally{await browser.close()}

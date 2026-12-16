@@ -139,7 +139,7 @@ export class View {
     this.spot=shadow(1)
     this.lastSun=vec(1e5,0,1e5)
     this.image=target(fp,true)
-    this.mirror=target(fp,true)
+    this.mirror=target(fp)
     this.haze=target(fp)
     this.bloom1=target(fp)
     this.bloom2=target(fp)
@@ -470,8 +470,18 @@ export class View {
     const visible=this.waterSurface.visible
     this.waterSurface.visible=false
     this.prepare(c,'mirror')
-    r.setRenderTarget(this.mirror)
+    // The reflected view finishes before the main camera needs its
+    // colour and depth. Use the lower-left part of that same target,
+    // then keep only the fogged reflection for the street and sea.
+    const {image,mirror}=this
+    image.viewport.set(0,0,mirror.width,mirror.height)
+    image.scissor.copy(image.viewport)
+    image.scissorTest=true
+    r.setRenderTarget(image)
     r.render(this.scene,c)
+    image.scissorTest=false
+    image.viewport.set(0,0,image.width,image.height)
+    image.scissor.copy(image.viewport)
     this.waterSurface.visible=visible
     u.waterImage.value=this.fog.reflection(c)
     u.mirrorPass.value=0

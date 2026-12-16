@@ -32,10 +32,11 @@ try{
       const gl=r.getContext()
       if(r.getRenderTarget()!==null||gl.getContextAttributes().depth||gl.getParameter(gl.DEPTH_BITS)!==0)
         throw Error('Unexpected depth buffer on the display canvas')
-      for(const target of [v.image,v.mirror,v.nearSun,v.farSun]){
+      for(const target of [v.image,v.nearSun,v.farSun]){
         r.setRenderTarget(target)
         if(gl.getParameter(gl.DEPTH_BITS)<24)throw Error('Missing offscreen depth precision')
       }
+      if(v.mirror.depthBuffer||v.fog.image!==v.mirror)throw Error('Redundant reflection buffer')
       r.setRenderTarget(null)
       // A shared program source is fine. Sharing a material across these
       // layouts forces Three to rediscover the bindings after every swap.
@@ -87,13 +88,19 @@ try{
       r.render=(scene,camera)=>{
         const target=r.getRenderTarget()
         render(scene,camera)
-        if(scene!==v.scene||target!==v.image&&target!==v.mirror)return
+        if(scene!==v.scene||target!==v.image)return
+        const reflected=camera===v.reflected
+        const {width:w,height:h}=reflected?v.mirror:target
+        const rect=target.viewport
+        if(rect.x||rect.y||rect.z!==w||rect.w!==h||!rect.equals(target.scissor)||
+           target.scissorTest!==reflected||!!v.u.mirrorPass.value!==reflected)
+          throw Error('Unexpected camera viewport or clipping')
         const masks=[]
         for(const {mesh,cover} of v.buildings){
           if(!mesh.visible||!cover?.mask.visible)continue
           const {count}=cover.mask.district||cover.mask.geometry.drawRange
           if(count===0)throw Error('Empty depth draw')
-          if(target===v.mirror&&count!==cover.above)throw Error('Unclipped mirror depth')
+          if(reflected&&count!==cover.above)throw Error('Unclipped mirror depth')
           if(count>cover.broad){
             if(!eager||!cover.levels?.includes(count))throw Error('Unexpected fine depth range')
             result.fine++
@@ -102,20 +109,19 @@ try{
         }
         for(const {mesh,mask} of v.cutoutCovers){
           if(!mesh.visible||!mask.visible)continue
-          if(target!==v.image||mesh.geometry!==mask.geometry||mesh.count!==mask.count||
+          if(reflected||mesh.geometry!==mask.geometry||mesh.count!==mask.count||
              mesh.instanceMatrix!==mask.instanceMatrix)throw Error('Cutout instances diverged')
           masks.push(mask)
           result.cutouts++
         }
         if(!masks.length)return
-        const {width:w,height:h}=target
         const read=()=>{
           const data=new Uint16Array(w*h*4)
           r.readRenderTargetPixels(target,0,0,w,h,data)
           return new Float16Array(data.buffer)
         }
         const {full,cached}=v.coveredProps
-        const func=target===v.image&&v.width*v.height>=900000?EqualDepth:LessEqualDepth
+        const func=!reflected&&w*h>=900000?EqualDepth:LessEqualDepth
         if(full.depthFunc!==func||cached.depthFunc!==func)throw Error('Wrong prop depth comparison')
         const fast=read()
         full.depthFunc=cached.depthFunc=LessEqualDepth
@@ -124,7 +130,7 @@ try{
         const reference=read()
         full.depthFunc=cached.depthFunc=func
         for(const mask of masks)mask.visible=true
-        result[target===v.image?'main':'mirror']++
+        result[reflected?'mirror':'main']++
         result.masks+=masks.length
         result.pixels+=w*h
         for(let j=0;j<fast.length;j+=4){
