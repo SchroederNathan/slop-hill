@@ -41,9 +41,13 @@ function makeField(view,material){
   return time=>{
     const now=Math.floor(time*paneHz)
     if(previous===now)return
-    const ticks=previous<0?1:Math.min(6,Math.max(1,now-previous))
-    previous=now
-    for(let i=0;i<ticks;i++)water.tick()
+    // Upload the initial field behind the loading screen without
+    // consuming the first tick of the actual rainstorm.
+    if(!view.preload){
+      const ticks=previous<0?1:Math.min(6,Math.max(1,now-previous))
+      previous=now
+      for(let i=0;i<ticks;i++)water.tick()
+    }
     g.instanceCount=water.pack(beads.array)
     beads.clearUpdateRanges()
     beads.addUpdateRange(0,g.instanceCount*4)
@@ -100,7 +104,9 @@ export function glazing(view,material,vehicles){
       background=undefined
       u.transmission.value=dummy
     }
-    const active=rain>.001&&!u.immersed.value&&visible()
+    // A distant pane can be subpixel at the entrance. Prepare the same
+    // targets now so approaching a windscreen cannot allocate them.
+    const active=rain>.001&&!u.immersed.value&&(!!view.preload||visible())
     needsCopy=active
     u.gatherRain.value=active?rain:0
     if(!active)return

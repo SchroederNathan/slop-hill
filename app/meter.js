@@ -68,6 +68,8 @@ export function exposureMeter(view){
     u.meter.value=b.texture
     const old=a
     a=b;b=old
-    initialized=true
+    // The hidden wet street must not set the title's starting exposure,
+    // even when temporal antialiasing is disabled.
+    initialized=!view.preload
   }
 }

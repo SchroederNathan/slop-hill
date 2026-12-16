@@ -19,9 +19,26 @@ try{
   const results=await page.evaluate(async()=>{
     const {journey:j,view:v}=lab,gl=v.r.getContext()
     const link=gl.linkProgram.bind(gl)
-    const links=[]
+    const storage=gl.texStorage2D.bind(gl)
+    const links=[],allocations=[]
     let event='entry'
     gl.linkProgram=program=>{links.push(event);link(program)}
+    gl.texStorage2D=(target,levels,format,width,height)=>{
+      if(width*height>=512*512)allocations.push([event,width,height])
+      storage(target,levels,format,width,height)
+    }
+    if(j.started||j.audio.ctx||v.options.rain!=null||v.cast.members.size)throw Error('Stale entrance')
+    lab.freeze(true)
+    v.options.rain=1
+    j.survival.animate(0)
+    lab.draw()
+    if(v.eaves.needs(v.camera.position))throw Error('Missed wet entrance')
+    event='windscreen'
+    lab.shot(3.925,-.116,24.728,-.61512,-.63955,4.33)
+    if(!v.u.gatherRain.value)throw Error('Missed wet glass')
+    gl.texStorage2D=storage
+    v.cast.clear()
+    v.options.rain=null
     const street=[-1.82,0,31.8,-.059,-.117],coast=[-134.4,2.59,-163.657,-.1,-.36]
     const draw=(name,pose,t,flags=0)=>{
       event=name
@@ -54,9 +71,10 @@ try{
     v.highWater=false
     draw('street again',street,19)
     if(silt.visible||boats.visible||v.u.immersed.value)throw Error('Stale water')
-    return {programs:v.r.info.programs.length,links}
+    return {programs:v.r.info.programs.length,links,allocations}
   })
   console.log(driver,results)
   assert.deepEqual(errors,[])
   assert.deepEqual(results.links,[])
+  assert.deepEqual(results.allocations,[])
 }finally{await browser.close()}

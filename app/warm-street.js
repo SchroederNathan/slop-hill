@@ -65,10 +65,28 @@ export function warmStreet(view,dress,rays){
   }
 }
 
+// Spend the hidden frame on the player's view. The dry title has no
+// jacket, rain depth map, ripples or full-size glass transmission copy.
+// Pose the character without ticking Exact or opening the audio device.
+// toTitle clears the cast and resets the camera and temporal history.
+export function warmEntrance(journey,cast){
+  const {view,frame}=journey
+  const rain=view.options.rain
+  view.camera.position.fromArray(frame)
+  view.camera.rotation.set(frame[4],frame[3],0,'YXZ')
+  journey.survival.animate(0)
+  view.options.rain=1
+  view.render(frame,0)
+  view.options.rain=rain
+  view.eaves.reset()
+  view.resetShadows()
+  warmGeometry(view,cast)
+}
+
 // A new district can expose hundreds of buffers at once. A single close
 // encounter can add another 14 MiB. Transfer the heavy geometry while the
-// loading screen is up, after the opening view has uploaded its own meshes.
-export function warmGeometry(view,cast){
+// loading screen is up, after the entrance has uploaded its own meshes.
+function warmGeometry(view,cast){
   const {r,camera,depthMaterial}=view
   const pending=view.preload.geometry
   view.preload=null

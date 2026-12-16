@@ -1,5 +1,5 @@
 import {WebGLRenderer} from 'three'
-import {warmStreet,warmGeometry} from './warm-street.js'
+import {warmStreet,warmEntrance} from './warm-street.js'
 import {wardrobe} from './cast/wardrobe.js'
 import {Company} from './cast/company.js'
 import {loadProps,populate} from './salvage.js'
@@ -129,8 +129,8 @@ async function main(){
   journey=new Journey(sim,world,view,settings,frame)
   journey.audio.samples=samples()
   finishPrograms(propMaterials)
-  journey.draw()
-  if(view.preload)warmGeometry(view,geometry)
+  if(view.preload)warmEntrance(journey,geometry)
+  else journey.draw()
   progress(1)
   await next()
   if(lost)return

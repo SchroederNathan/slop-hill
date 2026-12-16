@@ -28,6 +28,7 @@ export function eaves(view){
   })
   const snap=v=>Math.round(v*n/(2*r))*(2*r)/n
   return {
+    reset(){field.x=field.y=1e5},
     needs(p){
       const x=p.x+p.y*drift[0],z=p.z+p.y*drift[1]
       return Math.abs(x-field.x)>6.71||Math.abs(z-field.y)>6.71
