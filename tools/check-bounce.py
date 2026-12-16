@@ -4,7 +4,6 @@ Run after tools/bake.mjs has written the local triangle stream.
 """
 import json
 import sys
-from PIL import Image
 from pathlib import Path
 import subprocess
 import numpy as np
@@ -38,12 +37,10 @@ ref=np.fromfile('.work/probe-audit.rgb','float32').reshape(m,n,10)
 irr=ref[:,:,:9].reshape(m,n,3,3)
 weights=np.array([.213,.715,.072])
 truth=np.concatenate((ref[:,:,9:],irr@weights),axis=2)
-# Repack as a small real PNG, with six bands of four slices. Add queries
-# on either side of cell boundaries to test trilinear sampling in WebGL.
+# Sample a small volume, including cell centres and positions close to
+# slice boundaries, to test trilinear sampling in WebGL.
 grid=np.array([9,4,6])
 assert np.prod(grid)==m
-q=probe.reshape(grid[1]*grid[2],grid[0],6,4)
-Image.fromarray(np.concatenate(np.moveaxis(q,2,0),axis=1).astype('uint8')).save('.work/probe-audit.png')
 order=np.arange(m)
 centres=np.column_stack([order%9,order//54,(order//9)%6])
 samples=rng.uniform((0,0,0),grid-1,(m,3))

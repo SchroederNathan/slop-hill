@@ -3,7 +3,7 @@ uniform sampler3D shelter;
 uniform sampler3D banks;
 uniform vec3 roomMin;
 uniform vec3 roomScale;
-uniform sampler2D probes;
+uniform highp sampler3D probes;
 uniform vec3 gridDims;
 uniform vec3 gridStart;
 uniform vec3 gridStep;
@@ -62,10 +62,8 @@ float breathDepth(vec3 dir,float a,float b){
 // underside of the ship and holes in the roofs. Sample its zeroth moment.
 float opening(vec3 p){
     vec3 c=clamp((p-gridStart)/gridStep,vec3(0.),gridDims-1.);
-    vec2 a=(c.xz+.5)/gridDims.xz;
-    float y=min(gridDims.y-2.,floor(c.y));
-    vec2 uv=vec2(a.x/6.,(a.y+y)/gridDims.y);
-    float v=mix(textureLod(probes,uv,0.).a,textureLod(probes,uv+vec2(0.,1./gridDims.y),0.).a,c.y-y);
+    vec3 q=(c.xzy+.5)/gridDims.xzy;
+    float v=textureLod(probes,vec3(q.xy,q.z/6.),0.).a;
     return mix(smoothstep(.035,.708,v),1.,smoothstep(18.,24.,p.y));
 }
 

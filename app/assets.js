@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {grid} from '../world/lighting.js'
 import {envelopes} from './airspace.js'
 import {apron,silt} from './silt.js'
 import {layers} from '../world/build.js'
@@ -163,6 +164,26 @@ export async function stack(r,size,suffix,progress,keys=layers,dir="surface",dep
   return tex
 }
 
+// Pack each coefficient as a separate run of heights in a volume texture.
+// The source is six columns by fourteen rows of horizontal slices.
+function lightVolume(r,atlas){
+  const [w,h,d]=grid.dims
+  if(atlas.image.width!==w*6||atlas.image.height!==h*d)throw Error('Unexpected light probe grid')
+  const field=new T.Data3DTexture(null,w,d,h*6)
+  field.source.dataReady=false
+  field.minFilter=field.magFilter=T.LinearFilter
+  field.needsUpdate=true
+  r.initTexture(field)
+  const part=new T.Box2(),at=new T.Vector3()
+  for(let band=0;band<6;band++)for(let row=0;row<h;row++){
+    part.min.set(band*w,row*d)
+    part.max.set((band+1)*w,(row+1)*d)
+    r.copyTextureToTexture(atlas,field,part,at.set(0,0,band*h+row))
+  }
+  atlas.dispose()
+  return field
+}
+
 export async function materials(r,world,reduced,progress){
   const {day,firstReflection,siltIndex,roomIndex,billIndex,insertIndex}=
     streetLayers((n,data)=>silt(world,n,data))
@@ -180,9 +201,10 @@ export async function materials(r,world,reduced,progress){
       // These maps never change. Upload each one as it arrives so the
       // decoded sky, lettering and light maps can be released immediately.
       r.initTexture(t)
+      const map=path==='light/probes.png'?lightVolume(r,t):t
       t.image.close()
       advance()
-      return t
+      return map
     }),
     fetch('/surface/range.bin').then(r=>r.arrayBuffer()),
     fetch('/surface/spindrift.bin').then(r=>r.arrayBuffer()),

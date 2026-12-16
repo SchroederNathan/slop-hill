@@ -1,11 +1,11 @@
 // Called by check-bounce.py with a known probe volume and CPU predictions.
 import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
-import {chromium} from 'playwright'
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+import {launchRenderer} from './render-driver.mjs'
+const browser=await launchRenderer()
 try{
   const page=await browser.newPage()
-  const result=await page.evaluate(async ({grid,sites,normals,image,source})=>{
+  const result=await page.evaluate(async ({grid,sites,normals,coefficients,source})=>{
     const canvas=document.createElement('canvas')
     const w=canvas.width=sites.length,h=canvas.height=normals.length
     const g=canvas.getContext('webgl2',{antialias:false,premultipliedAlpha:false})
@@ -41,23 +41,30 @@ try{
     g.uniform3fv(loc('gridDims'),grid)
     g.uniform3fv(loc('gridStep'),[1,1,1])
     g.uniform3fv(loc('normals'),normals.flat())
-    const bmp=await createImageBitmap(await (await fetch(image)).blob(),{colorSpaceConversion:'none',premultiplyAlpha:'none'})
+    // The reference bake stores all six RGBA coefficients per grid point.
+    // Pack those directly to test trilinear interpolation independently of
+    // the game's PNG loader, including the top and bottom of every band.
+    const [nx,ny,nz]=grid,field=new Uint8Array(coefficients.length)
+    for(let i=0;i<nx*ny*nz;i++)for(let k=0;k<6;k++){
+      const start=(6*i+k)*4
+      field.set(coefficients.slice(start,start+4),4*(k*nx*ny*nz+i))
+    }
     for(const [index,name,filter] of [[0,'probes',g.LINEAR],[1,'sites',g.NEAREST]]){
       g.activeTexture(g.TEXTURE0+index)
-      const t=g.TEXTURE_2D
+      const t=index?g.TEXTURE_2D:g.TEXTURE_3D
       g.bindTexture(t,g.createTexture())
       g.texParameteri(t,g.TEXTURE_MIN_FILTER,filter)
       g.texParameteri(t,g.TEXTURE_MAG_FILTER,filter)
       g.uniform1i(loc(name),index)
       if(index)g.texImage2D(t,0,g.RGB32F,w,1,0,g.RGB,g.FLOAT,new Float32Array(sites.flat()))
-      else g.texImage2D(t,0,g.RGBA,g.RGBA,g.UNSIGNED_BYTE,bmp)
+      else g.texImage3D(t,0,g.RGBA8,nx,nz,6*ny,0,g.RGBA,g.UNSIGNED_BYTE,field)
     }
     g.drawArrays(g.TRIANGLES,0,3)
     const out=new Uint8Array(w*h*4)
     g.readPixels(0,0,w,h,g.RGBA,g.UNSIGNED_BYTE,out)
     return {bytes:[...out],error:g.getError()}
   },{...JSON.parse(readFileSync('.work/probe-audit.json')),
-    image:'data:image/png;base64,'+readFileSync('.work/probe-audit.png','base64'),
+    coefficients:[...readFileSync('.work/probe-audit.rgba')],
     source:readFileSync('app/shaders/probes.glsl','utf8')})
   assert.equal(result.error,0)
   const reference=readFileSync('.work/probe-audit.expected')

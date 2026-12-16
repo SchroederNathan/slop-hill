@@ -1,9 +1,11 @@
-uniform sampler2D probes;
+uniform highp sampler3D probes;
 uniform vec3 gridDims;
 uniform vec3 gridStart;
 uniform vec3 gridStep;
-vec4 probeBand(vec2 uv,float t){
-    return mix(textureLod(probes,uv,0.),textureLod(probes,uv+vec2(0.,1./gridDims.y),0.),t);
+// Heights are consecutive layers within each band. Clamp to cell centres
+// before adding the band offset to keep the interpolation inside its run.
+vec4 probeBand(vec3 q,float band){
+    return textureLod(probes,vec3(q.xy,(q.z+band)/6.),0.);
 }
 vec4 decodeLight(vec4 skyPaths,vec3 solar,vec3 fixtures){
     return vec4(skyPaths.rgb*skyPaths.rgb*skyGain+solar*solar*directGain+fixtures*fixtures,skyPaths.a);
@@ -30,16 +32,13 @@ float skyShape(vec3 m,vec2 diagonal,vec3 n){
 }
 vec4 probeLight(vec3 p,vec3 ng,vec3 n){
     vec3 cell=clamp((p+ng*.42-gridStart)/gridStep,vec3(0.),gridDims-1.);
-    vec2 a=(cell.xz+.5)/gridDims.xz;
-    float y=min(gridDims.y-2.,floor(cell.y));
-    vec2 q=vec2(a.x/6.,(a.y+y)/gridDims.y);
-    float t=cell.y-y;
-    vec4 dome=probeBand(q,t);
-    vec4 sun=probeBand(q+vec2(1./6.,0.),t);
-    vec4 bulbs=probeBand(q+vec2(2./6.,0.),t);
-    vec4 m0=(255.*probeBand(q+vec2(3./6.,0.),t)-128.)/120.;
-    vec4 m1=(255.*probeBand(q+vec2(4./6.,0.),t)-128.)/120.;
-    vec4 m2=(255.*probeBand(q+vec2(5./6.,0.),t)-128.)/120.;
+    vec3 q=(cell.xzy+.5)/gridDims.xzy;
+    vec4 dome=probeBand(q,0.);
+    vec4 sun=probeBand(q,1.);
+    vec4 bulbs=probeBand(q,2.);
+    vec4 m0=(255.*probeBand(q,3.)-128.)/120.;
+    vec4 m1=(255.*probeBand(q,4.)-128.)/120.;
+    vec4 m2=(255.*probeBand(q,5.)-128.)/120.;
     float inv=1./max(.018,dome.a);
     vec2 diagonal=(255.*vec2(sun.a,bulbs.a)-128.)/120.;
     float sky=dome.a*dome.a*skyShape(m0.rgb*inv,diagonal*inv,n);
