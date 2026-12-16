@@ -127,11 +127,25 @@ node tools/check-save.mjs
 - On desktop with Full textures and at least 900,000 pixels, the early depth pass also draws fine opaque details within eight metres at the selected detail level. Zoom adjusts this distance. This lets depth testing discard hidden fragments before shading them.
 - The [character library](cast/README.md) describes the Blender files, glTF clips, bone counts and mesh detail. To regenerate the masters, run the four character scripts in `cast/`, then `node tools/record-cast.mjs`. Run `cast/workshop.py`, `cast/dressing.py` and `cast/proof.py` using Blender in background mode, in that order. Finish with `python3 cast/package.py`. The generator uses Python with NumPy, SciPy, scikit-image, fast-simplification and a C++20 compiler. All of these steps are optional for playing.
 
+### Native frame pacing
+
+Native keeps the drawing buffer at the selected display scale. These optimizations also apply to the other presets when they use the same passes.
+
+- **Light and fog.** The loader copies the six bands of baked light into 84 slices of a 3D texture. Hardware interpolation samples each band once. The fog uses the same volume. Folded streetlamp shadow depths occupy unused alpha channels in surface textures, with borders for filtering. Buildings, props and skinned figures share a single uniform buffer for lights and shadow projections.
+- **Fire.** The detail pass keeps the three closest emitters in the original tie order. The closest visible shadow volume in range can reuse four ray-traced visibility maps. At high pixel densities this reaches 26 metres at normal zoom. Other active sources and photographic exposures still trace the scene geometry directly. Fire and smoke read the solid scene depth while its framebuffer attachment is temporarily unbound.
+- **Characters and scenery.** Reuse unchanged sleeping snapshots and skip the skeleton transform pass for inactive figures. A rig uploads one pose for all cameras and keeps the last visible pose for motion vectors. Static scans retain the original fixed-point vertices and UVs. Only changed instance matrices need to be uploaded.
+- **Navigation and menus.** The survey builds a compressed index of the shortest exits towards landmarks. The original survey still works if the index is missing or incomplete. The radio and directions update without forcing layout every frame. The opening gradients fade in the final colour pass over 650 ms, outside the temporal history. Reduced motion skips the transition.
+
 ### Verification
 
     npm test
     npm run build
     node tools/check-texture-pages.mjs
+    node tools/check-lamp-depth.mjs
+    node tools/check-packed-scans.mjs
+    node tools/check-bearings.mjs
+    node tools/check-visitor-frames.mjs
+    node tools/check-sleeping-rigs.mjs
     node tools/check-save.mjs
     node tools/check-rest.mjs
     node tools/check-register.mjs
@@ -161,6 +175,15 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-impressions.mjs
     node tools/check-sound-preparation.mjs
     node tools/check-audio-output.mjs
+    node tools/check-quiet.mjs
+    node tools/check-entry-shade.mjs
+    TALL=1 node tools/check-entry-shade.mjs
+    node tools/check-tuner.mjs
+    node tools/check-probe-volume.mjs
+    node tools/check-street-lights.mjs
+    node tools/check-incidence.mjs
+    node tools/check-flame.mjs
+    node tools/check-umbra.mjs
     node tools/check-horizon.mjs
     node tools/check-contact-field.mjs
     LARGE=1 node tools/check-fog-depth.mjs
@@ -188,6 +211,10 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-print.mjs
     W=1920 H=1080 QUALITY=balanced node tools/profile-night.mjs
     W=1920 H=1080 QUALITY=eco node tools/profile-night.mjs
+
+The shared browser driver silences live audio at the output and sets test video volume to zero. Decoding, the audio clock, offline mixes, in-game controls and the host volume are unchanged. Use `DRIVER=webkit` or `DRIVER=firefox` for the cross-browser lighting, entry and sound checks.
+
+`check-probe-volume` reads back every byte of the 84 light slices. `check-street-lights` checks the driver’s uniform offsets and live values in the main and reflected scene. With the local triangle stream from `tools/bake.mjs`, run `python3 tools/check-bounce.py` for the independent irradiance comparison. It generates the `check-probes` fixtures and runs the WebGL sampler test.
 
 The browser playthrough builds an instrumented copy in `.work/rehearsal` for steering feedback. Publish only `dist/`. The production build splits lighting and geometry into checked pieces. It also packs the WebP textures into separate downloads for each size. Full keeps the original files. Reduced uses smaller maps made at build time, so the browser only requests the size it needs. The material channels retain their independent values to keep normal maps sharp. `node tools/check-texture-pages.mjs` verifies the images, channels and alpha masks. `node tools/check-asset-pages.mjs` simulates truncated and corrupt downloads in both sizes. After publishing to Pages, run `node tools/pages.mjs` and `node tools/check-release.mjs` to compare each public response with the local build.
 
@@ -224,7 +251,7 @@ done
 node tools/check-profile-frames.mjs "$(basename "$before" .js)-" "$(basename "$after" .js)-"
 ```
 
-The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. The comparison checks matching PNGs in `.work/shots/` from the same run order. It rejects different dimensions, missing scenes or a change of more than 2 out of 255 in any RGB channel at over 0.1% of a scene’s pixels. Use a baseline with the same ambient occlusion algorithm for this check. The example uses `b9f6616`, which includes the current contact shadow pattern. Run both captures on the same machine with the same driver. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
+The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. Fixed-tick captures clear the opening fade before advancing the simulation. The comparison checks matching PNGs in `.work/shots/` from the same run order. It rejects different dimensions, missing scenes or a change of more than 2 out of 255 in any RGB channel at over 0.1% of a scene’s pixels. Use a baseline with the same ambient occlusion algorithm for this check. The example uses `b9f6616`, which includes the current contact shadow pattern. Run both captures on the same machine with the same driver. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
 
 High and Ultra ambient occlusion trace every drawing-buffer pixel. A 3 × 3 pattern distributes angles and radial offsets over twelve phases. Adjacent pixels share contact shadows only across connected surfaces with similar normals. An unobstructed pair of horizon rays contributes zero, so the shader skips the integral in that case. The next temporal output serves as scratch space while the previous frame stays intact. The lens integration for photographs still traces each ray independently.
 
