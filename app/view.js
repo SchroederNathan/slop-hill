@@ -25,6 +25,7 @@ import {messenger} from './messenger.js'
 import {peal} from './bell.js'
 import {rose} from '../world/parish.js'
 import {grades,layers,maxLookouts} from '../world/build.js'
+import {splitSurfaces,setSurfaceRange} from './surfaces.js'
 import {earlyDepth} from './early-depth.js'
 import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
@@ -201,6 +202,7 @@ export class View {
     // Keep one material per vertex layout so switching between a building,
     // an instance and a tinted vehicle never rebuilds that list. All use u.
     const solids=this.solids=material(this)
+    const mapped=material(this,{defines:{MAPPED:1}})
     this.instancedSolids=material(this)
     const paint=material(this)
     const enamel=material(this,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
@@ -233,8 +235,9 @@ export class View {
       const hull=bounds.clone().expandByScalar(g.pass==='leaf'?1.47:.356)
       mesh.fireBounds=hull
       const cover=g.pass==='solid'?depth(mesh,g):null
-      this.buildings.push({mesh,bounds,hull,range:g.range,counts:g.counts,cover})
       this.add(mesh,0,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
+      const split=g.pass==='solid'?splitSurfaces(mesh,g,mapped):null
+      this.buildings.push({mesh,bounds,hull,range:g.range,counts:g.counts,cover,split})
     }
     this.updateGlass=glazing(this,window,world.vehicles)
     // Transparent draws remain depth-sorted. Either kind of glass can
@@ -404,7 +407,7 @@ export class View {
     const scale=bias*(mirror?2.05/this.mirror.height:torch?.00204:sun?.00134:1.05/this.height)
     const trim=(mirror?.704:1)/Math.max(1,Math.sqrt(bias))
     if(!shadow)this.coastalRange(camera.position,mist,mirror)
-    for(const {mesh,bounds,hull,range,counts,cover} of this.buildings){
+    for(const {mesh,bounds,hull,range,counts,cover,split} of this.buildings){
       const metres=bounds.distanceToPoint(camera.position)
       const d=metres/zoom
       const close=metres<reach&&(!range||d<range*trim)
@@ -414,7 +417,8 @@ export class View {
       const limit=d*scale*(1+mist*Math.max(0,metres-9)/27)
       let k=grades.length-1
       while(k>0&&limit>grades[k])k--
-      mesh.geometry.setDrawRange(0,counts[k])
+      if(split)setSurfaceRange(mesh,split,k,counts[k],shadow)
+      else mesh.geometry.setDrawRange(0,counts[k])
       if(!shadow&&cover){
         const {mask,above}=cover
         mask.visible=!mirror||this.u.mirrorPass.value===1&&this.u.mirrorPlane.value<=0&&above>0

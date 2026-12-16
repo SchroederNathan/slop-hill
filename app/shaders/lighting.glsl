@@ -182,7 +182,7 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 
             #endif
             visibility=min(visibility,figureShadow(id,p,ng));
             result+=light*(brdf(base,f0,n,v,l,max(.28,rough))+.073*base)*attenuation(.158+d2,r)*mix(.084,1.,visibility);
-            #if !defined(SALVAGE) && !defined(FIGURE)
+            #if !defined(SALVAGE) && !defined(FIGURE) && !defined(MAPPED)
             // The bath reflects the whole red dome, including its wire guard.
             if(rough<.144&&ng.y>.93&&(paint.a==F_BATH||paint.a==F_BILL&&paint.g==3.)){
                 vec3 ray=reflect(-v,n);

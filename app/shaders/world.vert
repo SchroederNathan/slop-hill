@@ -59,7 +59,7 @@ void main(){
       if(ink.a==F_COAT)paint.rgb*=instanceColor;
       localProbe=vec4(pos-instanceMatrix[3].xyz-vec3(0.,1.158,0.),cell);
     #endif
-    #ifndef SALVAGE
+    #if !defined(SALVAGE) && !defined(MAPPED)
       if(ink.a==F_PRISM)st=position.xy;
       if(ink.a==F_DRIVE){
         worldPos.y-=drive*smoothstep(1.33,1.47,worldPos.y)*.344;

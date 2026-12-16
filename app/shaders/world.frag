@@ -170,13 +170,18 @@ void main(){
     vec3 v=eye/distanceToEye;
     float layer=floor(paint.a+.5);
     float finish=layer;
-    #ifndef SALVAGE
-      if(finish>=32.)layer=finish==43.||finish==50.||finish==51.||finish==53.?19.:6.;
-    #else
+    #ifdef SALVAGE
       finish=-1.;
     #endif
-    if(finish==F_CINDER)layer=12.;
-    bool printed=finish>=44.&&finish<=46.||finish==F_STOP||finish==F_BILL;
+    #if defined(MAPPED) || defined(SALVAGE)
+      const bool special=false;
+      const bool printed=false;
+    #else
+      bool special=finish>=32.;
+      if(special)layer=finish==43.||finish==50.||finish==51.||finish==53.?19.:6.;
+      if(finish==F_CINDER)layer=12.;
+      bool printed=finish>=44.&&finish<=46.||finish==F_STOP||finish==F_BILL;
+    #endif
     vec2 local=printed?vec2(p.x+.71*p.z,p.y-p.z*.59)*.69:st;
     vec3 relief=vec3(1.);
     vec2 screenX=dFdx(local),screenY=dFdy(local);
@@ -192,7 +197,7 @@ void main(){
     vec3 d=texel.rgb;
     vec3 maps=textureGrad(normalMaps,vec3(uvMaterial,layer),screenX,screenY).rgb;
     vec3 tint=paint.rgb/255.;
-    if(finish==43.||finish==69.)tint=vec3(.351,.367,.343);
+    if(special&&(finish==43.||finish==69.))tint=vec3(.351,.367,.343);
     vec2 stainUV=vec2(p.x+p.z*.86,p.y-p.z*.68+p.x*.11);
     vec3 wear=texture(grainMap,stainUV*.107).rgb;
     float dry=texture(grainMap,stainUV*.713).y;
@@ -203,9 +208,8 @@ void main(){
     float dark=1.;
     vec2 slopes=(maps.rg*2.-1.)*(printed?.26:1.);
     bool printInBath=finish==F_BILL&&paint.g>2.5&&paint.g<3.5;
-    // The first 32 finishes are ordinary mapped surfaces. Let those
-    // fragments pass the specialty materials in one branch per stage.
-    if(finish>=32.){
+    // Districts with only the 32 mapped finishes compile out these stages.
+    if(special){
         if(finish>=32.&&finish<38.){
             // Runoff from the bulwarks exposes red oxide along the welds.
             vec2 q=st*4.87;
@@ -428,7 +432,7 @@ void main(){
         rough=.267+.367*shelf;
     }
     #else
-    if(finish==F_FOREST){
+    if(special&&finish==F_FOREST){
         // Vertex colours encode forest cover, worn footpaths and the
         // conservatory floor. Submetre variation hides the grid along edges.
         vec3 noise=texture(grainMap,p.xz*vec2(.158,.222)).rgb;
@@ -458,7 +462,7 @@ void main(){
         rough=.617+.263*natural;
         porous=natural*(1.-.6*marks);
     }
-    if(finish==51.){
+    if(special&&finish==51.){
         float edge=max(abs(st.x-.5),abs(st.y-.5));
         float seam=smoothstep(.479,.487,edge)+.336*smoothstep(.488,.499,abs(fract(st.x*4.0)-.5));
         float rib=sin(st.x*1131.)*sin(st.y*968.)*(1.-smoothstep(.78,2.6,distanceToEye));
@@ -468,7 +472,7 @@ void main(){
         metallic=0.;
         slopes*=.35;
     }
-    if(finish==53.){
+    if(special&&finish==53.){
         float yarn=.47+.36*sin(st.x*891.)+.17*sin(st.y*1497.);
         float weave=mix(yarn,.51,smoothstep(.52,1.9,distanceToEye));
         base=pow(tint,vec3(2.2))*(.214+d.g*.556+.097*weave)*(.81+.32*wear.g);
@@ -476,7 +480,7 @@ void main(){
         metallic=0.;
         slopes*=.41;
     }
-    if(finish==11.||finish==16.||finish==50.){
+    if(finish==11.||finish==16.||special&&finish==50.){
         // Shattered pavement, worn paint and leaf mould share the same
         // fracture field, so cracks keep going through a road marking.
         vec3 field=texture(grainMap,p.xz*vec2(.043,.068)).rgb;
@@ -497,7 +501,7 @@ void main(){
         float edge=.219*bed.g+.071*fines-.141*wake;
         float dirt=smoothstep(.563,.768,field.r+warp.y*.177+.245*(dry-.5)+edge);
         float chips=smoothstep(.537,.822,field.g+.28*(wear.g-.5)+.385*(dry-.5)+.174*fines-.066*wake);
-        if(finish==50.){
+        if(special&&finish==50.){
             vec3 scratch=texture(grainMap,p.xz*1.356).rgb;
             float pigment=.312*scratch.r+.282*dry+.19*wear.g+.216*field.r;
             if(pigment<.428+.321*crack*broken+.214*dirt+.078*chips)discard;
@@ -589,7 +593,7 @@ void main(){
     }
     #endif
     if(hardSurface)base*=dark*mix(.68,1.16,wear.r)*mix(.83,1.09,dry);
-    if(finish>=32.){
+    if(special){
         if(finish==F_TIN||finish==F_BRASS){
             // Stamped tin and its winding key were kept above the waterline.
             // Small local scratches stay put as the tray moves out over the sea.
@@ -716,7 +720,7 @@ void main(){
     #endif
     float facing=max(0.,dot(n,v));
     float fres=pow5(1.-facing);
-    if(finish>=32.){
+    if(special){
         if(finish==F_CINDER&&highWater==0.){
             vec2 q=st*vec2(.637,.915)+tint.b;
             vec3 fibre=texture(grainMap,q).rgb;
