@@ -243,14 +243,39 @@ def web():
     copyfile(mix/'trailer.vtt',out/'trailer.vtt')
 
 
+def square_cover(still):
+    # Centre the type over the wet street. Keep the phone and the dial's
+    # reflection at the very bottom clear, even in a small thumbnail.
+    word = Image.open('public/type/slop-hill.webp').convert('RGBA')
+    w = round(.416*width)
+    h = round(w*word.height/word.width)
+    position = ((width-w)//2, round(.587*height))
+    mark = word.resize((w,h),Image.Resampling.LANCZOS)
+    mask = Image.new('L',still.size)
+    mask.paste(mark.getchannel('A'),position)
+    soft = mask.resize((width//4,height//4),Image.Resampling.LANCZOS)
+    cover = still.copy()
+    for radius,colour,strength in [(.009,(3,7,8),1.9),(.002,(208,186,142),.082)]:
+        light = soft.filter(ImageFilter.GaussianBlur(width*radius))
+        light = light.resize(still.size,Image.Resampling.BICUBIC)
+        cover.paste(colour,mask=light.point(lambda v: min(172,v*strength)))
+    cover.paste(mark,position,mark)
+    return cover.resize((web_width,web_height),Image.Resampling.LANCZOS)
+
+
 def assets():
     # The lit call box on the second pulse leaves room for the title.
     assert cuts[0]['scene']=='square'
-    data = sp.check_output(ffmpeg+['-ss',str(37/fps),'-i',str(movie),'-frames:v','1',
-                                  '-f','rawvideo','-pix_fmt','rgb24','pipe:1'])
+    if square and (plates/'square.mkv').is_file():
+        # Take RGB straight from the camera before H.264 chroma subsampling.
+        # Frame 37 and frame 0 have the same grade within this opening take.
+        still_source = source('square')+['-vf',"select='eq(n,37)',format=gbrp16le,"+grade]
+    else:
+        still_source = ffmpeg+['-ss',str(37/fps),'-i',str(movie),'-pix_fmt','rgb24']
+    data = sp.check_output(still_source+['-frames:v','1','-f','rawvideo','pipe:1'])
     still = Image.frombytes('RGB',(width,height),data)
     if square:
-        still.save(out/'SLOP-HILL-1x1.png')
+        square_cover(still).save(out/'SLOP-HILL-1x1-cover.png',optimize=True)
         return
     poster = out/'poster.webp'
     still.thumbnail((2880,1296),Image.Resampling.LANCZOS)
