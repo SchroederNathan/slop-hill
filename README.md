@@ -306,6 +306,26 @@ Use `CONTINUE=1 node tools/trailer-shoot.mjs` to resume a capture with the same 
 
 The edit writes `exports/SLOP-HILL.mp4`, its optional embedded subtitles and a matching SRT file. The `site` argument also refreshes the web movie, WebVTT, poster and both file hashes. Verification decodes both editions and checks frame uniqueness, timestamps, the two creature appearances, lighting cues, sound levels, the three silences and caption timing.
 
+#### Square trailer
+
+The 1:1 edition uses a separate camera for each of the fourteen shots. `tools/trailer-square.json` sets the field of view and the initial and final camera angles in degrees. The square edit shares the original cut times and sound mix. It keeps the widescreen film and the Pages player intact.
+
+With the same development server running, use the following commands. If the audio and captions are already in `.work/slop-hill-30-mix/`, skip the score step.
+
+```sh
+SQUARE=1 CONTINUE=1 node tools/trailer-shoot.mjs
+python3 tools/trailer-score.py
+SQUARE=1 python3 tools/trailer-edit.py
+SQUARE=1 python3 tools/check-trailer.py
+```
+
+The square takes live under `.work/slop-hill-square-30-2160/`. Look in `exports/SLOP-HILL-1x1/` for the finished files.
+
+- `SLOP-HILL-1x1-1080.mp4` is the 1,080 × 1,080 upload. Use `SLOP-HILL-1x1-cover.png` for the thumbnail and `trailer.vtt` for optional sound captions.
+- `SLOP-HILL-1x1-2160.mp4` is the 2,160 × 2,160 master. It includes a switchable caption track and comes with a matching SRT file.
+
+For a quick draft, set `W=720` alongside `SQUARE=1` when recording, editing and checking. Add `SAMPLES=8` only when recording the draft. The editor saves draft files beside their takes.
+
 #### Releasing to Pages
 
 A fresh checkout builds the HD edition. To include the current 4K master without recording again, put [the release MP4](https://slop-hill.pages.dev/SLOP-HILL-4K.mp4) at `exports/SLOP-HILL.mp4` before running `npm run build`. The build checks both files against `tools/trailer-hashes.json`, splits the original master into 12 MiB assets below the Pages limit and enables the quality selector. Only the two movie URLs go through the Pages Function. It serves the start of HD from one file and uses 2 MiB pieces for later seeks. It streams just the requested byte range for either edition. All game assets stay static.
