@@ -70,6 +70,10 @@ function reserve(g,n){
   if(g.capacity>=n)return
   const size=Math.max(48,g.capacity*2)
   function grow(buffer,Type,components){
+    // The batch exclusively owns each store. Retire the previous
+    // allocation as it grows, before the next collection.
+    if(buffer?.buffer.transferToFixedLength)
+      return new Type(buffer.buffer.transferToFixedLength(size*components*Type.BYTES_PER_ELEMENT))
     const a=new Type(size*components)
     if(buffer)a.set(buffer)
     return a
