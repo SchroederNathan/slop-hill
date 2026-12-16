@@ -10,6 +10,8 @@ import {has,intercepts} from '../app/story.js'
 const folder='.work/rehearsal'
 const dev=process.env.LIVE_DEV
 const shots=process.env.SHOTS
+const quality=process.env.QUALITY
+const viewport={width:Number(process.env.W||1280),height:Number(process.env.H||720)}
 if(!dev){
   // A separate output keeps a run alive through edits and HMR. Never
   // deploy this instrumented build. The public build has no lab object.
@@ -20,7 +22,11 @@ const errors=[]
 mkdirSync('.work/shots',{recursive:true})
 const start=Date.now()
 try{
-  const page=await browser.newPage({viewport:{width:1280,height:720}})
+  const page=await browser.newPage({viewport})
+  if(quality)await page.addInitScript(quality=>{
+    const key='the-bell-below/settings'
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify({quality,targetFps:'off'}))
+  },quality)
   page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
   page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1608))})
   const shot=name=>shots&&page.screenshot({path:'.work/shots/live'+name+'.png'})
@@ -32,6 +38,44 @@ try{
   })
   await page.goto(dev?'http://127.0.0.1:5174/':'http://localhost/')
   await when(()=>document.documentElement.dataset.ready&&window.lab,null,56000)
+  // Time consecutive gameplay frames across the entire shift, including
+  // conversations, close-ups and the return. Keep menu time separate.
+  if(quality){
+    const setup=await page.evaluate(()=>{
+      const {journey:j,view:v}=lab
+      const {width,height}=v,gl=v.r.getContext()
+      const gaps=[],intervals=[]
+      let last,links=0,resizes=0
+      const link=gl.linkProgram.bind(gl)
+      gl.linkProgram=program=>{links++;link(program)}
+      const sample=now=>{
+        if(j.mode==='play'){
+          if(last!==undefined){
+            const dt=now-last
+            intervals.push(dt)
+            if(dt>50.5)gaps.push({frame:intervals.length,ms:+dt.toFixed(1),event:j.frame[14],panel:j.frame.panel.id})
+          }
+          if(v.width!==width||v.height!==height)resizes++
+          last=now
+        }else last=undefined
+        requestAnimationFrame(sample)
+      }
+      requestAnimationFrame(sample)
+      window.shiftReport=trace=>{
+        const sorted=intervals.toSorted((a,b)=>a-b)
+        const frames=sorted.length,total=intervals.reduce((a,b)=>a+b,0)
+        const q=p=>+sorted[Math.floor((frames-1)*p)].toFixed(1)
+        return {frames,wallMs:Math.round(total),fps:+(1000*frames/total).toFixed(2),
+          p95:q(.95),p99:q(.99),max:q(1),over50:gaps.length,over100:gaps.filter(g=>g.ms>100.5).length,
+          resizes,links,gl:gl.getError(),gaps,intervals:trace?intervals.map(t=>+t.toFixed(1)):null}
+      }
+      return {width,height,quality:j.settings.quality,adaptive:j.settings.targetFps,textures:j.display.loadedTextures}
+    })
+    console.log('Render',JSON.stringify(setup),browser.version())
+    assert.equal(setup.quality,quality)
+    assert.equal(setup.adaptive,'off')
+    if(quality==='native')assert.deepEqual(setup,{...viewport,quality,adaptive:'off',textures:'full'})
+  }
   await page.click('#enter')
   const locked=()=>when(()=>document.pointerLockElement&&!document.hidden)
   await locked()
@@ -161,6 +205,13 @@ try{
       await operate(id,await move(id))
     }
     await page.waitForSelector('#ending',{timeout:42000})
+    if(quality){
+      const {gaps,intervals,...stats}=await page.evaluate(trace=>window.shiftReport(trace),process.env.INTERVALS==='1')
+      console.log('Shift',JSON.stringify(stats))
+      console.log('Gaps',JSON.stringify(gaps))
+      if(intervals)console.log('Intervals',JSON.stringify(intervals))
+      assert(stats.frames>0&&stats.gl===0&&stats.resizes===0)
+    }
     await shot('Saved')
     await page.click('#ending [data-resume]')
     await locked()
