@@ -13,8 +13,9 @@ try{
   if(process.env.BUNDLE)await page.route('**/app/main.js*',route=>route.fulfill({
     path:process.env.BUNDLE,contentType:'text/javascript',
   }))
-  await page.addInitScript(()=>localStorage.setItem('the-bell-below/settings',
-    JSON.stringify({quality:'native',targetFps:'off'})))
+  await page.addInitScript(switchPreset=>localStorage.setItem('the-bell-below/settings',
+    JSON.stringify(switchPreset?{quality:'high',fireShadows:false}:{quality:'native',targetFps:'off'})),
+    !!process.env.SWITCH_PRESET)
   await page.goto('http://127.0.0.1:5174/')
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:90000})
   const results=await page.evaluate(approach=>{
@@ -31,6 +32,18 @@ try{
     gl.texStorage2D=checkStorage
     if(j.started||j.audio.ctx||v.options.rain!=null||v.cast.members.size)throw Error('Stale entrance')
     lab.freeze(true)
+    if(j.settings.quality!=='native'){
+      if(v.options.rays||j.display.loadedTextures!=='full')throw Error('Wrong starting preset')
+      event='switch'
+      gl.texStorage2D=storage // The new preset resizes its targets in the menu.
+      const quality=document.getElementById('quality')
+      quality.value='native'
+      quality.dispatchEvent(new Event('input'))
+      if(!v.options.rays)throw Error('Missing fire shadows')
+      lab.draw()
+      gl.texStorage2D=checkStorage
+      event='entry'
+    }
     v.options.rain=1
     j.survival.animate(0)
     lab.draw()
@@ -93,6 +106,16 @@ try{
       draw('desk '+id,[x,y,z,Math.atan2(x-a,z-c),Math.atan2(b-y-1.62,Math.hypot(x-a,z-c))],20+id)
       if(plates()<expected)throw Error('Missing paper at '+id)
     }
+    // Photographs bypass the fire cache. Exercise the full tree walk
+    // after the switch, including actors and background instances.
+    v.options.cache=false
+    let n=0
+    for(const {p:[x,y,z]} of v.fires){
+      draw('fire '+n,[x,y-.96,z+3.91,0,-.19],50+n++)
+      v.cast.step([{kind:'Clerk',id:7,x:x+1.23,y:y-1,z:z+.68,time:1.46,yaw:-.24}],1/60)
+      v.render(lab.frame,50+n)
+    }
+    if(!v.fireReceivers.sources.length||gl.getError())throw Error('Missing fire receivers')
     return {programs:v.r.info.programs.length,links,allocations}
   },approach)
   console.log(driver,results)

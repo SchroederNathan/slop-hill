@@ -129,7 +129,9 @@ async function main(){
   const [sim,tex,pack,{dress,geometry}]=await loading
   const frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile,!mobile&&!reduced)
-  const finishPrograms=warmStreet(view,dress,settings.fireShadows)
+  // Full textures allow switching straight to Native without a reload.
+  // Keep its fire programs ready even if the last session turned them off.
+  const finishPrograms=warmStreet(view,dress,settings.fireShadows||!!view.preload)
   const propMaterials=populate(view,world,pack)
   view.cast=new Company(view,dress)
   progress(.93)
