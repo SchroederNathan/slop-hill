@@ -1,5 +1,27 @@
 import * as T from 'three'
 
+// All receiver programs use the same lighting, including the skinned
+// figures and reflected scene. Share one WebGL 2 buffer so switching
+// material no longer uploads the same light and shadow arrays each time.
+// Keep the fields in std140 order for both GLSL and Three's UniformsGroup.
+const fields=[
+  'vec3 firePos[3]','vec3 fireColour[3]','vec3 origins[4]',
+  'vec3 bPosition[9]','vec3 bNormal[9]','vec3 bPower[9]',
+  'vec4 pads[18]','vec4 castBed[3]',
+  'mat4 motionVP[4]','vec4 motionZone[4]','mat4 localVP[4]','vec4 localID','vec3 mass',
+  'vec3 gridStart','vec3 gridStep','vec3 gridDims',
+  'vec3 sunDir','vec3 skyGain','vec3 directGain','vec3 sunTint',
+  'vec3 flashOrigin','vec3 flashColour','vec3 flashDir','vec3 flashCone',
+  'mat4 sunNearVP','mat4 sunFarVP','mat4 flashVP','mat4 wheelVP','vec3 wheelHub',
+]
+const names=fields.map(field=>field.split(' ')[1].split('[')[0])
+// An instance name keeps the fields out of the ordinary uniform list.
+// The same shader chunks still supply individual uniforms in other passes.
+const header=[
+  'layout(std140) uniform StreetLights {',...fields.map(field=>field+';'),'} street;',
+  ...names.map(name=>'#define '+name+' street.'+name),'',
+].join('\n')
+
 // Slightly outside the shader's squared-distance cutoff of 42 m².
 const reach=6.5
 
@@ -9,6 +31,8 @@ const reach=6.5
 export class FireReceivers {
   constructor(){
     this.ball=new T.Sphere()
+    this.lights=new T.UniformsGroup().setName('StreetLights').setUsage(T.DynamicDrawUsage)
+    this.shaders=new Map()
     this.sources=[]
     this.bits=new Map()
     this.active=0
@@ -88,7 +112,19 @@ export class FireReceivers {
     // Unbounded moving scenery keeps the original shader.
     return true
   }
+  bindLights(uniforms){
+    for(const name of names)this.lights.add(uniforms[name])
+  }
   material(params){
+    const source=params.fragmentShader
+    let fragmentShader=this.shaders.get(source)
+    if(!fragmentShader){
+      fragmentShader=source
+      for(const field of fields)fragmentShader=fragmentShader.replace('uniform '+field+';','')
+      fragmentShader=header+fragmentShader
+      this.shaders.set(source,fragmentShader)
+    }
+    params={...params,fragmentShader,uniformsGroups:[this.lights]}
     const cached=new T.ShaderMaterial({...params,defines:{...params.defines,CACHED_FIRE_ONLY:1}})
     const full=new T.ShaderMaterial(params)
     full.defaultAttributeValues=cached.defaultAttributeValues

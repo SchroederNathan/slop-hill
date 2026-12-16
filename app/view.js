@@ -275,6 +275,7 @@ export class View {
     tally(this,makeGeometry)
     wildlife(this)
     movingShadows(this,world,shadow)
+    this.fireReceivers.bindLights(u)
     ocean(this,world.blocks)
     if(this.preload)this.paperBoats=vigil(this)
     channelWatch(this)
