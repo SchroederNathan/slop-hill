@@ -165,6 +165,11 @@ try{
         const proof=await page.evaluate(()=>{
           const {journey:j,view:v}=lab
           const original=v.width
+          const observer=new MutationObserver(()=>{})
+          observer.observe(v.r.domElement,{attributes:true,attributeFilter:['width','height']})
+          j.display.resize()
+          const resets=observer.takeRecords().length
+          observer.disconnect()
           const advance=(n,time)=>{for(let i=0;i<n;i++)j.display.frame(time)}
           j.display.pace.reset()
           advance(130,1000/26)
@@ -179,9 +184,10 @@ try{
           j.input.pulse('torch')
           j.t+=1/60
           j.tick(1/60)
-          return {original,low,recovered,t,cached,torch:v.mirrorTime}
+          return {original,resets,low,recovered,t,cached,torch:v.mirrorTime}
         })
         console.log('Adaptive & mirror',proof)
+        assert.equal(proof.resets,0)
         assert(proof.low<proof.original&&proof.recovered>proof.low&&proof.recovered<=proof.original)
         assert.equal(proof.t,proof.cached)
         assert(proof.torch>proof.cached)

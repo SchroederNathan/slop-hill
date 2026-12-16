@@ -284,8 +284,10 @@ export class View {
     const s=typeof settings==='string'?preset(settings,this.mobile):settings
     const {width:x,height:y,floor}=dimensions(w,h,density,s,this.mobile,adaptive,this.r.capabilities.maxTextureSize)
     this.scaleFloor=floor
+    // Assigning canvas.width resets the drawing buffer even when it
+    // hasn't changed, including on the transition from title to play.
+    if(this.width!==x||this.height!==y)this.r.setSize(x,y,false)
     this.width=x;this.height=y
-    this.r.setSize(x,y,false)
     this.camera.aspect=w/h
     this.camera.updateProjectionMatrix()
     this.image.setSize(x,y)
