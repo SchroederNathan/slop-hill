@@ -141,6 +141,7 @@ export class District {
   constructor(baking=false){
     this.baking=baking
     this.groups=new Map()
+    this.recent=null
     this.blocks=[]
     this.occluders=[]
     this.signals=[]
@@ -173,20 +174,29 @@ export class District {
 
   group(p,pass){
     const step=this.range>0&&this.range<=20?10:24
-    const key=[pass,this.range,Math.floor(p[0]/step+.5),Math.floor(p[2]/step+.5)].join('/')
+    const x=Math.floor(p[0]/step+.5),z=Math.floor(p[2]/step+.5)
+    // Most adjacent faces share a district. Avoid hashing a new string
+    // for every triangle in a railing, cable or patch of grass.
+    const prev=this.recent
+    if(prev&&prev.pass===pass&&prev.range===this.range&&this.cellX===x&&this.cellZ===z)return prev
+    const key=[pass,this.range,x,z].join('/')
     let g=this.groups.get(key)
     if(!g){
       g={...batch(),pass,range:this.range}
       this.groups.set(key,g)
     }
+    this.recent=g
+    this.cellX=x;this.cellZ=z
     return g
   }
 
   // Vertices wind counter-clockwise around the lit side. Faces of boxes are
   // independent so the baker never filters through corners into a wall's back.
   face(a,b,c,d,m=M.cement,density=0,uv=null,ns=null,tints=null,edges=false){
-    const u=sub(b,a),v=sub(d||c,a)
-    const n=unit(cross(u,v))
+    // Tubes already supply their normals and texture coordinates.
+    const frame=!uv||!ns||density||this.baking||edges
+    const u=frame?sub(b,a):null,v=frame?sub(d||c,a):null
+    const n=frame?unit(cross(u,v)):null
     if(this.baking){
       // The octahedral lamp maps resolve objects as small as cup handles.
       if(this.rays&&m.pass==='solid'&&len(u)*len(v)>.00109){
@@ -199,7 +209,7 @@ export class District {
     reserve(g,i+4)
     if(edges)trackEdges(g,i,len(u),len(v))
     const points=d?[a,b,c,d]:[a,b,c]
-    const s=unit(u),t=cross(n,s)
+    const s=uv?null:unit(u),t=uv?null:cross(n,s)
     // World-space projection on the face axes keeps mortar courses continuous.
     const scaleUV=1/m.span
     const mirror=m.lookout||(!density&&this.indoor.length&&reflective.has(m.layer)?this.nearest(a):0)
@@ -291,7 +301,7 @@ export class District {
   }
   tube(a,b,r,m=steel,sides=8,r2=r,cap=false){
     const axis=unit(sub(b,a)),t=unit(cross(axis,Math.abs(axis[1])<.99?Y:Z)),s=cross(axis,t)
-    let prev=t
+    let prev=t,p=add(a,t,r),k=add(b,t,r2)
     const length=len(sub(b,a))/m.span
     const perimeter=TAU*r/m.span
     const before=this.grade
@@ -300,10 +310,10 @@ export class District {
       const angle=TAU*i/sides
       const next=add(scale(t,Math.cos(angle)),s,Math.sin(angle))
       const u=(i-1)/sides*perimeter,v=i/sides*perimeter
-      const p=add(a,prev,r),q=add(a,next,r),j=add(b,next,r2),k=add(b,prev,r2)
+      const q=add(a,next,r),j=add(b,next,r2)
       this.face(p,q,j,k,m,0,[[u,0],[v,0],[v,length],[u,length]],[prev,next,next,prev])
       if(cap){this.face(a,q,p,null,m);this.face(b,k,j,null,m)}
-      prev=next
+      prev=next;p=q;k=j
     }
     this.grade=before
   }
@@ -331,6 +341,7 @@ export class District {
   fire(p,s=1,chimney=12){this.fires.push({p,s,chimney,phase:this.fires.length*13.732})}
   signal(number,p,requires=0,channel=0){this.signals.push([number,...p,requires,channel])}
   finish(){
+    this.recent=null
     this.texels=layout(this.charts)
     for(const g of this.groups.values())trim(g)
     return this
