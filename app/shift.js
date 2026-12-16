@@ -47,6 +47,9 @@ export class NightShift {
     this.stage=$('worktop')
     this.book=$('declaration')
     this.decisions=Array.from(this.book.querySelectorAll('button'))
+    // Staining the ticket reads the canvas back. Do this once while the
+    // game loads, before the first visit can interrupt a rendered frame.
+    counterfoil($('counterfoil'))
     this.bind()
     this.reset()
   }
@@ -150,10 +153,6 @@ export class NightShift {
     this.book.hidden=id!==26
     this.detail.hidden=id===26
     $('claim-copy').hidden=id!==27
-    if(id===27&&!this.stamped){
-      counterfoil($('counterfoil'))
-      this.stamped=true
-    }
     this.last=null
   }
   close(){
