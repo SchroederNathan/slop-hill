@@ -121,8 +121,10 @@ node tools/check-save.mjs
 - Three.js and custom WebGL 2 shaders draw the world. Indirect light was traced offline for five bounces. The nearest fires use a 3D gas simulation and software ray queries for local shadows. A 64-layer fog volume gathers light from windows, lamps, the flashlight and the projector. Each breath is released from the current pose and drifts in world space.
 - The skeletal meshes have four detail levels. Live controllers solve gait, planted feet, reach and recoil. The renderer reprojects the previous skinned position of moving surfaces to reduce ghosting. Reflections and shadow maps choose their own detail levels.
 - The camera and hands follow movement between Exact ticks. Pointer movement appears on the next display frame, and the following simulation tick consumes it once. Saving, physics and combat use the simulation pose.
-- Only the final colour pass draws to the display canvas. Scene, reflection and shadow targets retain their own depth buffers. The wet glass copy uses the fog target before the fog pass overwrites it, saving one full-sized HDR texture (63.3 MiB at 3840 × 2160 with 16-bit floating-point channels).
-- Town meshes share vertex and index buffers while retaining their own bounding volumes and six detail levels. Ordinary surfaces and special finishes use different shaders. Shadow cameras draw both surfaces in one range. The sun and rain maps cull against their own projections, and the fog pass skips cells behind opaque surfaces.
+- Only the final colour pass draws to the display canvas. The mirror uses a portion of the main camera's colour and depth buffers before the main draw. It keeps the fogged image for the water and street. Enclosed shops skip the street reflection when every viewing ray misses the exposed pavement. The wet glass copy uses the fog target before the fog pass overwrites it, saving one full-sized HDR texture (63.3 MiB at 3840 × 2160 with 16-bit floating-point channels).
+- The six light and rain maps use depth-only framebuffers on supported drivers. If the renderer cannot supply the depth texture handle or WebGL rejects the attachment, they fall back to an additional single-channel colour buffer. The sun and rain maps cull against their own projections, and the fog pass skips cells behind opaque surfaces.
+- Town meshes share vertex and index buffers while retaining their own bounding volumes and six detail levels. The builder transfers growing arrays when the browser supports it. After lightmap layout, it shares solid vertices only when all their attributes match bit for bit. Ordinary surfaces and special finishes use different shaders. Shadow cameras draw both surfaces in one range.
+- On desktop with Full textures and at least 900,000 pixels, the early depth pass also draws fine opaque details within eight metres at the selected detail level. Zoom adjusts this distance. This lets depth testing discard hidden fragments before shading them.
 - The [character library](cast/README.md) describes the Blender files, glTF clips, bone counts and mesh detail. To regenerate the masters, run the four character scripts in `cast/`, then `node tools/record-cast.mjs`. Run `cast/workshop.py`, `cast/dressing.py` and `cast/proof.py` using Blender in background mode, in that order. Finish with `python3 cast/package.py`. The generator uses Python with NumPy, SciPy, scikit-image, fast-simplification and a C++20 compiler. All of these steps are optional for playing.
 
 ### Verification
@@ -155,11 +157,15 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-district-buffers.mjs
     node tools/check-presentation.mjs
     node tools/check-event-warmup.mjs
+    SWITCH_PRESET=1 node tools/check-event-warmup.mjs
+    node tools/check-impressions.mjs
     node tools/check-sound-preparation.mjs
     node tools/check-audio-output.mjs
     node tools/check-horizon.mjs
     node tools/check-contact-field.mjs
     LARGE=1 node tools/check-fog-depth.mjs
+    LARGE=1 node tools/check-street-mirror.mjs
+    node tools/check-depth-targets.mjs
     node tools/check-shadow-casters.mjs
     node tools/check-branch-shadow.mjs
     node tools/check-visibility.mjs
@@ -191,7 +197,7 @@ To check the public build on a high-density desktop, run `node tools/check-nativ
 
 To time a complete playthrough, use `W=3024 H=1964 QUALITY=native LISTEN=1 INTERVALS=1 node tools/play.mjs`. With `QUALITY` set, this records consecutive gameplay frames from entry through the ending at a fixed resolution. The summary includes the 95th and 99th percentile intervals, longest gaps, shader links and any unexpected resolution changes. The playthrough also checks continuing after the ending and loading a save. Omit `INTERVALS` to skip the raw list.
 
-Run the dev server on port 5174. The commands below compare two minified renderers with the same local world assets, WebAssembly simulation and dependencies. Select an older revision that uses compatible assets. The example uses the release before the Native performance work.
+Run the dev server on port 5174. The commands below compare two minified renderers with the same local world assets, WebAssembly simulation and dependencies. Select an older revision that uses compatible assets. The example uses the release before the Native performance work. Use `aed06a4` as the first revision to measure the change since the first performance update.
 
 ```sh
 before=$(node tools/profile-bundle.mjs 98a7d70)
@@ -210,7 +216,7 @@ done
 
 ```sh
 CHECK_WARMUP=1 W=1920 H=1080 QUALITY=native BUNDLE="$after" node tools/profile-night.mjs Traverse
-before=$(node tools/profile-bundle.mjs a52902e)
+before=$(node tools/profile-bundle.mjs b9f6616)
 for bundle in "$before" "$after"; do
   name=$(basename "$bundle" .js)
   W=1920 H=1080 QUALITY=native BUNDLE="$bundle" N=120 BATCH=30 CANVAS="$name-" node tools/profile-night.mjs
@@ -218,9 +224,9 @@ done
 node tools/check-profile-frames.mjs "$(basename "$before" .js)-" "$(basename "$after" .js)-"
 ```
 
-The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. The comparison checks matching PNGs in `.work/shots/` from the same run order. It rejects different dimensions, missing scenes or a change of more than 2 out of 255 in any RGB channel at over 0.1% of a scene’s pixels. Use a baseline with the same ambient occlusion algorithm for this check. The example uses `a52902e`, which includes the change to contact shadows. Run both captures on the same machine with the same driver. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
+The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. The comparison checks matching PNGs in `.work/shots/` from the same run order. It rejects different dimensions, missing scenes or a change of more than 2 out of 255 in any RGB channel at over 0.1% of a scene’s pixels. Use a baseline with the same ambient occlusion algorithm for this check. The example uses `b9f6616`, which includes the current contact shadow pattern. Run both captures on the same machine with the same driver. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
 
-High and Ultra ambient occlusion trace every drawing-buffer pixel. Adjacent pixels sample complementary angles and share contact shadows only across connected surfaces with similar normals. The next temporal output serves as scratch space while the previous frame stays intact. The lens integration for photographs still traces each ray independently.
+High and Ultra ambient occlusion trace every drawing-buffer pixel. A 3 × 3 pattern distributes angles and radial offsets over twelve phases. Adjacent pixels share contact shadows only across connected surfaces with similar normals. An unobstructed pair of horizon rays contributes zero, so the shader skips the integral in that case. The next temporal output serves as scratch space while the previous frame stays intact. The lens integration for photographs still traces each ray independently.
 
 The PNG comparison is for changes that should preserve the image. Changing the sampling pattern moves noise between pixels. For that change, `node tools/check-contact-field.mjs` compares both integrators to 32 angular slices on identical depth and lighting buffers in ten scenes before temporal filtering. It checks mean and RMS colour error, large differences and temporal coverage. `node tools/check-horizon.mjs` also tests flat surfaces, depth steps and a one-pixel wire. `node tools/check-presentation.mjs` exercises eight simulated display schedules using the live Exact clock. Set `DRAW=1` to submit each frame to the GPU.
 
@@ -233,7 +239,7 @@ for bundle in "$before" "$after"; do
 done
 ```
 
-On desktop with Full textures, the game transfers the heavy building, foliage, prop and character geometry to WebGL while loading. It releases the corresponding immutable JavaScript arrays after upload. This spends more graphics memory up front to avoid bursts of transfers during play. Touch and Reduced starts transfer geometry on demand. Full desktop loads also prepare the luggage tags, pressure charts and switchboard labels before compiling their shaders. Their backing canvases are released after upload.
+On desktop with Full textures, the game transfers the heavy building, foliage, prop and character geometry to WebGL while loading. It releases the corresponding immutable JavaScript arrays after upload. This spends more graphics memory up front to avoid bursts of transfers during play. Touch and Reduced starts transfer geometry on demand. Full desktop loads also prepare the luggage tags, pressure charts and switchboard labels before compiling their shaders. Their backing canvases are released after upload. Both fire shader variants load even if a saved preference disabled fire shadows. The `SWITCH_PRESET=1` check starts from that preference, selects Native and exercises encounters, weather, instruments and fire sources while counting new shader links.
 
 Workers synthesize sound effects, generate sea spray and unpack the 21 cinema negatives away from the main thread. The cinema worker transfers its buffers and goes idle until the tab is hidden. Tearing down the canvas in the middle of a frame can stall the graphics queue. The page can perform the same work if workers are blocked. Keep peak startup memory separate from the retained heap and GPU allocations.
 
