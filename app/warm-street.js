@@ -17,6 +17,9 @@ export function warmStreet(view,dress,rays){
     const {cached,full}=fireReceivers.pairs.get(material)
     return rays?[cached,full]:[cached]
   }
+  // Register releases before the opening draw. It may already include
+  // one of the vehicles or the distant skyline.
+  if(view.preload)for(const g of view.preload.geometry)immutable(g)
   compile(scene)
   // Separate scenes and passes can have different vertex attributes
   // from the full-screen quad. Compile their actual geometry layouts.
@@ -67,16 +70,17 @@ export function warmStreet(view,dress,rays){
 // loading screen is up, after the opening view has uploaded its own meshes.
 export function warmGeometry(view,cast){
   const {r,camera,depthMaterial}=view
-  const pending=new Set(cast)
-  for(const g of view.preload.geometry){
-    immutable(g)
-    pending.add(g)
-  }
+  const pending=view.preload.geometry
   view.preload=null
+  for(const g of cast)pending.add(g)
   for(const {mesh} of view.cutout)pending.add(mesh.geometry)
-  for(const {mesh} of view.buildings){
+  // Smaller signs and trim account for thousands of buffers but only
+  // about two MiB in total. Let the visible ones arrive on demand.
+  for(const {mesh,cover} of view.buildings){
     const g=mesh.geometry
-    if(g.attributes.position.count>3000)pending.add(g)
+    if(g.attributes.position.count<=450)continue
+    pending.add(g)
+    if(cover)pending.add(cover.mask.geometry)
   }
   // Three uploads vertex and index buffers even for an empty draw range.
   // Use plain meshes so no armature, instance list or motion history moves.

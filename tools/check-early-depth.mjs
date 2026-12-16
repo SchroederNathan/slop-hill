@@ -30,9 +30,23 @@ try{
           if(!pending&&Object.values(g.attributes).some(a=>a.array!==null))throw Error('Retained '+name+' attributes')
         }
       }
-      if(eager)for(const {mesh} of v.buildings){
+      if(eager)for(const {mesh,cover} of v.buildings){
         const g=mesh.geometry
-        if(g.attributes.position.count>3000&&g.index.array)throw Error('Large building still pending')
+        if(g.attributes.position.count>450&&(g.index.array||cover?.mask.geometry.index.array))
+          throw Error('District buffers still pending')
+      }
+      if(eager){
+        if(v.rain.geometry.attributes.drop.array)throw Error('Rain still pending')
+        let cars=0
+        v.scene.traverse(m=>{
+          const g=m.geometry
+          if(!g?.attributes.cell)return
+          if(!g.attributes.cell.array?.length||!m.instanceMatrix.array?.length||!m.instanceColor.array?.length)
+            throw Error('Released live car data')
+          if(g.index.array||g.attributes.position.array)throw Error('Vehicle still pending')
+          cars++
+        })
+        if(!cars)throw Error('Missing vehicles')
       }
       const result={main:0,mirror:0,masks:0,cutouts:0,pixels:0,changed:0,peak:0}
       const render=r.render.bind(r)

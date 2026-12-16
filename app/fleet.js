@@ -26,6 +26,7 @@ export function fleet(view,vehicles,glass,geometry){
         const geom=geometry(g)
         geom.setAttribute('cell',new T.InstancedBufferAttribute(new Float32Array(items.length),1)
           .setUsage(T.DynamicDrawUsage))
+        view.preload?.geometry.add(geom)
         const mesh=new T.InstancedMesh(geom,solid?view.solids:glass,items.length)
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
         mesh.setColorAt(0,items[0].colour)

@@ -17,6 +17,7 @@ export function downpour(view){
   const geometry=new T.InstancedBufferGeometry()
   geometry.copy(new T.PlaneGeometry(1,1))
   geometry.setAttribute('drop',new T.InstancedBufferAttribute(seeds,4))
+  view.preload?.geometry.add(geometry)
   const material=new T.ShaderMaterial({
     vertexShader:common+vertex,fragmentShader,uniforms:u,transparent:true,
     side:T.DoubleSide,forceSinglePass:true,depthWrite:false,premultipliedAlpha:true,

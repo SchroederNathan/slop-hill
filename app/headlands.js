@@ -95,6 +95,7 @@ export function coastline(view,data){
     g.setIndex(indices)
     g.computeBoundingSphere()
     g.boundingSphere.radius+=24
+    view.preload?.geometry.add(g)
     const chunk=new T.Mesh(g,mat)
     chunk.renderOrder=mat===terrain?81:82
     g.computeBoundingBox()
