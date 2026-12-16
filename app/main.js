@@ -95,9 +95,11 @@ async function main(){
   }
   const settings=preferences(mobile,matchMedia('(prefers-reduced-motion:reduce)').matches,performanceStart)
   const reduced=settings.textures==='reduced'
-  const context=canvas.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'high-performance'})
+  // Only the final full-screen print reaches the canvas. The scene,
+  // mirrors and shadow cameras already own their depth attachments.
+  const context=canvas.getContext('webgl2',{antialias:false,alpha:false,depth:false,powerPreference:'high-performance'})
   if(!context)throw Error('WebGL 2 is required. Enable hardware acceleration in your browser.')
-  const renderer=new WebGLRenderer({canvas,context})
+  const renderer=new WebGLRenderer({canvas,context,depth:false})
   let journey
   canvas.addEventListener('webglcontextlost',e=>{
     e.preventDefault()

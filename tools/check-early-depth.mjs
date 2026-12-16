@@ -29,6 +29,14 @@ try{
     const stats=await page.evaluate(({portrait,LessEqualDepth,EqualDepth})=>{
       lab.freeze(true)
       const {view:v}=lab,{r}=v
+      const gl=r.getContext()
+      if(r.getRenderTarget()!==null||gl.getContextAttributes().depth||gl.getParameter(gl.DEPTH_BITS)!==0)
+        throw Error('Unexpected depth buffer on the display canvas')
+      for(const target of [v.image,v.mirror,v.nearSun,v.farSun]){
+        r.setRenderTarget(target)
+        if(gl.getParameter(gl.DEPTH_BITS)<24)throw Error('Missing offscreen depth precision')
+      }
+      r.setRenderTarget(null)
       // A shared program source is fine. Sharing a material across these
       // layouts forces Three to rediscover the bindings after every swap.
       const layouts=new Map()
