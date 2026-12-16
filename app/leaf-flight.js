@@ -41,10 +41,15 @@ export function support(blocks){
   }
 }
 
+export function flightBuffer(){
+  // The last airborne sample may be followed by ten landing samples.
+  return new Float32Array((19*hz+9)*6)
+}
+
 // Projected area changes as the lamina turns edge-on. Resist motion
 // strongly along its normal and slowly along its tangent. Gravity and
 // the alternating lift produce the little reversals in horizontal drift.
-export function release(seed,point,start,setting,level){
+export function release(seed,point,start,setting,level,poses=flightBuffer()){
   const r=random(seed),wet=forecast(start,setting).rain
   const drag=r(4.19,9.074)/(1+.615*wet)
   let phase=r(0,TAU),spin=r(-1.39,1.39),yaw=r(0,TAU)
@@ -52,7 +57,7 @@ export function release(seed,point,start,setting,level){
   const gust=r(.6,1.06)*(.726+1.375*wet)
   let x=point.x,y=point.y,z=point.z
   let vx=wx*gust,vy=-.16,vz=wz*gust
-  const poses=[]
+  let at=0
   let lower=0
   for(let k=0;k<19*hz;k++){
     const t=start+k*dt,eddy=x*.167+z*.037-t*1.31
@@ -88,12 +93,14 @@ export function release(seed,point,start,setting,level){
       const bounce=.044*(1-.852*wet)
       for(let n=0;n<=9;n++){
         const h=bounce*Math.sin(n*Math.PI/9)*(1-n/9)
-        poses.push(x,lower+h,z,yaw,pitch+h*4,lean-h*2)
+        poses[at++]=x;poses[at++]=lower+h;poses[at++]=z
+        poses[at++]=yaw;poses[at++]=pitch+h*4;poses[at++]=lean-h*2
       }
-      return {poses:new Float32Array(poses),end:poses.length/(6*hz)-dt,wet}
+      return {poses:poses.slice(0,at),end:at/(6*hz)-dt,wet}
     }
     const free=ease(clamp((gap-.01)/.213))
-    poses.push(x,y,z,yaw,tilt*free,roll*free)
+    poses[at++]=x;poses[at++]=y;poses[at++]=z
+    poses[at++]=yaw;poses[at++]=tilt*free;poses[at++]=roll*free
     x+=vx*dt
     y+=vy*dt
     z+=vz*dt

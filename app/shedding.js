@@ -2,7 +2,7 @@ import * as T from 'three'
 import {random,clamp} from '../world/build.js'
 import {leaf} from '../world/leaves.js'
 import {magnification} from './projection.js'
-import {support,release,sample} from './leaf-flight.js'
+import {support,release,sample,flightBuffer} from './leaf-flight.js'
 
 // A triangle on a deciduous spray is an emitter. Never emit out of a
 // trunk, a conifer, or an arbitrary volume around the camera.
@@ -39,7 +39,7 @@ export function sprays(stand){
 }
 
 export function shedding(view,groups,blocks,geometry){
-  const sources=sprays(groups),level=support(blocks)
+  const sources=sprays(groups),level=support(blocks),path=flightBuffer()
   const meshes=Array.from({length:5},(_,i)=>{
     const count=sources.reduce((n,s)=>n+(s.kind===i),0)
     const mesh=new T.InstancedMesh(geometry(leaf(i)),view.solids,count)
@@ -53,22 +53,31 @@ export function shedding(view,groups,blocks,geometry){
   const angles=new T.Euler(0,0,0,'YXZ'),rotation=new T.Quaternion(),pose=new Float64Array(6)
   const footprints=view.u.passage.value
   view.shedding=meshes
+  // On full desktop, cache the first cycle during loading and check
+  // six distant sources per frame as the wind changes. The visible
+  // set always gets the correct path immediately, including time cuts.
+  const budget=view.preload?6:0
+  let cursor=0
   view.scatter=(time,eye)=>{
     const weather=view.exposureWeather??view.options.weather
     const range=(view.mobile||view.eco?31:49)*Math.min(2.5,magnification(view.camera))
     const cut=(range+22)**2
     for(const mesh of meshes)mesh.count=0
-    for(const s of sources){
-      if(s.point.distanceToSquared(eye)>cut)continue
+    const first=cursor
+    const end=view.preload?sources.length:Math.min(sources.length,first+budget)
+    cursor=end===sources.length?0:end
+    for(let i=0;i<sources.length;i++){
+      const s=sources[i],away=s.point.distanceToSquared(eye)>cut
+      if(away&&(i<first||i>=end))continue
       const cycle=Math.floor((time+s.offset)/s.cycle)
       const start=cycle*s.cycle-s.offset,age=time-start
       if(s.cycle-age<.001)continue
       if(cycle!==s.epoch||s.weather!==weather){
         s.epoch=cycle
         s.weather=weather
-        s.flight=release(s.seed+Math.imul(1744001,cycle),s.point,start,weather,level)
+        s.flight=release(s.seed+Math.imul(1744001,cycle),s.point,start,weather,level,path)
       }
-      if(!s.flight)continue
+      if(away||!s.flight)continue
       const elapsed=sample(s.flight,age,pose)
       position.fromArray(pose)
       const d=position.distanceToSquared(eye)

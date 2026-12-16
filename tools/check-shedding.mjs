@@ -6,7 +6,7 @@ import catalogue from '../world/catalogue.js'
 import bundles from '../world/bundles.js'
 import {decode,placement} from '../app/scans.js'
 import {sprays} from '../app/shedding.js'
-import {support,release,sample} from '../app/leaf-flight.js'
+import {support,release,sample,flightBuffer} from '../app/leaf-flight.js'
 
 await MeshoptDecoder.ready
 const world=build(),level=support(world.blocks)
@@ -21,11 +21,12 @@ const sources=sprays(groups)
 assert(sources.length>1250)
 assert.deepEqual(sources,sprays(groups.slice(0,-1)))
 const p=new Float64Array(6),q=new Float64Array(6)
+const path=flightBuffer()
 function inspect(setting){
   let flights=0,count=0,street=0,peak=0,drop=0,drift=0
   const now=performance.now()
   for(const {point,seed,offset} of sources){
-    const f=release(seed,point,-offset,setting,level)
+    const f=release(seed,point,-offset,setting,level,path)
     if(!f)continue
     assert(f.end>0&&f.end<20)
     sample(f,0,q)
@@ -52,5 +53,6 @@ function inspect(setting){
 const dry=inspect('still'),wet=inspect('nightRain')
 assert(wet.drift>dry.drift*1.74&&wet.drop>dry.drop)
 const first=sources.find(s=>release(s.seed,s.point,0,'still',level))
-const a=release(first.seed,first.point,0,'still',level)
+const a=release(first.seed,first.point,0,'still',level,path)
+path.fill(NaN)
 assert.deepEqual(a,release(first.seed,first.point,0,'still',level))
