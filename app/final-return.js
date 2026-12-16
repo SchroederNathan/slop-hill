@@ -42,7 +42,6 @@ export class FinalReturn {
     hud.picked=-1
     input.cinematic=true
     input.clear()
-    input.locked=false
     input.release()
     view.bellAt=t
     view.roost.flee(t,'bell')

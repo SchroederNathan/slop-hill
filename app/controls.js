@@ -243,6 +243,9 @@ export class Controls {
     try{this.view.requestPointerLock()?.catch(()=>{this.noLock=true})}catch{this.noLock=true}
   }
   release(){
+    // The browser may report this exit after a quick menu close. Forget
+    // our lock now so that notification can't pause a resumed game.
+    this.locked=false
     if(document.pointerLockElement===this.view)document.exitPointerLock()
   }
   clear(){
@@ -266,7 +269,6 @@ export class Controls {
     this.mobile(this.touch)
     if(tape){
       this.relock=this.locked
-      this.locked=false
       this.release()
     }else if(wasTape&&this.relock&&this.playing())this.capture()
   }
@@ -277,7 +279,6 @@ export class Controls {
     this.mobile(this.touch)
     if(id){
       this.lockAfterPlay=this.locked
-      this.locked=false
       this.release()
     }else if(this.lockAfterPlay&&this.playing())this.capture()
   }
