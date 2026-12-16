@@ -45,7 +45,9 @@ export function branchShadows(view,groups,depth){
         const size=span*item.scale
         ball.center.set(item.x,item.y+size*.32,item.z)
         ball.radius=size*.98+.2
-        if(!frustum.intersectsSphere(ball))continue
+        // A tall pine's sphere can cross the cascade even when the
+        // full crown, including the wind envelope, stays outside it.
+        if(!frustum.intersectsSphere(ball)||!frustum.intersectsBox(item.hull))continue
         const distance=item.bounds?item.bounds.distanceToPoint(centre):ball.center.distanceTo(centre)
         // A pixel covers 3.2 cm here. Small herbs have little impact on
         // the silhouette at that scale, even in a dense forest clearing.
