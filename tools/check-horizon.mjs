@@ -105,7 +105,7 @@ try{
     assert(Math.max(...flat)<.001)
     assert(block.side>.134&&block.side<.59)
     assert(block.gap>.01&&block.gap<.67*block.side)
-    if(typeof n==='string')assert(wire.wire<.012)
+    assert(wire.wire<.012)
     assert(block.back<.012&&block.far<.012&&distant.side<.012)
   }
 }finally{await browser.close()}

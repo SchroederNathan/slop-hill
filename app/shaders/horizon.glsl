@@ -58,13 +58,14 @@ float obscurance(){
     vec3 bottom=centre-cameraSurface(at-ivec2(0,1));
     vec3 top=cameraSurface(at+ivec2(0,1))-centre;
     vec3 dx=tangentAt(right,left),dy=tangentAt(top,bottom);
-    #ifdef CONTACT_FIELD
     // On a one-pixel wire both taps can hit the distant background.
-    // Use a screen tangent on that axis so neither side joins the wire.
+    // Require a continuous wire along the other axis and a common
+    // background behind it. A corner can have a genuine steep slope.
     vec2 stepSize=-centre.z*angularRay.xy*pixel;
-    if(min(left.z,-right.z)>stepSize.x*16.&&abs(left.z+right.z)<stepSize.x*.25)dx=vec3(stepSize.x,0.,0.);
-    if(min(bottom.z,-top.z)>stepSize.y*16.&&abs(bottom.z+top.z)<stepSize.y*.25)dy=vec3(0.,stepSize.y,0.);
-    #endif
+    if(min(left.z,-right.z)>stepSize.x*16.&&abs(left.z+right.z)<stepSize.x*.25&&
+       max(abs(bottom.z),abs(top.z))<stepSize.y)dx=vec3(stepSize.x,0.,0.);
+    if(min(bottom.z,-top.z)>stepSize.y*16.&&abs(bottom.z+top.z)<stepSize.y*.25&&
+       max(abs(left.z),abs(right.z))<stepSize.x)dy=vec3(0.,stepSize.y,0.);
     vec3 n=cross(dx,dy);
     n*=inversesqrt(max(dot(n,n),1.e-26));
     float facing=clamp(dot(n,view),.0001,1.);
