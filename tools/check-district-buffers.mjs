@@ -9,11 +9,43 @@ import {anchorBlades} from '../app/trample.js'
 import {earlyDepth} from '../app/early-depth.js'
 import {splitSurfaces,setSurfaceRange} from '../app/surfaces.js'
 import {packDistricts,districtRange} from '../app/district-buffers.js'
+import {compactDistricts} from '../app/district-vertices.js'
 
 const digest=a=>createHash('sha256').update(a).digest('hex')
 const full=new T.ShaderMaterial(),mapped=new T.ShaderMaterial(),depth=earlyDepth(true)
 const buildings=[]
-for(const g of build().groups.values()){
+
+// Hash the original corner stream in draw order. Check all bytes of
+// every triangle, including the UV and paint seams on repeated positions.
+function corners(g){
+  const hash=createHash('sha256').update(g.counts)
+  for(const key of ['p','n','uv','ink','lm','end']){
+    if(!g[key])continue
+    const data=new Uint8Array(g[key].buffer)
+    const stride=data.length/g.vertices
+    assert(Number.isInteger(stride))
+    const expanded=new Uint8Array(g.idx.length*stride)
+    let off=0
+    for(const i of g.idx){
+      assert(i<g.vertices)
+      const start=i*stride
+      for(let k=0;k<stride;k++)expanded[off++]=data[start+k]
+    }
+    hash.update(expanded)
+  }
+  return hash.digest('hex')
+}
+const groups=[...build().groups.values()]
+const originals=groups.map(corners)
+const vertices=()=>groups.reduce((n,g)=>n+g.vertices,0)
+const before=vertices()
+compactDistricts(groups)
+const after=vertices()
+console.log({before,after,indices:groups.reduce((n,g)=>n+g.idx.length,0)})
+assert(after<before*.82)
+for(const [i,g] of groups.entries()){
+  assert.equal(corners(g),originals[i])
+  assert.equal(g.idx.BYTES_PER_ELEMENT,g.vertices<65535?2:4)
   const geometry=makeGeometry(g),mesh=new T.Mesh(geometry,full)
   const cover=g.pass==='solid'?depth(mesh,g):null
   if(cover){

@@ -235,7 +235,6 @@ export class View {
       pane.onBeforeRender=this.fireReceivers.pairs.get(pane).full.onBeforeRender=window.onBeforeRender
     }
     world.groups.clear()
-    world.charts.length=0
     const sky=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({
       uniforms:u,side:T.BackSide,depthWrite:false,vertexShader:skyV,fragmentShader:common+skyF,
     }))

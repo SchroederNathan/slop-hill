@@ -5,6 +5,7 @@ import {Company} from './cast/company.js'
 import {loadProps,populate} from './salvage.js'
 import {populateStreets} from '../world/haunts.js'
 import {build} from '../world/index.js'
+import {compactDistricts} from './district-vertices.js'
 import {images} from '../world/catalogue.js'
 import {View} from './view.js'
 import {materials} from './assets.js'
@@ -117,10 +118,15 @@ async function main(){
     world.harbour=new Harbour(survey)
     return loadGame(populateStreets(world))
   })
-  const [sim,tex,pack,{dress,geometry}]=await Promise.all([residents,
+  const loading=Promise.all([residents,
     materials(renderer,world,reduced,n=>{surfaces=n;update()}),
     loadProps(renderer,reduced,()=>{props++;update()}),
     wardrobe(renderer,reduced,n=>{skins=n;update()})])
+  // The light charts are already written into the vertices. Reindex
+  // while the selected texture and geometry pages are in flight.
+  world.charts.length=0
+  compactDistricts(world.groups.values())
+  const [sim,tex,pack,{dress,geometry}]=await loading
   const frame=sim.spawn()
   const view=new View(renderer,world,tex,frame,mobile,!mobile&&!reduced)
   const finishPrograms=warmStreet(view,dress,settings.fireShadows)
