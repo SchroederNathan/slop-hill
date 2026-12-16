@@ -35,6 +35,12 @@ try{
     await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready||
       !document.querySelector('#retry').hidden,null,{timeout:90000})
     assert(await page.isHidden('#retry'),await page.textContent('#load'))
+    // Optional scene textures finish uploading independently of the
+    // title. Count the two framebuffer paths with the same assets live.
+    await page.waitForFunction(()=>{
+      const v=lab.view,ink=v.scene.getObjectByName('Paper boats').material.uniforms
+      return v.u.steam.value!==v.dummy&&ink.hasInk.value&&ink.hasPage.value
+    })
     const rows=await page.evaluate(async()=>{
       lab.freeze(true)
       const {view:v,journey:j,sim}=lab,{r}=v,gl=r.getContext()
