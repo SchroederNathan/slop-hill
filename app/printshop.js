@@ -120,6 +120,12 @@ export function lettering(text,{paper:base='#dbd0b1',ink='#31211a',font='bold 54
   })
 }
 export function plaque(view,group,where,width,height,texture,light=.43,wear=1,count=0){
+  if(view.preload){
+    // Only the UV window and lights move. Drop the backing canvas once
+    // WebGL has the print, especially the ticket atlas and pressure roll.
+    view.r.initTexture(texture)
+    texture.image=null
+  }
   const material=new T.ShaderMaterial({
     vertexShader,fragmentShader,defines:count?{TRAVELLING:1}:{},
     uniforms:{...view.u,plate:{value:texture},lamp:{value:light},wear:{value:wear},

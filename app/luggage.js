@@ -28,6 +28,10 @@ export function goodsLine(view,geometry){
   const {u}=view
   u.drive={value:0}
   let lastDistance,lastSpeed,lastPitch,tags
+  // Let warmStreet see the instanced paper shader. Keep the tags out of
+  // every camera until the same first approach that starts their motion.
+  const printed=view.preload?checks(view,group):null
+  if(printed)printed.sheet.visible=false
   view.bagStamp=0
   view.updateLuggage=(f,eye)=>{
     const distance=f[128],speed=f[129],pitch=f[130]
@@ -35,7 +39,8 @@ export function goodsLine(view,geometry){
     group.visible=eye.distanceToSquared(here)<68*68
     if(!group.visible)return
     if(eye.distanceToSquared(here)<22**2&&!tags){
-      tags=checks(view,group)
+      tags=printed||checks(view,group)
+      tags.sheet.visible=true
       lastDistance=null
     }
     if(lastDistance===distance&&lastPitch===pitch&&lastSpeed===speed)return

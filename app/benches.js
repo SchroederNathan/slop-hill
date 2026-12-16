@@ -89,17 +89,20 @@ export function hardware(view,world,geometry){
     root.rotation.y=site.yaw
     root.visible=false
     view.scene.add(root)
-    return {key:+key,root,last:-1}
+    // Building the six clinic charts can take several frames. Prepare the
+    // desks before shader warmup without advancing the controls or cords.
+    const make=()=>(Number(key)===1?tracings:exchange)(view,root,geometry)
+    return {root,last:-1,make,advance:view.preload?make():null}
   })
   view.updateBench=(frame,t,eye)=>{
     for(const stand of stands){
-      const {key,root,last}=stand
+      const {root,last}=stand
       const dt=t-last
       const cold=!root.visible||dt<0||dt>.322
       stand.last=t
       root.visible=root.position.distanceToSquared(eye)<17**2
       if(!root.visible)continue
-      stand.advance??=(key===1?tracings:exchange)(view,root,geometry)
+      stand.advance??=stand.make()
       stand.advance(frame,frame.panel??{},t,cold,dt)
     }
   }
