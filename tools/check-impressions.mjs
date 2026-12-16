@@ -44,7 +44,11 @@ try{
     j.transmission(9)
     j.hud.reset()
   })
-  await page.waitForFunction(()=>lab.view.u.steam.value.image?.width===1152)
+  await page.waitForFunction(()=>lab.view.u.steam.value!==lab.view.dummy)
+  assert(await page.evaluate(()=>{
+    const {r,u}=lab.view,tex=u.steam.value
+    return r.properties.get(tex).__webglTexture&&tex.image.width===0&&tex.image.height===0
+  }),'Expected the pressure chart on the GPU with its decoded bitmap released')
   assert.equal((await check('Wait',4)).marks,0)
   assert.equal((await check('One',7.466)).taps,1)
   assert.equal((await check('Two',7.751)).taps,2)

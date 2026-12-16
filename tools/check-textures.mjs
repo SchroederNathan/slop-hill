@@ -83,7 +83,9 @@ try{
     const expect=[[1024,64],[512,32],[512,124],[1024,7],[1024,6]].map(([w,n])=>[reduced?w/2:w,n])
     expect.push([256,124])
     const {records,maps}=await page.evaluate(()=>({records:arrays,maps:bitmaps}))
-    assert.equal(maps.length,8,'Upload the eight static maps before showing the title')
+    // The optional pressure chart loads independently of the title.
+    const staticMaps=maps.filter(m=>m.width!==1152||m.height!==576)
+    assert.equal(staticMaps.length,8,'Upload the eight static maps before showing the title')
     const sky=maps.find(m=>m.width===4096&&m.height===3072)
     assert(sky?.levels===1&&sky.wrap&&sky.linear,'Expected a full-resolution repeating sky with no mip chain')
     for(const map of maps){

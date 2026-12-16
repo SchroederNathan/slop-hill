@@ -67,16 +67,22 @@ export function condensation(view){
   attach(1,3,0,.251,.283,7.719)
   attach(-1,4,0,.295,.104,9.332)
   view.impressions=panes
+  const preload=!!view.preload
   let busy=false,ready=false,retryAt=0
   function load(){
     busy=true
     picture('/studio/steam.webp',true).then(tex=>{
       tex.wrapS=tex.wrapT=T.ClampToEdgeWrapping
       tex.anisotropy=4
+      // The glass and projector share a static image. On Full desktop
+      // start its upload before the call. Release the bitmap on either path.
+      tex.onUpdate=()=>{tex.image.close();tex.onUpdate=null}
+      if(preload)view.r.initTexture(tex)
       u.steam.value=tex
       ready=true
     }).catch(()=>{retryAt=performance.now()+1953}).finally(()=>{busy=false})
   }
+  if(preload)load()
   view.updatePrints=(eye,frame)=>{
     if(!busy&&!ready&&performance.now()>retryAt)load()
     const s=view.kioskCall?.id===9?view.kioskCall.previous:-30
