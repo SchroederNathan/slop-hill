@@ -147,6 +147,9 @@ For browser checks install Playwright Chromium with `npx playwright install chro
     node tools/check-survival.mjs
     node tools/check-attack-input.mjs
     node tools/check-graphics.mjs
+    node tools/check-presentation.mjs
+    node tools/check-horizon.mjs
+    node tools/check-contact-field.mjs
     node tools/check-branch-shadow.mjs
     node tools/check-visibility.mjs
     node tools/check-occlusion.mjs
@@ -197,6 +200,10 @@ node tools/check-profile-frames.mjs "$(basename "$before" .js)-" "$(basename "$a
 ```
 
 The first command checks for shader linking after the title screen. The second measures throughput across eleven scenes, waiting for GPU completion every 30 frames. Batch results can exceed the display refresh rate. The comparison checks matching PNGs in `.work/shots/` from the same run order. It rejects different dimensions, missing scenes or a change of more than 2 out of 255 in any RGB channel at over 0.1% of a scene’s pixels. Run both captures on the same machine with the same driver. The early depth test also compares raw colour and motion before fog, grading and temporal filtering. Keep all profiling bundles in `.work/` and publish only `dist/`.
+
+High and Ultra ambient occlusion trace every drawing-buffer pixel. Adjacent pixels sample complementary angles and share contact shadows only across connected surfaces with similar normals. The next temporal output serves as scratch space while the previous frame stays intact. The lens integration for photographs still traces each ray independently.
+
+The PNG comparison is for changes that should preserve the image. Changing the sampling pattern moves noise between pixels. For that change, `node tools/check-contact-field.mjs` compares both integrators to 32 angular slices on identical depth and lighting buffers in ten scenes before temporal filtering. It checks mean and RMS colour error, large differences and temporal coverage. `node tools/check-horizon.mjs` also tests flat surfaces, depth steps and a one-pixel wire. `node tools/check-presentation.mjs` exercises eight simulated display schedules using the live Exact clock. Set `DRAW=1` to submit each frame to the GPU.
 
 To measure loading memory, run the following in the same shell. Each command launches a fresh Chromium process and samples the combined JavaScript heap and backing storage until the first gameplay frame. The reported peak depends on garbage collection and the sampling interval. It excludes GPU memory and other browser processes. Set `QUALITY=eco` to repeat with Reduced textures.
 

@@ -4,6 +4,14 @@
 uniform vec4 angularRay;
 uniform vec2 clipDepth;
 uniform int aoSlices;
+#ifdef CONTACT_FIELD
+uniform sampler2D sceneDepth;
+uniform vec2 pixel;
+uniform float sampleOffset;
+uniform float ao;
+vec2 encodedNormal=vec2(.5);
+vec4 joins=vec4(0.);
+#endif
 vec3 cameraSurface(ivec2 at){
     at=clamp(at,ivec2(0),textureSize(sceneDepth,0)-ivec2(1));
     float z=texelFetch(sceneDepth,at,0).r;
@@ -11,9 +19,7 @@ vec3 cameraSurface(ivec2 at){
     vec2 slope=uv*angularRay.xy+angularRay.zw;
     return vec3(slope,-1.)/((1.-z)*clipDepth.x+clipDepth.y);
 }
-vec3 tangentAt(ivec2 at,ivec2 axis,vec3 p){
-    vec3 a=cameraSurface(at+axis)-p;
-    vec3 b=p-cameraSurface(at-axis);
+vec3 tangentAt(vec3 a,vec3 b){
     if(dot(a,a)<1.e-18)return b;
     if(dot(b,b)<1.e-18)return a;
     return abs(a.z)<abs(b.z)?a:b;
@@ -41,23 +47,53 @@ float horizon(vec3 centre,ivec2 sampleAt,vec3 view,vec3 n,float base){
 float obscurance(){
     ivec2 at=ivec2(gl_FragCoord.xy);
     vec3 centre=cameraSurface(at);
+    #ifdef CONTACT_FIELD
+    // The final grade fades the field out at 42 m. Keep a guard for
+    // reconstruction error and the neighbours of the last visible pixel.
+    if(dot(centre,centre)>43.*43.)return 1.;
+    #endif
     vec3 view=normalize(-centre);
-    vec3 dx=tangentAt(at,ivec2(1,0),centre);
-    vec3 dy=tangentAt(at,ivec2(0,1),centre);
+    vec3 left=centre-cameraSurface(at-ivec2(1,0));
+    vec3 right=cameraSurface(at+ivec2(1,0))-centre;
+    vec3 bottom=centre-cameraSurface(at-ivec2(0,1));
+    vec3 top=cameraSurface(at+ivec2(0,1))-centre;
+    vec3 dx=tangentAt(right,left),dy=tangentAt(top,bottom);
+    #ifdef CONTACT_FIELD
+    // On a one-pixel wire both taps can hit the distant background.
+    // Use a screen tangent on that axis so neither side joins the wire.
+    vec2 stepSize=-centre.z*angularRay.xy*pixel;
+    if(min(left.z,-right.z)>stepSize.x*16.&&abs(left.z+right.z)<stepSize.x*.25)dx=vec3(stepSize.x,0.,0.);
+    if(min(bottom.z,-top.z)>stepSize.y*16.&&abs(bottom.z+top.z)<stepSize.y*.25)dy=vec3(0.,stepSize.y,0.);
+    #endif
     vec3 n=cross(dx,dy);
     n*=inversesqrt(max(dot(n,n),1.e-26));
     float facing=clamp(dot(n,view),.0001,1.);
+    #ifdef CONTACT_FIELD
+    // Measure departures from the tangent plane.
+    // A sloping street can be continuous even with a large depth change.
+    vec4 error=abs(vec4(dot(n,left),dot(n,right),dot(n,bottom),dot(n,top)));
+    float tolerance=.00023-.00017*centre.z+centre.z*centre.z*.000007;
+    joins=1.-smoothstep(vec4(.24*tolerance),vec4(tolerance),error);
+    encodedNormal=.5+.5*n.xy*inversesqrt(2.+2.*max(0.,n.z));
+    // Nearby pixels integrate complementary angles. Take an extra slice
+    // where only one or two neighbours lie on the same surface.
+    int slices=dot(joins,vec4(1.))<2.99?3:2;
+    float noise=fract(fract(dot(gl_FragCoord.xy,vec2(.25531,.4947)))+sampleOffset);
+    float jitter=fract(fract(dot(gl_FragCoord.xy,vec2(.3782,.7662)))+sampleOffset*7.);
+    #else
+    int slices=aoSlices;
     float noise=fract(hash(gl_FragCoord.xy)+sampleOffset);
-    float turn=PI/float(aoSlices);
+    float jitter=fract(hash(gl_FragCoord.yx+31.883)+sampleOffset*7.);
+    #endif
+    float turn=PI/float(slices);
     float theta=turn*noise;
     vec2 axis=vec2(cos(theta),sin(theta));
     mat2 next=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
     float radius=min(136.,.584/(-centre.z*angularRay.y*pixel.y));
-    float jitter=fract(hash(gl_FragCoord.yx+31.883)+sampleOffset*7.);
     int steps=aoSlices+2;
     float blocked=0.;
     for(int i=0;i<4;i++){
-        if(i>=aoSlices)break;
+        if(i>=slices)break;
         vec3 slope=vec3(axis,0.);
         vec3 along=normalize(slope-view*dot(slope,view));
         float y=dot(n,along);
@@ -76,5 +112,14 @@ float obscurance(){
         jitter=fract(jitter+.61803);
         axis=next*axis;
     }
-    return max(.173,1.-blocked*(1.311*ao/float(aoSlices)));
+    return max(.173,1.-blocked*(1.311*ao/float(slices)));
 }
+#ifdef CONTACT_FIELD
+void main(){
+    float visibility=obscurance();
+    // Four two-bit links and an equal-area normal. Give faint contact
+    // shadows extra precision in the remaining byte.
+    float links=dot(floor(joins*3.+.5),vec4(1.,4.,16.,64.))/255.;
+    gl_FragColor=vec4(sqrt(1.-visibility),links,encodedNormal);
+}
+#endif

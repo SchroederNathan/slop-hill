@@ -51,6 +51,7 @@ import common from './shaders/common.glsl?raw'
 import worldF,{worldV} from './surface.js'
 import screenV from './shaders/screen.vert?raw'
 import {seaFog} from './mist.js'
+import contact from './shaders/contact.glsl?raw'
 import horizon from './shaders/horizon.glsl?raw'
 import finalF from './shaders/finish.frag?raw'
 import tone from './shaders/tone.glsl?raw'
@@ -234,7 +235,15 @@ export class View {
       vertexShader:screenV,fragmentShader:frag,uniforms:vars,depthTest:false,depthWrite:false,
     })
     this.fog=seaFog(this,post)
-    this.final=post(common+tone+finalF.replace('// horizon integral',horizon))
+    // Share nearby horizon samples at full drawing-buffer resolution.
+    // Lens exposures already integrate across the aperture and use the
+    // independent per-ray shader, as do the inexpensive low tiers.
+    u.contactField={value:null}
+    this.horizon=post('#define CONTACT_FIELD\n'+common+horizon)
+    const grade=source=>post(common+tone+finalF.replace('// horizon integral',source))
+    this.final=grade(horizon)
+    this.contactGrade=grade(contact)
+    this.pendingPrograms.push(this.horizon,this.contactGrade)
     exposureMeter(this)
     this.blur=post(bloomF,uniforms({src:null,air:this.haze.texture,axis:new T.Vector2(),threshold:.21}))
     this.quad=new T.Mesh(new T.PlaneGeometry(2,2),this.final)
@@ -599,7 +608,14 @@ export class View {
       u.bloomTex.value=this.bloom2.texture
     }else u.bloomTex.value=this.dummy
     if(this.plate)return this.plate.integrate(this)
-    this.screen(this.final,this.temporal.input)
+    const share=o.ao>.01&&u.aoSlices.value>=3
+    if(share){
+      // History lives in prev. The next resolve will overwrite out after
+      // the grade has consumed this field, so it can serve as scratch.
+      this.screen(this.horizon,this.temporal.out)
+      u.contactField.value=this.temporal.out.texture
+    }
+    this.screen(share?this.contactGrade:this.final,this.temporal.input)
     this.temporal.finish(this)
   }
 }
