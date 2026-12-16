@@ -71,6 +71,9 @@ void smokeRange(float a,float b,vec3 eye,vec3 ray,float jitter,float t,
 // Treat the oxygen-poor heart separately from the hot, thin reaction
 // sheet. Incandescent soot lights the surrounding smoke from underneath.
 vec4 radiation(vec4 gas,float y){
+    // With no smoke or fresh reaction energy, cold gas contributes
+    // neither light nor absorption. Keep marching at the same stride.
+    if(gas.r<=.011&&gas.a<=0.&&gas.b<=0.)return vec4(0.);
     float fuel=gas.g;
     float heat=max(0.,gas.r-.298*fuel);
     float power=clamp(gas.a*.351,0.,1.);
