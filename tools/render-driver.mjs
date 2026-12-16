@@ -29,8 +29,8 @@ function silentOutput(){
   document.addEventListener('play',quiet,true)
 }
 
-export async function launchRenderer(name=driver){
-  const opts=name==='chromium'?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist','--mute-audio']}:{}
+export async function launchRenderer(name=driver,chromiumArgs=[]){
+  const opts=name==='chromium'?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist',...chromiumArgs,'--mute-audio']}:{}
   if(name==='firefox')opts.firefoxUserPrefs={'media.volume_scale':'0.0'}
   if(name==='firefox'&&process.platform==='darwin'){
     const home=process.cwd()+'/.work/fx-home'

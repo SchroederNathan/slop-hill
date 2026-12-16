@@ -1,14 +1,14 @@
 // Real-time, uninterrupted browser playback. Use after the offline
 // frame and timestamp checks, with the rendering workstation idle.
-import {chromium} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import {strict as assert} from 'node:assert'
 
 const native=process.env.NATIVE==='1'
 const url=new URL('/trailer/',process.env.BASE||'https://slop-hill.pages.dev/')
 if(native)url.searchParams.set('quality','4k')
-const browser=await chromium.launch({channel:'chromium',args:[
-  '--enable-gpu','--disable-background-timer-throttling','--disable-renderer-backgrounding',
-]})
+const browser=await launchRenderer('chromium',[
+  '--disable-background-timer-throttling','--disable-renderer-backgrounding',
+])
 try{
   const page=await browser.newPage({viewport:{width:1440,height:810}})
   await page.goto(url.href)

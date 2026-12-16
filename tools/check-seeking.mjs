@@ -1,9 +1,9 @@
 // Check that a phone can seek past unloaded footage and immediately get
 // the right caption. Simulate a 6 Mbps downlink with 125 ms latency.
-import {chromium} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import assert from 'node:assert/strict'
 const origin=process.env.BASE||'https://slop-hill.pages.dev/'
-const browser=await chromium.launch({channel:'chromium'})
+const browser=await launchRenderer('chromium')
 try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true})
   const network=await page.context().newCDPSession(page)
