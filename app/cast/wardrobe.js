@@ -18,14 +18,34 @@ const fragmentShader=[
   '#define FIGURE',common,...lightDefines(),fixtures,probes,surface.replace('// direct lighting',lighting),
 ].join('\n')
 
-// Save only the bones that made it to the main colour pass. A shadow
-// camera, reflection, or aperture sample must not advance this history.
-function palette(view,mesh,uniforms){
-  const count=mesh.skeleton.bones.length
-  const data=new Float32Array(count*16)
-  const old=new T.DataTexture(data,4,count,T.RGBAFormat,T.FloatType)
-  old.needsUpdate=true
-  uniforms.previousSkin={value:old}
+// Every camera sees the same rig until the main draw ends. Once a
+// palette reaches the main colour pass, keep that texture for motion
+// vectors. Write the next pose into its partner without copying or
+// uploading the previous joint matrices a second time.
+function sharePose(view,mesh,uniforms){
+  const skeleton=mesh.skeleton
+  const update=skeleton.update
+  let last=0,spare,previous
+  skeleton.update=function(){
+    const serial=view.drawingPose
+    if(serial&&serial===last)return
+    if(previous&&this.boneTexture===previous.value){
+      this.boneTexture=spare
+      this.boneMatrices=spare.image.data
+      spare=previous.value
+    }
+    update.call(this)
+    last=serial
+  }
+  if(!view.fp)return null
+  const count=skeleton.bones.length
+  const texture=data=>new T.DataTexture(data,4,count,T.RGBAFormat,T.FloatType)
+  // One row per joint works both with Three's getBoneMatrix and
+  // with the previous-frame lookup in pelt.vert.
+  skeleton.boneTexture=texture(skeleton.boneMatrices)
+  spare=texture(new Float32Array(count*16))
+  spare.needsUpdate=true
+  previous=uniforms.previousSkin={value:spare}
   uniforms.previousVP={value:view.temporal.last}
   const tracked=uniforms.tracked={value:false}
   let frame=-2
@@ -36,10 +56,10 @@ function palette(view,mesh,uniforms){
   mesh.onAfterRender=(r,scene,camera)=>{
     if(camera!==view.camera||view.plate||!view.options.temporal)return
     frame=view.temporal.index
-    data.set(mesh.skeleton.boneMatrices.subarray(0,count*16))
-    old.needsUpdate=true
+    previous.value=skeleton.boneTexture
   }
-  return old
+  // Company.remove also disposes the skeleton's current texture.
+  return {dispose(){spare.dispose()}}
 }
 
 async function skin(loader,name){
@@ -90,7 +110,7 @@ export async function wardrobe(r,reduced,progress=()=>{},names=['Clerk','Creel',
     const own=name==='Kit'
     const cuff=own?mesh.skeleton.bones.findIndex(b=>b.name==='Cuff_L'):0
     if(cuff<0)throw Error('Missing watch attachment')
-    const previous=view.fp?palette(view,mesh,uniforms):null
+    const previous=sharePose(view,mesh,uniforms)
     mesh.material=view.fireReceivers.material({vertexShader,fragmentShader,uniforms,vertexColors:true,side:T.DoubleSide,
       defines:{OPERATOR:own,MOTION:!!previous,CUFF:cuff}})
     mesh.name=name

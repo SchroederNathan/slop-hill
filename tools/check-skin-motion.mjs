@@ -1,13 +1,13 @@
-import {chromium} from 'playwright'
+import {driver,launchRenderer} from './render-driver.mjs'
 import assert from 'node:assert/strict'
 
 // Decode the actual half floats. A stationary body should have only
 // projection jitter. Move the whole rig, then just its jaw, then hide
 // it for a frame and require the previous pose to drop out.
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+const browser=await launchRenderer()
 try{
  for(const phone of [false,true]){
-  const page=await browser.newPage({isMobile:phone,hasTouch:phone,
+  const page=await browser.newPage({...(driver==='firefox'?{}:{isMobile:phone}),hasTouch:phone,
     viewport:phone?{width:480,height:842}:{width:1240,height:730}})
   const errors=[]
   page.on('pageerror',e=>errors.push(e.message))
@@ -27,11 +27,22 @@ try{
     cast.clear()
     cast.step([{id:7,kind:'Clerk',time:2.7,x,y,z,yaw:h.yaw,cry:.66}],1/60)
     const a=cast.members.get(7),{width,height}=image
+    const rig=a.mesh.skeleton,history=a.mesh.material.uniforms.previousSkin
+    const textures=[rig.boneTexture,history.value]
+    let passes=0,retired=0
+    for(const texture of textures)texture.addEventListener('dispose',()=>retired++)
+    const update=rig.update
+    rig.update=function(){passes++;update.call(this)}
+    const versions=()=>textures[0].version+textures[1].version
     const buf=new Uint16Array(width*height*4)
     const viewMatrix=()=>t.last.clone().multiply(camera.matrixWorld).elements
     const render=()=>{
-      const before=viewMatrix()
+      const before=viewMatrix(),version=versions(),previous=history.value
+      passes=0
       v.render(frame,6.2)
+      if(versions()!==version+1)throw Error('Expected one palette write for '+passes+' camera passes')
+      if(rig.boneTexture===previous||history.value!==rig.boneTexture)
+        throw Error('Previous skin overwritten before the main draw')
       const after=viewMatrix()
       const jitterX=(after[8]-before[8])*width*.5,jitterY=(after[9]-before[9])*height*.5
       r.readRenderTargetPixels(image,0,0,width,height,buf)
@@ -49,7 +60,7 @@ try{
         max=Math.max(max,e)
         count++
       }
-      return {count,invalid,jitter,right,other,max:Math.round(max*10)/10}
+      return {passes,count,invalid,jitter,right,other,max:Math.round(max*10)/10}
     }
     const cold=render(),still=render()
     a.root.position.add(camera.position.clone().set(.024,0,0).applyQuaternion(camera.quaternion))
@@ -57,15 +68,26 @@ try{
     a.pose.q('Jaw').x+=.11
     a.pose.q('Jaw').normalize()
     const grimace=render()
+    // A direct update between frames must leave the captured pose intact.
+    const shown=history.value,original=shown.image.data.slice()
+    a.root.position.x+=.1
+    a.root.updateMatrixWorld()
+    rig.update()
+    if(shown===rig.boneTexture||!shown.image.data.every((n,i)=>n===original[i])||
+      !rig.boneMatrices.some((n,i)=>n!==original[i]))throw Error('Direct update damaged captured pose')
+    a.root.position.x-=.1
     a.active=false
     v.render(frame,6.2)
     a.active=true
     const fresh=render()
-    return {cold,still,glide,grimace,fresh,gl:r.getContext().getError()}
+    cast.clear()
+    return {retired,cold,still,glide,grimace,fresh,gl:r.getContext().getError()}
   })
-  console.log(phone?'phone':'wide',result)
+  console.log(driver,phone?'phone':'wide',result)
   assert.deepEqual(errors,[])
   assert.equal(result.gl,0)
+  assert.equal(result.retired,2)
+  assert(result.still.passes>=2)
   const {cold,still,glide,grimace,fresh}=result
   assert(cold.count===0&&cold.invalid>11000&&fresh.count===0&&fresh.invalid>11000)
   assert(still.count>11000&&still.jitter>still.count*.98)

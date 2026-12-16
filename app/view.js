@@ -121,6 +121,7 @@ export class View {
     // colour pass sees the same transforms. Both roots stay at identity.
     this.scene=new T.Scene()
     this.actors=new T.Scene()
+    this.poseSerial=this.drawingPose=0
     this.scene.matrixAutoUpdate=this.scene.matrixWorldAutoUpdate=false
     this.actors.matrixAutoUpdate=this.actors.matrixWorldAutoUpdate=false
     this.scene.add(this.actors)
@@ -577,6 +578,7 @@ export class View {
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
     this.scene.updateMatrixWorld()
+    this.drawingPose=++this.poseSerial
     this.updateShadows(p,time)
     this.traceIncident?.(camera,time,nearFires[0])
     const zoom=magnification(camera)
@@ -634,6 +636,7 @@ export class View {
     u.strength.value=o.bloom
     r.setRenderTarget(this.image)
     r.render(this.scene,camera)
+    this.drawingPose=0
     this.fog.integrate()
     if(!this.plate?.framed)this.updateExposure?.(dt,this.temporal.stable===0&&o.temporal)
     if(o.bloom>0){
