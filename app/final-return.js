@@ -5,7 +5,7 @@ import {crest} from '../world/flood.js'
 import voices from '../world/voices.js'
 import {calls,epilogues,titles,endings,noteCount,notes,has,briefing} from './story.js'
 import {Lens} from './plate.js'
-import {sampleWave} from './sea.js'
+import {sampleWave} from '../world/waves.js'
 
 const $=s=>document.querySelector(s)
 const period=Math.PI/2

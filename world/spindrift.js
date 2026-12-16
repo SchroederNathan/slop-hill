@@ -1,6 +1,16 @@
 import {random,sub,add,scale,clamp,TAU} from './build.js'
 import {sounding,place,breathAt,mouth} from './sounding.js'
 import {flukeEdge} from './humpback.js'
+import {sampleWave} from './waves.js'
+
+// Crossings start at different wave phases. Both the live worker and
+// immediate camera cuts must sample the same absolute game clock.
+export function crossingSpray(start,small){
+  const data=spindrift((x,z,t)=>sampleWave(x,z,start+t),small)
+  const Index=data.root.length/3>=65535?Uint32Array:Uint16Array
+  for(const key in data)data[key]=key==='triangles'?new Index(data[key]):new Float32Array(data[key])
+  return data
+}
 
 // Evaluate launch positions once per crossing, on the same deforming
 // skeleton used by the vertex shader. Coordinates remain in world space

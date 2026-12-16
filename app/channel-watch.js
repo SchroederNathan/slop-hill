@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {magnification} from './projection.js'
 import {spray} from './spindrift.js'
-import {sampleWave} from './sea.js'
+import {sampleWave} from '../world/waves.js'
 import {humpback} from '../world/humpback.js'
 import {sounding,place,boneCount,cycle} from '../world/sounding.js'
 import {tide} from '../world/channel.js'
