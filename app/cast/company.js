@@ -78,13 +78,20 @@ export class Company {
     this.closest.length=0
     for(const a of this.members.values()){
       const d=a.root.position.distanceToSquared(eye)
-      a.root.visible=a.active&&d<102*102
-      if(a.root.visible&&d<21*21){
+      // Object3D updates every bone below a hidden root. Keep the rig
+      // and its animation state, but traverse it only while it can draw.
+      const visible=a.active&&d<102*102
+      if(a.root.visible!==visible){
+        a.root.visible=visible
+        if(visible)this.view.actors.add(a.root)
+        else a.root.removeFromParent()
+      }
+      if(visible&&d<21*21){
         this.near=true
         a.distance=Math.sqrt(d)
         this.closest.push(a)
       }
-      if(a.root.visible){
+      if(visible){
         a.mesh.visible=true
         const coarse=this.view.shadows<2
         a.mesh.geometry=a.levels[a.kind==='Kit'?(coarse?3:2):d<4.1**2&&!coarse?1:d<11**2?2:3]
