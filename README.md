@@ -187,6 +187,8 @@ The browser playthrough builds an instrumented copy in `.work/rehearsal` for ste
 
 ### Measuring renderer changes
 
+To check the public build on a high-density desktop, run `node tools/check-native.mjs`. It selects Native through the settings menu, moves and turns, then reloads the saved game. It checks every graphics option, the FPS counter and the actual WebGL drawing buffer on both visits. The default 1,512 × 982 browser viewport at 2× renders 3,024 × 1,964 pixels. Set `W=1920 H=1080 DPR=2` for 4K, `BASE` for a different release URL or `SCRIPT` to check the deployed module filename. The two visits start at different positions, so use the matched routes below for performance comparisons.
+
 To time a complete playthrough, use `W=3024 H=1964 QUALITY=native LISTEN=1 INTERVALS=1 node tools/play.mjs`. With `QUALITY` set, this records consecutive gameplay frames from entry through the ending at a fixed resolution. The summary includes the 95th and 99th percentile intervals, longest gaps, shader links and any unexpected resolution changes. The playthrough also checks continuing after the ending and loading a save. Omit `INTERVALS` to skip the raw list.
 
 Run the dev server on port 5174. The commands below compare two minified renderers with the same local world assets, WebAssembly simulation and dependencies. Select an older revision that uses compatible assets. The example uses the release before the Native performance work.
