@@ -55,9 +55,37 @@ export class QuayAudio {
     this.available=true
   }
   start(value){
+    this.set(value)
+    this.pause(false)
+    if(!this.opening)this.ready=this.connect()
+  }
+  async connect(){
+    this.opening=true
     try{
       if(!this.ctx){
-        const ctx=this.ctx=new AudioContext()
+        // Some browsers open the system audio device synchronously in
+        // the constructor. Start its clock on the gesture, then await
+        // the default output without blocking the first walking frames.
+        let ctx
+        if(typeof AudioContext.prototype.setSinkId==='function'){
+          try{
+            ctx=new AudioContext({sinkId:{type:'none'}})
+            if(ctx.sinkId?.type==='none'){
+              ctx.resume().catch(()=>{})
+              await ctx.setSinkId('')
+            }
+          }catch{
+            ctx?.close().catch(()=>{})
+            ctx=null
+          }
+        }
+        ctx??=new AudioContext()
+        this.ctx=ctx
+        // A device change can finish by resuming a clock that was
+        // already suspended when the routing promise resolved.
+        ctx.addEventListener('statechange',()=>{
+          if(this.paused&&ctx.state==='running')ctx.suspend().catch(()=>{})
+        })
         const limiter=ctx.createDynamicsCompressor()
         limiter.threshold.value=-10
         limiter.knee.value=12
@@ -80,15 +108,17 @@ export class QuayAudio {
         this.tone=this.oscillator(178,this.master)
         this.carrier=this.oscillator(620,this.master)
         this.score=[40.887,41.398,61.327,81.97,122.82,205.74].map(x=>this.oscillator(x,this.bus))
+        this.set(this.level)
+        this.pause(this.paused)
+        this.available=true
       }
       // Request the opening call first. Its playback never waits on the
       // larger foley bank or on dialogue from the other end of town.
       const assets=['call9','sounds','foley','wind','rain','fire','static','reel','matinee',
         ...voices.map((_,i)=>'call'+i).filter(name=>name!=='call9')]
-      this.ready=Promise.all(assets.map(name=>this.request(name)))
-      this.ctx.resume().catch(()=>{})
-      this.set(value)
+      return Promise.all(assets.map(name=>this.request(name)))
     }catch{this.available=false}
+    finally{this.opening=false}
   }
   request(name){
     if(!this.ctx||!this.bus||this.buffers[name])return
@@ -128,9 +158,11 @@ export class QuayAudio {
     }
   }
   set(v){
+    this.level=v
     if(this.master)volume(this.master.gain,clamp(v)*.89,this.ctx.currentTime,.064)
   }
   pause(on){
+    this.paused=on
     if(!this.ctx)return
     const p=on?this.ctx.suspend():this.ctx.resume()
     p.catch(()=>{})
