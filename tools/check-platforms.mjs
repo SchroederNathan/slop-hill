@@ -1,19 +1,10 @@
 // Run against either public game without relying on instrumentation.
 // With Playwright installed, pass the browser family and site name.
-import {chromium,webkit,firefox} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 const [driver='webkit',...names]=process.argv.slice(2)
-const engine={webkit,firefox,chromium}[driver]
-const options=driver==='chromium'?{channel:'chromium',args:['--enable-gpu']}:{}
-if(driver==='firefox'&&process.platform==='darwin'){
-  // Give Nightly a home with its own initial profile directory. Some
-  // machines running the test have never launched Firefox.
-  const root=process.cwd()+'/.work/fx-home'
-  mkdirSync(root+'/Library/Application Support/Firefox/Profiles',{recursive:true})
-  options.env={...process.env,HOME:root,CFFIXED_USER_HOME:root}
-}
-const browser=await engine.launch(options)
+const browser=await launchRenderer(driver)
 const base='.work/platforms/'
 mkdirSync(base,{recursive:true})
 try{

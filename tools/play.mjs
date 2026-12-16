@@ -1,6 +1,6 @@
 // Complete a shift in Chromium at the normal wall clock rate. Observe
 // progress for steering. Every change to the game comes from user input.
-import {chromium} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import {build} from 'vite'
 import {mkdirSync} from 'node:fs'
 import assert from 'node:assert/strict'
@@ -18,7 +18,7 @@ if(!dev){
   // deploy this instrumented build. The public build has no lab object.
   await build({define:{'import.meta.env.DEV':'true'},build:{outDir:folder,emptyOutDir:true},logLevel:'error'})
 }
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+const browser=await launchRenderer('chromium')
 const errors=[]
 mkdirSync('.work/shots',{recursive:true})
 const start=Date.now()

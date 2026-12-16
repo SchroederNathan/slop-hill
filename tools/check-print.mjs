@@ -2,20 +2,13 @@
 // preview. Include a portrait screen and a drawing buffer resize mid-shot.
 import {strict as assert} from 'node:assert'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
-import {chromium,firefox,webkit} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import {printArea} from '../app/print-frame.js'
 
 const name=JSON.parse(readFileSync('package.json')).name
 const base=process.env.BASE||'http://127.0.0.1:'+(name==='low-water'?5173:5174)+'/'
 const driver=process.argv[2]||'chromium'
-const engine={chromium,firefox,webkit}[driver]
-const opts=driver==='chromium'?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']}:{}
-if(driver==='firefox'&&process.platform==='darwin'){
-  const home=process.cwd()+'/.work/fx-home'
-  mkdirSync(home+'/Library/Application Support/Firefox/Profiles',{recursive:true})
-  opts.env={...process.env,HOME:home,CFFIXED_USER_HOME:home}
-}
-const browser=await engine.launch(opts)
+const browser=await launchRenderer(driver)
 const dest='.work/print/'
 mkdirSync(dest,{recursive:true})
 try{

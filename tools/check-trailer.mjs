@@ -1,17 +1,11 @@
 // Check the shipped viewer through ordinary media and navigation APIs.
 // BASE can point at the production Pages origin or the development server.
-import {chromium,webkit,firefox} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import {strict as assert} from 'node:assert'
 import {mkdirSync,readFileSync,statSync} from 'node:fs'
 import {nativePath} from './film-pages.mjs'
 
-const driver=process.argv[2]||'chromium',engine={chromium,webkit,firefox}[driver]
-const options=driver==='chromium'?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']}:{}
-if(driver==='firefox'&&process.platform==='darwin'){
-  const home=process.cwd()+'/.work/fx-home'
-  mkdirSync(home+'/Library/Application Support/Firefox/Profiles',{recursive:true})
-  options.env={...process.env,HOME:home,CFFIXED_USER_HOME:home}
-}
+const driver=process.argv[2]||'chromium'
 const origin=process.env.BASE||'http://127.0.0.1:5174/'
 const viewer=new URL('/trailer/',origin).href
 const native=process.env.NATIVE==='1'
@@ -22,7 +16,7 @@ const filename=native?'SLOP-HILL-4K.mp4':'SLOP-HILL.mp4'
 const requested=paths=>paths.some(p=>p.endsWith('.mp4')||p.startsWith('/trailer/4k-'))
 const dir=native?'.work/watch-4k/':'.work/watch/'
 mkdirSync(dir,{recursive:true})
-const browser=await engine.launch(options)
+const browser=await launchRenderer(driver)
 try{
   const page=await browser.newPage({viewport:{width:1440,height:810},acceptDownloads:true})
   const requests=[],errors=[]

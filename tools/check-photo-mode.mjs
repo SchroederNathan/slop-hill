@@ -1,6 +1,6 @@
 // Exercise the public controls, read back the downloaded JPEG and compare
 // colours to an actual browser screenshot. BASE can point at a Pages build.
-import {chromium,webkit,firefox} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import assert from 'node:assert/strict'
 import {readFileSync,mkdirSync,writeFileSync} from 'node:fs'
 const game=JSON.parse(readFileSync('package.json')).name
@@ -10,14 +10,7 @@ const base=process.env.BASE||'http://127.0.0.1:'+(game==='low-water'?5173:5174)+
 const dir='.work/photo-mode/'
 mkdirSync(dir,{recursive:true})
 const driver=process.env.DRIVER||'chromium'
-const engine={chromium,webkit,firefox}[driver]
-const opts=driver==='chromium'?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']}:{}
-if(driver==='firefox'&&process.platform==='darwin'){
-  const home=process.cwd()+'/.work/fx-home'
-  mkdirSync(home+'/Library/Application Support/Firefox/Profiles',{recursive:true})
-  opts.env={...process.env,HOME:home,CFFIXED_USER_HOME:home}
-}
-const browser=await engine.launch(opts)
+const browser=await launchRenderer(driver)
 const cases=[['desktop',1440,810,false],['tall',390,844,true],['wide',844,390,true],['tiny',320,568,true]]
 try{
   for(const [name,width,height,touch] of cases){

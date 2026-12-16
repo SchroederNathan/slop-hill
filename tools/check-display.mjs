@@ -1,17 +1,10 @@
 // Drive the public game menus, then inspect the real WebGL targets on a
 // dev build. BASE can point at Pages, which has no internal lab object.
-import {chromium,webkit,firefox} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import assert from 'node:assert/strict'
 import {mkdirSync} from 'node:fs'
 const driver=process.env.DRIVER||'chromium'
-const engine={chromium,webkit,firefox}[driver]
-const options=driver==='chromium'?{channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']}:{}
-if(driver==='firefox'&&process.platform==='darwin'){
-  const home=process.cwd()+'/.work/fx-home'
-  mkdirSync(home+'/Library/Application Support/Firefox/Profiles',{recursive:true})
-  options.env={...process.env,HOME:home,CFFIXED_USER_HOME:home}
-}
-const browser=await engine.launch(options)
+const browser=await launchRenderer(driver)
 const base=process.env.BASE||'http://127.0.0.1:5174/'
 const dir='.work/display/'
 mkdirSync(dir,{recursive:true})
