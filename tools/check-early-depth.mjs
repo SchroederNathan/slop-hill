@@ -8,7 +8,7 @@ const browser=await launchRenderer()
 try{
   for(const portrait of [false,true]){
     const viewport=portrait?{width:435,height:845}:{width:1366,height:768}
-    const page=await browser.newPage({viewport,isMobile:portrait,hasTouch:portrait})
+    const page=await browser.newPage({viewport,isMobile:portrait&&driver!=='firefox',hasTouch:portrait})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1024))})
@@ -59,7 +59,10 @@ try{
         for(let j=0;j<fast.length;j+=4){
           const error=Math.max(Math.abs(fast[j]-reference[j]),Math.abs(fast[j+1]-reference[j+1]),
             Math.abs(fast[j+2]-reference[j+2]),Math.abs(fast[j+3]-reference[j+3]))
-          if(!Number.isFinite(error))throw Error('Non-finite colour')
+          if(!Number.isFinite(error))throw Error('Non-finite colour '+JSON.stringify({
+            camera:camera.position.toArray(),size:[w,h],pixel:[(j/4)%w,Math.floor(j/(4*w))],
+            masked:String(fast.slice(j,j+4)),unmasked:String(reference.slice(j,j+4)),
+          }))
           if(error>.001)result.changed++
           result.peak=Math.max(result.peak,error)
         }
@@ -86,6 +89,16 @@ try{
         v.camera.updateProjectionMatrix()
         v.options.rain=i/12
         lab.shot(-109.6+.03*i,4.49,90.98-.101*i,.041+.13*i,.058-.012*i,5.132+i/60)
+      }
+      // The floatplane windscreen can be less than a pixel wide here.
+      // Check both sides of the coastal and flood reflection planes.
+      if(!portrait){
+        v.resize(2560,1440,'native',1)
+        for(const i of [0,1,3,4])lab.shot(...poses[i],5.19+i*.47)
+        v.highWater=true
+        lab.shot(...poses[1],5.19)
+        lab.shot(-1.8,4.6,30,.063,-.34,7.19)
+        v.highWater=false
       }
       // Walked districts must release static CPU arrays, even when the
       // first draw was a shadow or depth mask. Unseen meshes remain usable.
