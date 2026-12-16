@@ -64,7 +64,7 @@ export const shots={
   coast:{eye:[-134.4,4.31,-163.657],end:[-135.7,4.57,-164.111],aim:[-134,.12,-174.54],fov:50,fog:.34,rain:.177},
 }
 
-export async function stage(name,seconds){
+export async function stage(name,seconds,framing){
   const cfg=shots[name]
   const {view:v,sim,journey:j}=window.lab
   lab.freeze(true)
@@ -98,7 +98,15 @@ export async function stage(name,seconds){
     cam.lookAt(...lerp(cfg.aim,cfg.aimEnd||cfg.aim,u))
     if(cfg.roll)cam.rotateZ(cfg.roll(k))
     if(cfg.dim)v.options.exposure=1.85*cfg.exposure*cfg.dim(s)
-    cam.fov=cfg.fov
+    // A square gate needs its own lens and eyeline. Apply the yaw and
+    // pitch in camera space at every shutter sample, including the lead-in.
+    // The ship matches across the flash before we pan to the floating lights.
+    if(framing){
+      const [yaw,pitch]=lerp(framing.turn,framing.end??framing.turn,ramp(k))
+      cam.rotateY(yaw*Math.PI/180)
+      cam.rotateX(pitch*Math.PI/180)
+    }
+    cam.fov=framing?.fov??cfg.fov
     cam.updateProjectionMatrix()
     return {time:t,frame:f}
   }

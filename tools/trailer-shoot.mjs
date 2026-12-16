@@ -1,6 +1,6 @@
 // Capture clean RGB plates from the browser. The shutter samples light at
 // multiple poses within each frame, before tone mapping or video encoding.
-import {chromium} from 'playwright'
+import {launchRenderer} from './render-driver.mjs'
 import {mkdirSync,readFileSync,renameSync,existsSync,writeFileSync} from 'node:fs'
 import {spawn,execFileSync} from 'node:child_process'
 import {once} from 'node:events'
@@ -9,26 +9,35 @@ import {shots} from './trailer-scenes.mjs'
 import {preset} from '../app/graphics.js'
 import {strict as assert} from 'node:assert'
 const list=JSON.parse(readFileSync('tools/trailer-cut.json'))
-const width=Number(process.env.W||3840),height=width*9/20
+const square=process.env.SQUARE==='1'
+const framing=square?JSON.parse(readFileSync('tools/trailer-square.json')):null
+const masterWidth=square?2160:3840
+const width=Number(process.env.W||masterWidth),height=square?width:width*9/20
 const fps=30
 const samples=Number(process.env.SAMPLES||48)
-const dest='.work/slop-hill-'+fps+'-'+width
+const dest=(square?'.work/slop-hill-square-':'.work/slop-hill-')+fps+'-'+width
 const exact=readFileSync('exact.rev','utf8').trim()
 const native=preset('native')
 const sha=data=>createHash('sha256').update(data).digest('hex')
 const source=sha(['tools/trailer-shoot.mjs','tools/trailer-scenes.mjs','app/view.js','app/plate.js',
   'app/graphics.js','app/mist.js'].map(file=>readFileSync(file,'utf8')).join('\n'))
 const selected=process.argv.slice(2)
-const args=['--enable-gpu','--ignore-gpu-blocklist','--disable-background-timer-throttling']
-assert(Number.isInteger(height)&&!(height%2))
+assert(Number.isInteger(height)&&height>0&&!(height%2))
+if(square){
+  assert.deepEqual(Object.keys(framing),Object.keys(shots))
+  for(const {fov,turn,end=turn} of Object.values(framing)){
+    assert(fov>0&&fov<180)
+    for(const pair of [turn,end])assert(pair.length===2&&pair.every(Number.isFinite))
+  }
+}
 assert(list.at(-1).end===30*fps)
 assert.deepEqual(list.map(s=>s.scene),Object.keys(shots))
 assert(selected.every(name=>Object.hasOwn(shots,name)), 'Unknown take')
 assert(Number.isInteger(samples)&&samples>0&&samples<=48)
-assert(width<3840||samples===48,'The master requires the full desktop lens')
+assert(width<masterWidth||samples===48,'The master requires the full desktop lens')
 assert.equal(execFileSync('git',['-C','.work/exact','rev-parse','HEAD'],{encoding:'utf8'}).trim(),exact)
 mkdirSync(dest,{recursive:true})
-const browser=await chromium.launch({channel:'chromium',args})
+const browser=await launchRenderer('chromium',['--disable-background-timer-throttling'])
 const counts=file=>Number(execFileSync('ffprobe',['-loglevel','error','-count_packets','-select_streams','v:0',
   '-show_entries','stream=nb_read_packets','-of','csv=p=0',file],{encoding:'utf8'}))
 try{
@@ -39,7 +48,7 @@ try{
     start=cut.end
     if(selected.length&&!selected.includes(scene))continue
     const out=dest+'/'+scene
-    const recipe={source,exact,cut,frames,width,height,fps,samples,native}
+    const recipe={source,exact,cut,frames,width,height,fps,samples,native,framing:framing?.[scene]}
     const spec=out+'.json'
     if(process.env.CONTINUE&&existsSync(out+'.mkv')&&existsSync(spec)){
       const old=JSON.parse(readFileSync(spec))
@@ -57,7 +66,7 @@ try{
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,900))})
     await page.goto('http://127.0.0.1:5174/',{timeout:120000})
     await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:120000})
-    const settings=await page.evaluate(async({width,height,frames,cut,samples,fps,native})=>{
+    const settings=await page.evaluate(async({width,height,frames,cut,samples,fps,native,framing})=>{
       const {view:v,journey:j}=lab
       const {stage}=await import('/tools/trailer-scenes.mjs')
       const {Lens}=await import('/app/plate.js')
@@ -83,7 +92,7 @@ try{
       if(v.mobile||v.width!==width||v.height!==height)throw Error('Native desktop size unavailable')
       const seconds=frames/fps
       v.temporal.u.grainAmount.value=.47
-      const pose=await stage(cut.scene,seconds)
+      const pose=await stage(cut.scene,seconds,framing)
       const lens=new Lens(v)
       lens.stock=0
       lens.fNumber=cut.iris
@@ -118,7 +127,7 @@ try{
         return v.r.domElement.toDataURL('image/png').split(',')[1]
       }
       return setup
-    },{width,height,frames,cut,samples,fps,native})
+    },recipe)
     const grid=Math.max(8,Math.sqrt(width*height/46200))
     assert.deepEqual(settings,{width,height,scale:1,textures:'full',fp:true,detail:3,shadows:3,near:4096,far:3072,
       torch:1280,atlas:2048,relief:1.5,ao:4,fog:[8*Math.ceil(width/grid),8*Math.ceil(height/grid)],
