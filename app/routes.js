@@ -9,10 +9,19 @@ const epsilon=.000001
 export class Harbour {
   constructor(buffer){
     const data=buffer instanceof Uint16Array?buffer:new Uint16Array(buffer)
-    if(data[0]!==0x574c||data[1]!==1)throw Error('Unknown harbour survey')
+    if(data[0]!==0x574c||(data[1]!==1&&data[1]!==2))throw Error('Unknown harbour survey')
     const [, ,precision,west,north]=data,unit=1/precision
     const n=data[5]+data[6]*65536,m=data[7]+data[8]*65536
-    if(10+5*(n-1)+4*m!==data.length||!m)throw Error('Incomplete harbour survey')
+    const end=10+5*(n-1)+4*m
+    const goals=data[1]===2?data[9]:0
+    const stride=this.stride=Math.ceil(goals/16)
+    if(!m||end+goals*2+stride*(2*m+1)!==data.length)throw Error('Incomplete harbour survey')
+    this.destinations=new Map()
+    for(let i=0;i<goals;i++){
+      const pos=end+2*i
+      this.destinations.set(data[pos]+data[pos+1]*65536,i)
+    }
+    this.exits=data.slice(end+goals*2)
     const regions=this.regions=[null]
     this.bins=Array.from({length:side*side},()=>[])
     let p=10
@@ -116,6 +125,11 @@ export class Harbour {
   corridor(start,end){
     const {dist,closed,indices,regions,prev,head,next,cost,to}=this
     const target=regions[end]
+    // For a fixed destination, keep only exits on a shortest path.
+    // Ties still enter the original heap in their original order.
+    // Arbitrary goals (including moving players) use the whole graph.
+    const slot=this.destinations.get(end),stride=this.stride,exits=this.exits
+    const pick=slot===undefined?0:1<<(slot&15),word=slot>>>4
     dist.fill(Infinity)
     closed.fill(0)
     indices.fill(0)
@@ -136,6 +150,7 @@ export class Harbour {
       }
       closed[a]=1
       for(let j=head[a];j;j=next[j]){
+        if(pick&&!(exits[j*stride+word]&pick))continue
         const b=to[j]
         if(closed[b])continue
         const c=dist[a]+cost[j]
@@ -210,3 +225,18 @@ export class Harbour {
 }
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])
 
+
+// Keep the simpler survey for engines without streaming decompression
+// and as a fallback if the compressed response was interrupted.
+export async function loadHarbour(request=fetch){
+  if(typeof DecompressionStream==='function'){
+    try{
+      const r=await request('/bearings.bin')
+      if(r.ok){
+        const stream=r.body.pipeThrough(new DecompressionStream('gzip'))
+        return new Harbour(await new Response(stream).arrayBuffer())
+      }
+    }catch{}
+  }
+  return new Harbour(await (await request('/trails.bin')).arrayBuffer())
+}

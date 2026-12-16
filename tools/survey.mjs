@@ -6,6 +6,10 @@ import {riseAt,grid} from '../world/parkland.js'
 import {start} from '../app/simulation.js'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {pathToFileURL} from 'node:url'
+import {gzipSync} from 'node:zlib'
+import {join,dirname} from 'node:path'
+import {Harbour} from '../app/routes.js'
+import {approach} from '../world/bearings.js'
 
 const density=5,unit=1/density,west=-160,north=-174
 const nx=320*density,nz=334*density,count=nx*nz
@@ -206,11 +210,57 @@ function pack({tiles,edges}){
 export function survey(world=build(true)){
   return pack(patches(columns(world)))
 }
+
+// A search from each landmark gives the exact distance remaining
+// at every region. Edges are bidirectional and have equal cost both
+// ways. Include every equally short exit, including parallel doors.
+export function bearings(survey){
+  const map=new Harbour(survey)
+  const goals=new Set(Object.values(approach).map(p=>map.nearest(p,4).id))
+  const {dist,head,next,to,cost}=map
+  const stride=Math.ceil(goals.size/16)
+  const start=survey.length+2*goals.size
+  const data=new Uint16Array(start+stride*to.length)
+  data.set(survey)
+  data[1]=2
+  data[9]=goals.size
+  let slot=0
+  for(const end of goals){
+    data[survey.length+slot*2]=end&65535
+    data[survey.length+slot*2+1]=end>>>16
+    const offset=start+(slot>>>4),bit=1<<(slot&15)
+    dist.fill(Infinity)
+    dist[end]=0
+    map.size=0
+    map.add(end,0)
+    while(map.size){
+      const a=map.pop()
+      for(let j=head[a];j;j=next[j]){
+        const b=to[j],d=dist[a]+cost[j]
+        if(d>=dist[b])continue
+        dist[b]=d
+        map.add(b,d)
+      }
+    }
+    for(let a=1;a<head.length;a++){
+      if(!Number.isFinite(dist[a]))throw Error('Disconnected walk surface at '+a)
+      for(let j=head[a];j;j=next[j]){
+        if(dist[a]===dist[to[j]]+cost[j])data[offset+j*stride]|=bit
+      }
+    }
+    slot++
+  }
+  return data
+}
+
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   const start=performance.now()
   const bytes=survey()
   mkdirSync('.work',{recursive:true})
-  writeFileSync(process.argv[2]||'.work/trails.bin',bytes)
-  console.log(bytes.byteLength,'bytes in',Math.round(performance.now()-start),'ms')
+  const file=process.argv[2]||'.work/trails.bin'
+  const packed=gzipSync(bearings(bytes),{level:9})
+  writeFileSync(file,bytes)
+  writeFileSync(join(dirname(file),'bearings.bin'),packed)
+  console.log(bytes.byteLength,'survey bytes,',packed.byteLength,'with compressed directions in',Math.round(performance.now()-start),'ms')
 }
 

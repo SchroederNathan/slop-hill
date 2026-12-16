@@ -11,7 +11,7 @@ import {View} from './view.js'
 import {materials} from './assets.js'
 import {loadGame} from './simulation.js'
 import {preferences} from './save.js'
-import {Harbour} from './routes.js'
+import {loadHarbour} from './routes.js'
 import {Journey} from './journey.js'
 import SoundWorker from './sound-worker.js?worker&inline'
 
@@ -114,8 +114,8 @@ async function main(){
   const world=build()
   let surfaces=0,props=0,skins=0
   const update=()=>progress(.067+.417*surfaces+.264*props/(2*images)+.161*skins)
-  const residents=fetch('/trails.bin').then(r=>r.arrayBuffer()).then(survey=>{
-    world.harbour=new Harbour(survey)
+  const residents=loadHarbour().then(harbour=>{
+    world.harbour=harbour
     return loadGame(populateStreets(world))
   })
   const loading=Promise.all([residents,

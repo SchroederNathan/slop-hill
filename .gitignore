@@ -11,4 +11,5 @@ test-results/
 __pycache__/
 
 public/trails.bin
+public/bearings.bin
 exports/
