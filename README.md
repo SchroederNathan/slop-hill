@@ -205,6 +205,16 @@ High and Ultra ambient occlusion trace every drawing-buffer pixel. Adjacent pixe
 
 The PNG comparison is for changes that should preserve the image. Changing the sampling pattern moves noise between pixels. For that change, `node tools/check-contact-field.mjs` compares both integrators to 32 angular slices on identical depth and lighting buffers in ten scenes before temporal filtering. It checks mean and RMS colour error, large differences and temporal coverage. `node tools/check-horizon.mjs` also tests flat surfaces, depth steps and a one-pixel wire. `node tools/check-presentation.mjs` exercises eight simulated display schedules using the live Exact clock. Set `DRAW=1` to submit each frame to the GPU.
 
+To stress first visits, use a fresh page per bundle. The route starts without a gameplay warm-up. It sprints from the square, cuts between three locations while turning quickly, then puts each creature in close view. These artificial cuts can expose more geometry at once than walking. The report includes new WebGL buffer allocations after entry, the longest single upload and frame intervals above 50 and 100 ms.
+
+```sh
+for bundle in "$before" "$after"; do
+  W=2560 H=1440 BUNDLE="$bundle" node tools/profile-arrivals.mjs
+done
+```
+
+On desktop with Full textures, the game transfers the heavy building, foliage, prop and character geometry to WebGL while loading. It releases the corresponding immutable JavaScript arrays after upload. Touch and Reduced starts transfer geometry on demand. Keep peak startup memory separate from the retained heap and GPU allocations.
+
 To measure loading memory, run the following in the same shell. Each command launches a fresh Chromium process and samples the combined JavaScript heap and backing storage until the first gameplay frame. The reported peak depends on garbage collection and the sampling interval. It excludes GPU memory and other browser processes. Set `QUALITY=eco` to repeat with Reduced textures.
 
 ```sh
