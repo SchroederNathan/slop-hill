@@ -6,11 +6,13 @@ import {magnification} from './projection.js'
 // Keep each cell's exact union of bounding spheres for the six plane tests.
 export function partition(groups,mobile){
   const byKey=new Map()
+  let serial=0
   const point=new T.Vector3(),shell=new T.Sphere()
   for(const {meshes,items,span} of groups){
     const pieces=meshes.length===1
     for(const item of items){
       const {x,y,z}=item
+      item.serial=++serial
       const s=item.size=span*item.scale
       const max=s>17?431:pieces?Math.min(77,(8+s*105)*(mobile?.7:1)):Math.min(255,20+s*38)
       const shadow=s>17?431:pieces?max:200
@@ -83,7 +85,10 @@ function beyond(planes,count,x,y,z,radius){
 export function culler(groups,occlusion,mobile,receivers){
   const bins=partition(groups,mobile)
   const meshes=groups.flatMap(g=>g.meshes.flatMap(m=>m.fireBatch?[m,m.fireBatch]:[m]))
-  for(const mesh of meshes)mesh.matrixRange={start:0,count:0}
+  for(const mesh of meshes){
+    mesh.placements=new Uint32Array(mesh.instanceMatrix.count)
+    mesh.matrixRange={start:0,count:0}
+  }
   const faces=[],cuts=[]
   const frustum=new T.Frustum(),vp=new T.Matrix4()
   return (camera,pass,clip=null,mist=0,reach=Infinity,bias=1,casters=null)=>{
@@ -97,7 +102,12 @@ export function culler(groups,occlusion,mobile,receivers){
     if(!sun)frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const planes=sun?casters?.planes:frustum.planes
     const light=pass==='colour'?receivers?.active:0
-    for(const mesh of meshes){mesh.count=0;mesh.fireContact=false}
+    for(const mesh of meshes){
+      mesh.count=0
+      mesh.fireContact=false
+      mesh.firstChange=Infinity
+      mesh.afterChange=0
+    }
     let visited=0
     for(const bin of bins){
       if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
@@ -160,22 +170,33 @@ export function culler(groups,occlusion,mobile,receivers){
           mesh=mesh.fireBatch||mesh
           mesh.fireContact=true
         }
-        // This is the same column order as Matrix4.toArray. Writing
-        // straight into the Float32 destination avoids boxing individual
-        // components for thousands of placements in each camera pass.
-        const data=mesh.instanceMatrix.array,at=mesh.count++*16
+        // Placements never move. If a slot still belongs to the same
+        // item it already has the correct Float32 matrix, even when
+        // this camera sees only a shorter prefix of the previous list.
+        const slot=mesh.count++
+        if(mesh.placements[slot]===item.serial)continue
+        mesh.placements[slot]=item.serial
+        mesh.firstChange=Math.min(mesh.firstChange,slot);mesh.afterChange=slot+1
+        const data=mesh.instanceMatrix.array,at=slot*16
         const elements=item.matrix.elements
         for(let k=0;k<16;k++)data[at+k]=elements[k]
       }
     }
     for(const mesh of meshes){
       mesh.visible=mesh.count>0
-      if(!mesh.visible)continue
-      // WebGL only needs the compacted prefix, even for a group with
-      // thousands of potential instances in other parts of town.
-      const a=mesh.instanceMatrix
-      mesh.matrixRange.count=mesh.count*16
-      a.updateRanges[0]=mesh.matrixRange
+      if(!mesh.afterChange)continue
+      // A camera can cull a batch without submitting it (e.g. wind
+      // shadows use a separate layer). Union changes until WebGL has
+      // actually consumed the previous range, including a hidden tail.
+      const a=mesh.instanceMatrix,range=mesh.matrixRange
+      let start=mesh.firstChange*16,end=mesh.afterChange*16
+      if(a.updateRanges.length){
+        start=Math.min(start,range.start)
+        end=Math.max(end,range.start+range.count)
+      }
+      range.start=start
+      range.count=end-start
+      a.updateRanges[0]=range
       a.needsUpdate=true
     }
     return visited

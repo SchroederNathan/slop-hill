@@ -83,6 +83,8 @@ function reference(mobile,pass,clip,mist,reach,bias){
 }
 const rand=random(7188)
 let checks=0,views=0,visited=0,submitted=0
+const gpu=new Map(),versions=new Map()
+let transfers=0,words=0,skipped=0,repeats=0
 for(const mobile of [false,true]){
   const arrange=culler(batches,oc,mobile,receivers)
   for(let i=0;i<64;i++){
@@ -124,15 +126,48 @@ for(const mobile of [false,true]){
           for(let k=0;k<16;k++)assert.equal(data[j+k],original[id*16+k])
         }
         if(m.fireContact)assert(pass==='colour'&&receivers.active)
-        assert.deepEqual(m.instanceMatrix.updateRanges,[{start:0,count:m.count*16}])
-        m.instanceMatrix.clearUpdateRanges()
+        const a=m.instanceMatrix
+        if(!gpu.has(a))gpu.set(a,new Float32Array(a.array.length).fill(NaN))
+        const target=gpu.get(a)
+        const pending=a.updateRanges.length
+        if(pending){
+          assert.equal(pending,1)
+          assert.notEqual(versions.get(a),a.version)
+          const [{start,count}]=a.updateRanges
+          assert(start>=0&&count>0&&start+count<=a.array.length)
+          assert.equal(start%16,0);assert.equal(count%16,0)
+          if((submitted+checks)%7===3){
+            // Simulate an extra cull during a light pass that never submits.
+            skipped++
+          }else{
+            target.set(data.subarray(start,start+count),start)
+            transfers++
+            words+=count
+            versions.set(a,a.version)
+            a.clearUpdateRanges()
+          }
+        }else assert.equal(versions.get(a),a.version)
+        if(!a.updateRanges.length){
+          const n=16*m.count
+          for(let k=0;k<n;k++)if(target[k]!==data[k])throw Error('Stale pose '+k)
+        }
         submitted+=m.count
       }
       const diff=actual.findIndex((a,j)=>a!==expected[j])
       assert.equal(diff,-1,'LOD mismatch for '+diff+' in '+pass)
+      // A second cull from the same eye must not dirty any slot.
+      for(const m of scene.children)if(m.visible)m.saved=m.instanceMatrix.version
+      arrange(camera,pass,clip,mist,reach,bias)
+      for(const m of scene.children)if(m.visible){
+        assert.equal(m.instanceMatrix.version,m.saved)
+        repeats++
+      }
       checks+=count
     }
   }
 }
 assert(split>0&&visited<views*count*.5)
 console.log({count,checks,submitted,split,averageVisited:Math.round(visited/views)})
+
+assert(skipped&&transfers&&repeats)
+console.log({transfers,words,skipped,repeats})
