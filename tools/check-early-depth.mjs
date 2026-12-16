@@ -32,9 +32,10 @@ try{
       const gl=r.getContext()
       if(r.getRenderTarget()!==null||gl.getContextAttributes().depth||gl.getParameter(gl.DEPTH_BITS)!==0)
         throw Error('Unexpected depth buffer on the display canvas')
-      for(const target of [v.image,v.nearSun,v.farSun]){
+      for(const target of [v.image,v.nearSun,v.farSun,v.spot,v.motionAtlas]){
         r.setRenderTarget(target)
         if(gl.getParameter(gl.DEPTH_BITS)<24)throw Error('Missing offscreen depth precision')
+        if(target!==v.image&&gl.getParameter(gl.RED_BITS)!==0)throw Error('Redundant shadow colour buffer')
       }
       if(v.mirror.depthBuffer||v.fog.image!==v.mirror)throw Error('Redundant reflection buffer')
       r.setRenderTarget(null)

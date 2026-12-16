@@ -1,3 +1,4 @@
+import {setupDepth} from './depth-target.js'
 import * as T from 'three'
 
 // A slanted orthographic camera looking down the path of the rain. A shear
@@ -10,6 +11,7 @@ export function eaves(view){
   const buffer=new T.WebGLRenderTarget(n,n,{format:T.RedFormat})
   const depth=buffer.depthTexture=new T.DepthTexture(n,n,T.UnsignedIntType)
   depth.minFilter=depth.magFilter=T.NearestFilter
+  setupDepth(view.r,buffer)
   const camera=new T.OrthographicCamera(-r,r,r,-r,0,range)
   camera.up.set(0,0,-1)
   camera.layers.set(1)

@@ -1,3 +1,4 @@
+import {setupDepth} from './depth-target.js'
 import * as T from 'three'
 import {gondola,rotor,spindle,radius,carCount,bearing} from '../world/midway.js'
 
@@ -31,7 +32,7 @@ export function observationWheel(view,geometry,shadow){
   for(let c of cabins)c.boundingSphere=bounds
   const vp=new T.Matrix4(),mat=new T.Matrix4()
   const depth=shadow(view.mobile?768:1536)
-  view.r.initRenderTarget(depth)
+  setupDepth(view.r,depth)
   const c=new T.OrthographicCamera(-23,23,23,-23,.2,172)
   c.layers.set(layer)
   Object.assign(view.u,{

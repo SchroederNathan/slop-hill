@@ -1,3 +1,4 @@
+import {setupDepth} from './depth-target.js'
 import {preset,dimensions,tiers,reflections} from './graphics.js'
 import {magnification} from './projection.js'
 import {channelWatch} from './channel-watch.js'
@@ -133,9 +134,9 @@ export class View {
     this.torchCamera.layers.set(1)
     this.torchCamera.layers.enable(2)
     this.depthMaterial=new T.MeshBasicMaterial({side:T.DoubleSide,colorWrite:false})
-    const nearSize=mobile?2048:4096,farSize=mobile?1536:3072
-    this.nearSun=shadow(nearSize)
-    this.farSun=shadow(farSize)
+    // Allocate each light's actual map once the saved preset is known.
+    this.nearSun=shadow(1)
+    this.farSun=shadow(1)
     this.spot=shadow(1)
     this.lastSun=vec(1e5,0,1e5)
     this.image=target(fp,true)
@@ -168,7 +169,7 @@ export class View {
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
       fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,incidence:new T.Vector2(),origins:vectors(4),
       sunNearVP:matrix(),sunFarVP:matrix(),nearSun:this.nearSun.depthTexture,farSun:this.farSun.depthTexture,
-      sunPixel:new T.Vector2(1/nearSize,1/farSize),canopyScale:1,
+      sunPixel:new T.Vector2(),canopyScale:1,
       flashVP:matrix(),flashDir:vec(),flashOrigin:vec(),flashColour:vec(),flashMap:this.spot.depthTexture,
       flashCone:vec(initial[37],initial[38],initial[36]),flashOn:0,lightning:0,
       bPosition:vectors(9),bNormal:vectors(9),bPower:vectors(9),
@@ -320,15 +321,14 @@ export class View {
     const far=Math.min(this.mobile?1536:3072,[1024,1792,2560,3072][shade])
     const spot=Math.min(this.mobile?768:1280,[448,704,1024,1280][shade])
     if(this.nearSun.width!==near||this.farSun.width!==far){
-      this.nearSun.setSize(near,near)
-      this.farSun.setSize(far,far)
+      if(this.nearSun.width!==near)setupDepth(this.r,this.nearSun,near)
+      if(this.farSun.width!==far)setupDepth(this.r,this.farSun,far)
       this.u.sunPixel.value.set(1/near,1/far)
       this.resetShadows()
     }
     if(this.spot.width!==spot){
-      this.spot.setSize(spot,spot)
       // Also bind a valid comparison texture before the first torch frame.
-      this.r.initRenderTarget(this.spot)
+      setupDepth(this.r,this.spot,spot)
     }
     this.haze.setSize(x,y)
     this.fog.resize(x,y,tiers.indexOf(s.volumetrics),wet)

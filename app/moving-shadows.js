@@ -3,6 +3,7 @@
 // fill the four smaller tiles at left, passing wind fills the right half.
 // Scissoring preserves the last frame of machinery that's come to a stop.
 import * as T from 'three'
+import {setupDepth} from './depth-target.js'
 import {pressure,localShadows} from './cast/umbra.js'
 
 const vec=()=>new T.Vector3()
@@ -33,8 +34,7 @@ export function movingShadows(view,world,shadow){
     const leaves=[768,1280,1536,2048][quality]*(view.mobile?.5:1)
     u.canopyScale.value=leaves/(2*span)
     if(map.height===span*2)return
-    map.setSize(4*span,2*span)
-    r.initRenderTarget(map)
+    setupDepth(r,map,4*span,2*span)
     for(const tile of tiles)tile.stamp=-Infinity
   }
   function draw(i,centre,radius,reach,range,eye,stamp){
