@@ -41,7 +41,7 @@ for(const g of batches)for(const [t,mesh] of g.meshes.entries()){
   }
 }
 const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
-function reference(mobile,pass,clip,mist,reach){
+function reference(mobile,pass,clip,mist,reach,bias){
   const p=camera.position,shadow=pass==='torch'||pass==='sun',mirror=pass==='mirror'
   const zoom=shadow?1:Math.max(1,Math.tan(61*Math.PI/360)/Math.tan(camera.fov*Math.PI/360))
   planes.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -52,6 +52,10 @@ function reference(mobile,pass,clip,mist,reach){
       const d2=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2
       const limit=s>17?431:piece?Math.min(77,(8+s*105)*(mobile?.7:1)):shadow?200:Math.min(255,20+s*38)
       if(Math.sqrt(d2)/zoom>limit)continue
+      if(bias>1){
+        if(piece&&Math.sqrt(d2)*bias>limit*zoom)continue
+        if(shadow&&s<.25&&Math.sqrt(d2)*bias>6*zoom)continue
+      }
       sphere.center.set(x,y+s*.32,z)
       sphere.radius=s*.96
       if(pass!=='sun'&&!(hull?planes.intersectsBox(hull):planes.intersectsSphere(sphere)))continue
@@ -60,7 +64,7 @@ function reference(mobile,pass,clip,mist,reach){
       if(mirror&&s<.14&&d2/zoom**2>10)continue
       const nearest=bounds?bounds.distanceToPoint(p):Math.sqrt(d2)
       if(nearest-s>reach)continue
-      const d=(mirror?1.953:pass==='torch'?1.81:1.)*(nearest+mist/32*Math.max(nearest-7,0)*nearest)/(mobile?.73:1)/zoom
+      const d=bias*(mirror?1.953:pass==='torch'?1.81:1.)*(nearest+mist/32*Math.max(nearest-7,0)*nearest)/(mobile?.73:1)/zoom
       if(mirror&&d>32+s*39)continue
       expected[matrix]=piece||d<Math.min(22,6*s+.85)?0:d<Math.min(58,16*s+6)?1:2
     }
@@ -70,8 +74,8 @@ const rand=random(7188)
 let checks=0,views=0,visited=0,submitted=0
 for(const mobile of [false,true]){
   const arrange=culler(batches,oc,mobile,receivers)
-  for(let i=0;i<38;i++){
-    camera.fov=i<25?61:i%4===0?75:i%2===1?10.6:22
+  for(let i=0;i<64;i++){
+    camera.fov=i<25||i>=48?61:i%4===0?75:i%2===1?10.6:22
     camera.updateProjectionMatrix()
     const x=i?rand(-153,153):-1.82,z=i?rand(-161,154):31.8,y=i?rand(1.4,15.2):1.65
     const yaw=i?rand(-TAU,TAU):-.059
@@ -88,8 +92,11 @@ for(const mobile of [false,true]){
       // Shadow and mirror passes see every placement in one batch.
       // Colour passes split eligible instances between the two shaders.
       receivers.active=i%3===0?-1:i%3===1?0:(1<<i)
-      const tested=arrange(camera,pass,clip,mist,reach)
-      reference(mobile,pass,clip,mist,reach)
+      const tier=i%4
+      const bias=i<38||pass==='sun'?1:pass==='torch'?[2.38,1.54,1,.92][tier]:
+        pass==='mirror'&&tier===1?2.18:[1.87,1.29,1,.91][tier]
+      const tested=arrange(camera,pass,clip,mist,reach,bias)
+      reference(mobile,pass,clip,mist,reach,bias)
       if(pass==='colour'||pass==='mirror'){
         visited+=tested
         views++

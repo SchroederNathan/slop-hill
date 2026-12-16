@@ -44,6 +44,7 @@ export function partition(groups,mobile){
   for(const b of bins){
     b.box.getBoundingSphere(shell)
     b.center=shell.center.clone()
+    b.maxRange2=b.limit*b.limit
     b.limit=(b.limit+shell.radius)**2
     b.shadow=(b.shadow+shell.radius)**2
   }
@@ -96,9 +97,22 @@ export function culler(groups,occlusion,mobile,receivers){
     for(const bin of bins){
       if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
       const n=sun?0:clipCell(bin.box,frustum.planes,cuts)
-      if(n<0||!sun&&bin.box.distanceToPoint(p)>reach+bin.margin)continue
+      if(n<0)continue
+      if(!sun){
+        // The cell contains every origin and LOD box. If its nearest
+        // point is beyond the largest member's range, skip the cell.
+        // Leave a margin before squaring the distance again.
+        const near=Math.max(0,bin.box.distanceToPoint(p)-1e-6)
+        if(near>reach+bin.margin)continue
+        if(mirror){
+          if(bin.margin<.14&&near*near>10*gain2)continue
+          if(near*scale*(1+mist*Math.max(0,near-7)/32)>32+bin.margin*39)continue
+        }
+        if(thin&&!bin.scans&&near*near>bin.maxRange2*litter)continue
+        if(thin&&shadow&&bin.margin<.25&&near*near>36*litter)continue
+      }
       if(clip&&bin.scans&&(clip.below?bin.box.min.y>clip.y:bin.box.max.y<clip.y))continue
-      const local=!shadow&&bin.items.length>=24?occlusion.candidates(bin.box,faces):null
+      const local=!shadow&&bin.items.length>=2?occlusion.candidates(bin.box,faces):null
       visited+=bin.items.length
       for(const item of bin.items){
         const dx=item.x-p.x,dy=item.y-p.y,dz=item.z-p.z
@@ -112,16 +126,18 @@ export function culler(groups,occlusion,mobile,receivers){
         if(hull){
           if(n&&outside(cuts,n,hull))continue
           if(clip&&(clip.below?hull.min.y>clip.y:hull.max.y<clip.y))continue
-          if(!shadow&&d2>9&&occlusion.box(hull,local))continue
         }else{
           const y=item.y+size*.32
           if(n&&beyond(cuts,n,item.x,y,item.z,size*.96))continue
-          if(!shadow&&d2>9&&occlusion.hides(item.x,y,item.z,size,size,size,local))continue
         }
         const metres=item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2)
         if(metres>reach+size)continue
         const d=scale*metres*(1+mist*Math.max(0,metres-7)/32)
         if(mirror&&d>32+size*39)continue
+        // Do the wall tests only for instances still in range.
+        if(!shadow&&d2>9){
+          if(hull?occlusion.box(hull,local):occlusion.hides(item.x,item.y+size*.32,item.z,size,size,size,local))continue
+        }
         const tier=item.meshes.length===1||d<Math.min(22,6*size+.85)?0:d<Math.min(58,16*size+6)?1:2
         let mesh=item.meshes[tier]
         if(light&item.fireBits){
