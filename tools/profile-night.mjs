@@ -41,6 +41,13 @@ try{
     const {journey:j,view:v}=lab
     window.advance=j.update.bind(j)
     j.update=()=>{}
+    // Fixed-tick captures bypass the real-time update that advances the
+    // entry fade. Start with an unobscured frame, even on a slow click.
+    if(j.entryFade){
+      j.entryFade.cancel()
+      j.entryFade=null
+      v.temporal.u.titleShade.value=0
+    }
     await j.audio.ready
     j.display.select(preset)
     j.settings.difficulty='story'
