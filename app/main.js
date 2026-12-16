@@ -1,5 +1,5 @@
 import {WebGLRenderer} from 'three'
-import {warmStreet} from './warm-street.js'
+import {warmStreet,warmGeometry} from './warm-street.js'
 import {wardrobe} from './cast/wardrobe.js'
 import {Company} from './cast/company.js'
 import {loadProps,populate} from './salvage.js'
@@ -98,7 +98,7 @@ async function main(){
     world.harbour=new Harbour(survey)
     return loadGame(populateStreets(world))
   })
-  const [sim,tex,pack,dress]=await Promise.all([residents,
+  const [sim,tex,pack,{dress,geometry}]=await Promise.all([residents,
     materials(renderer,world,reduced,n=>{surfaces=n;update()}),
     loadProps(renderer,reduced,()=>{props++;update()}),
     wardrobe(renderer,reduced,n=>{skins=n;update()})])
@@ -112,6 +112,7 @@ async function main(){
   journey=new Journey(sim,world,view,settings,frame)
   finishPrograms(propMaterials)
   journey.draw()
+  if(!mobile&&!reduced)warmGeometry(view,geometry)
   progress(1)
   await next()
   if(lost)return

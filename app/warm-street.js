@@ -57,3 +57,36 @@ export function warmStreet(view,dress,rays){
     for(const program of r.info.programs)program.getUniforms?.()
   }
 }
+
+// A new district can expose hundreds of buffers at once. A single close
+// encounter can add another 14 MiB. Transfer the heavy geometry while the
+// loading screen is up, after the opening view has uploaded its own meshes.
+export function warmGeometry(view,cast){
+  const {r,camera,depthMaterial}=view
+  const pending=new Set(cast)
+  for(const {mesh} of view.cutout)pending.add(mesh.geometry)
+  for(const {mesh} of view.buildings){
+    const g=mesh.geometry
+    if(g.attributes.position.count>3000)pending.add(g)
+  }
+  // Three uploads vertex and index buffers even for an empty draw range.
+  // Use plain meshes so no armature, instance list or motion history moves.
+  // The torch map is already allocated and will clear before its first use.
+  const scene=new T.Scene(),ranges=[]
+  const last=r.getRenderTarget()
+  try{
+    for(const g of pending){
+      if(!g.index.array)continue
+      const mesh=new T.Mesh(g,depthMaterial)
+      mesh.frustumCulled=mesh.matrixAutoUpdate=false
+      ranges.push([g,g.drawRange.start,g.drawRange.count])
+      g.setDrawRange(0,0)
+      scene.add(mesh)
+    }
+    r.setRenderTarget(view.spot)
+    r.render(scene,camera)
+  }finally{
+    r.setRenderTarget(last)
+    for(const [g,start,count] of ranges)g.setDrawRange(start,count)
+  }
+}

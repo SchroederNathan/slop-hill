@@ -1,3 +1,4 @@
+import {immutable} from './geometry.js'
 import {cutoutDepth} from './early-depth.js'
 import {spools} from './spools.js'
 import {flamePlanes} from './incidence.js'
@@ -34,16 +35,6 @@ export async function loadProps(r,reduced,inc){
     stack(r,reduced?256:512,'',inc,names,'salvage'),stack(r,256,'-n',inc,names,'salvage'),decoder.ready,
   ])
   return {data:raw,diffuse,normal}
-}
-
-// Only permanent meshes can release CPU data after WebGL consumes it.
-// Unseen LODs keep their arrays. Bounds, counts and shared depth attributes
-// survive the upload. Losing this context checkpoints and reloads the game.
-function release(){this.array=null}
-function immutable(g){
-  if(!g.boundingSphere)g.computeBoundingSphere()
-  for(const a of Object.values(g.attributes))a.onUpload(release)
-  g.index.onUpload(release)
 }
 
 export function populate(view,world,pack){

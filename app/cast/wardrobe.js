@@ -10,6 +10,7 @@ import probes from '../shaders/probes.glsl?raw'
 import lighting from '../shaders/lighting.glsl?raw'
 import vertexShader from '../shaders/pelt.vert?raw'
 import surface from '../shaders/pelt.frag?raw'
+import {immutable} from '../geometry.js'
 import {Pose} from './rig.js'
 import {castLayers as layers} from '../../world/texture-sets.js'
 
@@ -74,7 +75,11 @@ export async function wardrobe(r,reduced,progress=()=>{},names=['Clerk','Creel',
         if(int(tissue.r*255.+.5)==15)discard;
         gl_FragColor=vec4(0.);
       }`})
-  return (view,name,seed=0)=>{
+  // Skinning changes the joint palette. The shared bind-pose vertices
+  // and indices are immutable across every copy of a character.
+  const geometry=packed.flatMap(([,model])=>model.levels)
+  for(const level of geometry)immutable(level)
+  function dress(view,name,seed=0){
     const {master,levels}=models.get(name)
     const root=clone(master)
     const mesh=root.children.find(o=>o.isSkinnedMesh)
@@ -105,4 +110,5 @@ export async function wardrobe(r,reduced,progress=()=>{},names=['Clerk','Creel',
     const pose=new Pose(mesh)
     return {mesh,root,levels,pose,tension,tint,shell,previous}
   }
+  return {dress,geometry}
 }

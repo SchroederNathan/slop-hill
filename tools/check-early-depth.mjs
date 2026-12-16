@@ -17,6 +17,23 @@ try{
     const stats=await page.evaluate(({portrait,LessEqualDepth,EqualDepth})=>{
       lab.freeze(true)
       const {view:v}=lab,{r}=v
+      // Check the cold title before exploring. Full desktop geometry
+      // should already be resident. Reduced textures leave heavy LODs
+      // demand-loaded, even when switching presets in this test.
+      const eager=!v.mobile&&lab.journey.display.loadedTextures==='full'
+      for(const name of ['Clerk','Creel','Toller','Kit']){
+        const {levels}=v.cast.dress(v,name)
+        for(const g of levels){
+          const pending=g.index.array
+          if(eager&&pending||!eager&&g===levels[0]&&!pending)throw Error('Unexpected upload for '+name)
+          if(!g.index.count||!g.drawRange.count)throw Error('Missing draw range for '+name)
+          if(!pending&&Object.values(g.attributes).some(a=>a.array!==null))throw Error('Retained '+name+' attributes')
+        }
+      }
+      if(eager)for(const {mesh} of v.buildings){
+        const g=mesh.geometry
+        if(g.attributes.position.count>3000&&g.index.array)throw Error('Large building still pending')
+      }
       const result={main:0,mirror:0,masks:0,cutouts:0,pixels:0,changed:0,peak:0}
       const render=r.render.bind(r)
       r.render=(scene,camera)=>{
