@@ -26,6 +26,7 @@ void main(){
             float scene=projectionMatrix[3][2]/(2.*z-1.+projectionMatrix[2][2]);
             clear=smoothstep(0.,size*.521,scene-depth);
         }
+        if(clear<=0.)discard;
         // Evolve the slice through the eddy as it expands. Small folds
         // become translucent first, leaving only the heavier soot behind.
         vec3 q=vec3(st*2.247+21.487*heat,age*3.86+heat*17.9);

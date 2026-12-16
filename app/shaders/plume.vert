@@ -49,6 +49,12 @@ void main(){
         p.xz+=age*(.281+.364*age)*vec2(sin(a+age*8.064),cos(a+6.*age));
         p.x+=.042+age*.351;
         heat=(.36+params.y*.64)*(1.-smoothstep(chimney-.57,chimney,p.y*scale));
+        // These are constant across a puff. Stay just inside the
+        // transparent intervals to allow for interpolation rounding.
+        if(heat<.00098||age<=.0059||age>=.9531){
+            gl_Position=vec4(2.,2.,2.,1.);
+            return;
+        }
         size=(.621+3.688*age)*(.793+r*.655);
         vec2 d=mat2(cos(rot),-sin(rot),sin(rot),cos(rot))*position.xy*size;
         vec3 centre=(modelMatrix*vec4(p,1.)).xyz;
