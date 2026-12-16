@@ -78,6 +78,13 @@ function matrixOf(camera,m){
   camera.updateMatrixWorld()
   return m.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
 }
+// Keep Three's opaque draw order. Subtracting fractional depths boxes
+// a number for thousands of comparisons across the cameras each frame.
+function opaqueOrder(a,b){
+  return a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||
+    a.material.id-b.material.id||a.materialVariant-b.materialVariant||
+    (a.z<b.z?-1:a.z>b.z?1:a.id-b.id)
+}
 function material(view,params={}){
   const m=view.fireReceivers.material({
     vertexShader:worldV,fragmentShader:common+worldF,
@@ -116,6 +123,7 @@ export class View {
     this.pendingPrograms=[]
     this.preload=preload?{geometry:new Set(),passes:[]}:null
     r.info.autoReset=false
+    r.setOpaqueSort(opaqueOrder)
     const fp=r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
     this.fp=fp===T.HalfFloatType
     // Pose once before rendering. Every shadow tile, reflection and the
