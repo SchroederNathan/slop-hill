@@ -1,4 +1,5 @@
 import {Display} from './display.js'
+import {Presentation} from './presentation.js'
 import {showPrints,filmEvent,finalPrint} from './wexler.js'
 import {Listening} from './listening.js'
 import {NorthRail} from './north-rail.js'
@@ -40,6 +41,7 @@ export class Journey {
     this.view=view
     this.settings=settings
     this.display=new Display(this)
+    this.presentation=new Presentation()
     this.frame=frame
     this.audio=new QuayAudio(world)
     this.offshore=new Offshore(this.audio)
@@ -272,6 +274,7 @@ export class Journey {
       this.input.capture()
     }
     this.accum=0
+    this.presentation.reset()
     this.prev=performance.now()
   }
   toTitle(){
@@ -521,14 +524,20 @@ export class Journey {
     this.accum+=dt
     const before=this.frame
     this.rail.input()
-    const flags=this.accum>=step?this.survival.controls(before):0
-    while(this.accum>=step){
+    // Browser timestamps can be rounded to 0.1 ms. Count a tick that
+    // falls in that window and keep the signed remainder so we never
+    // accumulate a time advantage or alternate zero and two steps.
+    const ticks=Math.max(0,Math.floor((this.accum+.0001)/step))
+    const flags=ticks?this.survival.controls(before):0
+    for(let i=0;i<ticks;i++){
       if(this.coda.active)sim.drive(0,0,0,0,flags,0)
       else if(this.rail.active)this.rail.hold(sim)
       else input.drive(sim,flags)
-      this.accum-=step
     }
-    const f=this.frame=sim.frame()
+    this.accum-=ticks*step
+    const f=this.frame=ticks?sim.frame():before
+    this.presentation.update(before,f,ticks,Math.max(0,this.accum)/step,input,
+      !this.rail.active&&!this.coda.active&&!view.atScreen&&!input.follow)
     if(this.survival.step(dt,before)){this.draw();return}
     this.listening.update(this,before)
     this.shift.update(before)
@@ -574,11 +583,12 @@ export class Journey {
     if(!f.panel.id&&!this.coda.active)hud.draw(f,this.t,view.camera,input.touch,this.rail.active||this.call&&calls[f[13]]===this.call.id||posting(this.call,f[13])||this.t<this.printDue&&Number.isFinite(this.printDue))
   }
   draw(){
-    const {frame:f,t,view}=this
+    const {frame,t,view}=this
+    const eye=this.frozen?frame:this.presentation.pose(frame)
     const c=view.camera
-    c.position.fromArray(f)
-    let pitch=f[4],yaw=f[3],roll=0
-    const fade=Math.max(f[126]<0?1-Math.abs(1+f[126]):0,
+    c.position.fromArray(eye)
+    let pitch=eye[4],yaw=eye[3],roll=0
+    const fade=Math.max(frame[126]<0?1-Math.abs(1+frame[126]):0,
       !this.showTitle&&!this.frozen?this.survival.darkness:0)
     if(fade||this.lastFade){
       $('#black').style.transition='none'
@@ -586,31 +596,31 @@ export class Journey {
       this.lastFade=fade
       if(fade>.84)view.temporal.stable=0
     }
-    if(!this.frozen&&f[126]){
-      if(this.settings.sway)roll=.011*Math.sin(f[127])+.003*Math.sin(t*2.2)
-    }else if(!this.frozen&&this.settings.sway&&!f[121]&&!f[133]){
-      const pace=clamp(f[5]/4.7),stride=f[6]*pi,side=pace*Math.sin(stride)
+    if(!this.frozen&&frame[126]){
+      if(this.settings.sway)roll=.011*Math.sin(frame[127])+.003*Math.sin(t*2.2)
+    }else if(!this.frozen&&this.settings.sway&&!frame[121]&&!frame[133]){
+      const pace=clamp(eye[5]/4.7),stride=eye[6]*pi,side=pace*Math.sin(stride)
       const steady=1/Math.sqrt(this.input.zoom)
-      const breath=Math.sin(t*1.79+f[6]*.084)*(.0037+f[7]*.009)*steady
-      c.position.y+=Math.sin(stride*2)*.022*pace+breath-f[8]*.113
+      const breath=Math.sin(t*1.79+eye[6]*.084)*(.0037+eye[7]*.009)*steady
+      c.position.y+=Math.sin(stride*2)*.022*pace+breath-eye[8]*.113
       c.position.x+=Math.cos(yaw)*.019*side
       c.position.z-=Math.sin(yaw)*.019*side
       roll=side*.009
-      pitch+=(breath*.334+pace*.0038*Math.cos(stride*2)-f[8]*.021)*steady
+      pitch+=(breath*.334+pace*.0038*Math.cos(stride*2)-eye[8]*.021)*steady
     }
-    if(!this.frozen&&!this.showTitle&&!f[126]&&!f[121]&&!f[133]&&!this.rail.active){
+    if(!this.frozen&&!this.showTitle&&!frame[126]&&!frame[121]&&!frame[133]&&!this.rail.active){
       const [x,y,z]=this.survival.camera(c.position)
       pitch+=x;yaw+=y;roll+=z
     }
     c.rotation.set(pitch,yaw,roll,'YXZ')
     if(!this.frozen&&this.showTitle)opening(this)
     else if(!this.frozen&&this.coda.active)this.coda.draw()
-    else if(!this.frozen&&f.panel.id)frameEvidence(this)
+    else if(!this.frozen&&frame.panel.id)frameEvidence(this)
     else if(!this.frozen&&view.atScreen)seeScreen(this)
     else if(!this.frozen&&this.rail.active)this.rail.draw()
     else if(!this.frozen&&!this.showTitle)atReceiver(this)
-    view.render(f,t)
-    if(!this.frozen)this.listening.draw(f,c)
+    view.render(frame,t)
+    if(!this.frozen)this.listening.draw(frame,c)
   }
   update(now){
     const interval=now-this.prev

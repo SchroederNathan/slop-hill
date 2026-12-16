@@ -281,6 +281,12 @@ export class Controls {
       this.release()
     }else if(this.lockAfterPlay&&this.playing())this.capture()
   }
+  keyTurn(){
+    return (this.keys.has('ArrowLeft')-this.keys.has('ArrowRight'))*.036/(this.zoom||1)
+  }
+  keyTilt(){
+    return (this.keys.has('ArrowUp')-this.keys.has('ArrowDown'))*.028/(this.zoom||1)
+  }
   drive(sim,extra=0){
     if(this.switches.id)return this.switches.drive(sim,extra)
     if(this.atTape){
@@ -296,9 +302,9 @@ export class Controls {
       else this.follow=null
     }
     const down=k=>+this.keys.has(k)
-    const right=down('KeyD')-down('KeyA'),h=down('ArrowRight')-down('ArrowLeft')
+    const right=down('KeyD')-down('KeyA')
     if(this.tuning){
-      const dir=this.held||h||right
+      const dir=this.held||down('ArrowRight')-down('ArrowLeft')||right
       if(dir!==this.lastDir)this.repeat=0
       this.lastDir=dir
       if(dir){
@@ -312,9 +318,8 @@ export class Controls {
     if(down('KeyJ')||down('Mouse0'))buttons|=act.hold
     if(down('KeyK')||down('Mouse2'))buttons|=act.guard
     for(const value of this.fingers.values())buttons|=value
-    const zoom=this.zoom||1
     sim.drive(this.right+right,this.forward+down('KeyW')-down('KeyS'),
-      this.turn-h*.036/zoom,this.tilt+(down('ArrowUp')-down('ArrowDown'))*.028/zoom,buttons,delta)
+      this.turn+this.keyTurn(),this.tilt+this.keyTilt(),buttons,delta)
     this.dial-=delta
     this.turn=this.tilt=this.buttons=0
   }

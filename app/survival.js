@@ -80,7 +80,7 @@ export class Survival {
     // A body remains in reflections and throws a shadow when looking
     // straight ahead. A fixed puzzle camera has no body attached.
     if(!f[126]&&!rail.active&&!f[121]&&!f[133]&&!f.panel.id&&p.death<.468){
-      const kit=operator(f,t,{
+      const kit=operator(this.j.presentation.pose(f),t,{
         ...p,elapsed:this.j.save.elapsed,connect:+struck(p),jolt:this.shiver,sway:+settings.sway,
         stowed:!!(photos.active||optics.active),
       })
