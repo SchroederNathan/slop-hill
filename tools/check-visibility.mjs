@@ -19,9 +19,16 @@ for(const {id,p,s} of [...world.plants,...world.props,...world.pieces]){
   const point=new T.Vector3(x,y,z)
   const bounds=!pieces&&Math.max(...catalogue[id].size)>10?new T.Box3().setFromCenterAndSize(point,new T.Vector3(...catalogue[id].size).multiplyScalar(scale)):null
   const hull=pieces?null:new T.Box3().setFromCenterAndSize(point,new T.Vector3(...catalogue[id].size).multiplyScalar(scale))
-  groups.get(id).items.push({x,y,z,scale,bounds,hull,matrix:count++})
+  // A unique last entry identifies the placement in the actual GPU
+  // upload. Give every other component nontrivial source precision.
+  const index=count++,matrix=new T.Matrix4()
+  for(let k=0;k<15;k++)matrix.elements[k]=Math.sin(index+k*.19)*scale
+  matrix.elements[15]=index
+  groups.get(id).items.push({x,y,z,scale,bounds,hull,matrix,index})
 }
 const actual=new Int8Array(count),expected=new Int8Array(count)
+const original=new Float32Array(count*16)
+for(const {items} of groups.values())for(const {index,matrix} of items)matrix.toArray(original,index*16)
 // Light-space culling uses a unit sphere at the placement origin.
 for(const id of groups.keys()){
   if(typeof id!=='number')continue
@@ -40,11 +47,8 @@ let split=0
 for(const g of batches)for(const [t,mesh] of g.meshes.entries()){
   for(const m of [mesh,mesh.fireBatch]){
     if(!m)continue
-    m.setMatrixAt=(j,i)=>{
-      assert(j<m.instanceMatrix.count&&actual[i]===-1)
-      actual[i]=t
-      if(m===mesh.fireBatch)split++
-    }
+    m.tier=t
+    m.lit=m===mesh.fireBatch
   }
 }
 const planes=new T.Frustum(),vp=new T.Matrix4(),sphere=new T.Sphere()
@@ -54,7 +58,7 @@ function reference(mobile,pass,clip,mist,reach,bias){
   planes.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
   for(const [id,{items,span}] of groups){
     const piece=typeof id==='number'
-    for(const {x,y,z,scale,matrix,bounds,hull} of items){
+    for(const {x,y,z,scale,index,bounds,hull} of items){
       const s=scale*span
       const d2=(p.x-x)**2+(p.y-y)**2+(p.z-z)**2
       const limit=s>17?431:piece?Math.min(77,(8+s*105)*(mobile?.7:1)):shadow?200:Math.min(255,20+s*38)
@@ -73,7 +77,7 @@ function reference(mobile,pass,clip,mist,reach,bias){
       if(nearest-s>reach)continue
       const d=bias*(mirror?1.953:pass==='torch'?1.81:1.)*(nearest+mist/32*Math.max(nearest-7,0)*nearest)/(mobile?.73:1)/zoom
       if(mirror&&d>32+s*39)continue
-      expected[matrix]=piece||d<Math.min(22,6*s+.85)?0:d<Math.min(58,16*s+6)?1:2
+      expected[index]=piece||d<Math.min(22,6*s+.85)?0:d<Math.min(58,16*s+6)?1:2
     }
   }
 }
@@ -108,15 +112,24 @@ for(const mobile of [false,true]){
         visited+=tested
         views++
       }
-      const diff=actual.findIndex((a,j)=>a!==expected[j])
-      assert.equal(diff,-1,'LOD mismatch for '+diff+' in '+pass)
       for(const m of scene.children){
         if(!m.visible)continue
+        assert(m.count<=m.instanceMatrix.count)
+        const data=m.instanceMatrix.array
+        for(let j=0;j<m.count*16;j+=16){
+          const id=data[j+15]
+          assert.equal(actual[id],-1)
+          actual[id]=m.tier
+          if(m.lit)split++
+          for(let k=0;k<16;k++)assert.equal(data[j+k],original[id*16+k])
+        }
         if(m.fireContact)assert(pass==='colour'&&receivers.active)
         assert.deepEqual(m.instanceMatrix.updateRanges,[{start:0,count:m.count*16}])
         m.instanceMatrix.clearUpdateRanges()
         submitted+=m.count
       }
+      const diff=actual.findIndex((a,j)=>a!==expected[j])
+      assert.equal(diff,-1,'LOD mismatch for '+diff+' in '+pass)
       checks+=count
     }
   }

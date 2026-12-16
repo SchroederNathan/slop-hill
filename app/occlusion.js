@@ -3,7 +3,9 @@
 // Work in eye-relative coordinates, with a longitudinal and a lateral axis.
 export class Occlusion {
   constructor(blockers){
-    this.blocks=blockers
+    // Unpack the world records once. Both the eye and its reflection
+    // visit every wall even when their frusta point in opposite directions.
+    this.blocks=blockers.map(([a,b,c,rx,ry,rz])=>({a,b,c,rx,ry,rz}))
     this.faces=[]
     this.limit=0
     this.enabled=true
@@ -13,7 +15,7 @@ export class Occlusion {
     this.x=x;this.y=y;this.z=z
     this.limit=0
     if(!this.enabled)return
-    for(const [a,b,c,rx,ry,rz] of this.blocks){
+    for(const {a,b,c,rx,ry,rz} of this.blocks){
       const u=a-x,v=c-z,low=Math.max(b-ry,plane)-y,high=b+ry-y
       if(Math.abs(u)>rx+72||Math.abs(v)>rz+72||high<low)continue
       if(rx>1.17&&Math.abs(v)>rz+.037)this.face(v,rz,u,rx,low,high,false)
@@ -21,7 +23,8 @@ export class Occlusion {
     }
     // Nearby broad walls are most likely to reject a whole volume.
     if(this.faces.length!==this.limit)this.faces.length=this.limit
-    this.faces.sort((a,b)=>a.rank-b.rank)
+    // Keep the comparator result integral even for fractional ranks.
+    this.faces.sort((a,b)=>a.rank>b.rank?1:a.rank<b.rank?-1:0)
   }
   face(d,r,v,w,low,high,across){
     const k=Math.abs(d)-r+.023

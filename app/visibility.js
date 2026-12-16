@@ -83,6 +83,7 @@ function beyond(planes,count,x,y,z,radius){
 export function culler(groups,occlusion,mobile,receivers){
   const bins=partition(groups,mobile)
   const meshes=groups.flatMap(g=>g.meshes.flatMap(m=>m.fireBatch?[m,m.fireBatch]:[m]))
+  for(const mesh of meshes)mesh.matrixRange={start:0,count:0}
   const faces=[],cuts=[]
   const frustum=new T.Frustum(),vp=new T.Matrix4()
   return (camera,pass,clip=null,mist=0,reach=Infinity,bias=1,casters=null)=>{
@@ -136,7 +137,16 @@ export function culler(groups,occlusion,mobile,receivers){
           const y=item.y+size*.32
           if(n&&beyond(cuts,n,item.x,y,item.z,size*.96))continue
         }
-        const metres=item.bounds?item.bounds.distanceToPoint(p):Math.sqrt(d2)
+        // Use the nearest point of a large scan's box for LOD. Keep
+        // squared distances numeric through the common small-prop path.
+        let distance2=d2
+        const bounds=item.bounds
+        if(bounds){
+          const min=bounds.min,max=bounds.max
+          const u=Math.max(0,min.x-p.x,p.x-max.x),v=Math.max(0,min.y-p.y,p.y-max.y),w=Math.max(0,min.z-p.z,p.z-max.z)
+          distance2=u*u+v*v+w*w
+        }
+        const metres=Math.sqrt(distance2)
         if(metres>reach+size)continue
         const d=scale*metres*(1+mist*Math.max(0,metres-7)/32)
         if(mirror&&d>32+size*39)continue
@@ -150,7 +160,12 @@ export function culler(groups,occlusion,mobile,receivers){
           mesh=mesh.fireBatch||mesh
           mesh.fireContact=true
         }
-        mesh.setMatrixAt(mesh.count++,item.matrix)
+        // This is the same column order as Matrix4.toArray. Writing
+        // straight into the Float32 destination avoids boxing individual
+        // components for thousands of placements in each camera pass.
+        const data=mesh.instanceMatrix.array,at=mesh.count++*16
+        const elements=item.matrix.elements
+        for(let k=0;k<16;k++)data[at+k]=elements[k]
       }
     }
     for(const mesh of meshes){
@@ -159,8 +174,8 @@ export function culler(groups,occlusion,mobile,receivers){
       // WebGL only needs the compacted prefix, even for a group with
       // thousands of potential instances in other parts of town.
       const a=mesh.instanceMatrix
-      a.clearUpdateRanges()
-      a.addUpdateRange(0,mesh.count*16)
+      mesh.matrixRange.count=mesh.count*16
+      a.updateRanges[0]=mesh.matrixRange
       a.needsUpdate=true
     }
     return visited
