@@ -167,7 +167,7 @@ export class View {
       gi:1,mirrorVP:matrix(),mirrorPass:0,waterOn:1,delivered:vec(),callPower:0,
       stopCord:new T.Vector4(...release,0),stopPower:0,
       firePos:vectors(3),fireColour:vectors(3),fireRange:initial[31],
-      fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,incidence:new T.Vector2(),origins:vectors(4),
+      fireTree:null,fireRoot:vec(-1,-1,-1),traceFire:0,cachedFire:-1,incidence:new T.Vector2(),origins:vectors(4),
       sunNearVP:matrix(),sunFarVP:matrix(),nearSun:this.nearSun.depthTexture,farSun:this.farSun.depthTexture,
       sunPixel:new T.Vector2(),canopyScale:1,
       flashVP:matrix(),flashDir:vec(),flashOrigin:vec(),flashColour:vec(),flashMap:this.spot.depthTexture,

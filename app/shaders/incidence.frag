@@ -54,10 +54,14 @@ void main(){
     vec2 coord=gl_FragCoord.xy-vec2(0.,section.x);
     // The gas and the projected light rotate together. Keep this transfer
     // on the GPU. The final row shares the measured source with the street.
-    vec4 heat=texelFetch(thermal,ivec2(0),0);
-    heat.xz=mat2(turn.x,-turn.y,turn.y,turn.x)*heat.xz;
-    float strength=clamp(.36+.65*sqrt(heat.w/.0062),.66,1.37);
-    vec3 centre=mix(emitter,origin.xyz+origin.w*heat.xyz,weight);
+    vec3 centre=emitter;
+    float strength=1.;
+    if(weight>0.){
+        vec4 heat=texelFetch(thermal,ivec2(0),0);
+        heat.xz=mat2(turn.x,-turn.y,turn.y,turn.x)*heat.xz;
+        strength=clamp(.36+.65*sqrt(heat.w/.0062),.66,1.37);
+        centre=mix(emitter,origin.xyz+origin.w*heat.xyz,weight);
+    }
     if(coord.y>=section.y){
         gl_FragColor=vec4(centre,mix(1.,strength,weight));
         return;

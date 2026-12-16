@@ -4,6 +4,7 @@ uniform float fireRange;
 uniform vec3 fireRoot;
 uniform float traceFire;
 uniform vec2 incidence;
+uniform int cachedFire;
 uniform vec3 origins[4];
 uniform vec3 bPosition[9];
 uniform vec3 bNormal[9];
@@ -89,7 +90,7 @@ float cachedShadow(vec3 from,vec3 source){
 }
 float fireVisibility(int i,vec3 p,vec3 ng,vec3 d,float d2){
     if(traceFire<.5||d2>42.||mirrorPass>.5||dot(ng,d)<.012)return 1.;
-    if(i==0&&incidence.y>0.){
+    if(i==cachedFire){
         float blocked=cachedShadow(p+ng*.019,p+d);
         return 1.-.816*blocked*(1.-smoothstep(22.,42.,d2));
     }
@@ -153,7 +154,7 @@ vec3 litSurface(vec3 base,vec3 f0,float rough,vec3 ng,vec3 n,vec3 v,vec3 p,vec3 
     }
     for(int i=0;i<3;i++){
         vec4 source=vec4(firePos[i],1.);
-        if(i==0&&incidence.y>0.)source=texelFetch(fireTree,ivec2(0,int(incidence.x+incidence.y)),0);
+        if(i==0&&cachedFire==0)source=texelFetch(fireTree,ivec2(0,int(incidence.x+incidence.y)),0);
         vec3 d=source.xyz-p;
         float d2=dot(d,d);
         if(d2<fireRange*fireRange){

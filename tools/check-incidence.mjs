@@ -1,7 +1,7 @@
-import {chromium} from 'playwright'
+import {driver,launchRenderer} from './render-driver.mjs'
 import {strict as assert} from 'node:assert'
 
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+const browser=await launchRenderer()
 try{
   const page=await browser.newPage({viewport:{width:912,height:518}})
   const errors=[]
@@ -18,14 +18,25 @@ try{
     if(!v.fp)throw Error('No floating point framebuffer')
     const summary={rays:0,blocked:0,different:0,miss:0,leak:0,errors:[],sizes:[],avgDistance:0}
     const sizes=new Set()
-    for(const [ix,f] of v.fires.entries()){
+    const cases=v.fires.map((f,i)=>[f,[3,8,13][i%3],0])
+    // Beyond the original range, one or two nearer fires can be behind
+    // the camera. Trace both alternate slots against their actual triangles.
+    cases.push([v.fires[0],19,1],[v.fires[1],23,2])
+    for(const [ix,[f,reach,slot]] of cases.entries()){
       const {root,p:[x,y,z]}=f
-      const reach=[3,8,13][ix%3]
+      if(slot)v.resize(1280,slot===1?900:1600,'native',1)
       lab.shot(x,y-1.2,z+reach,0,0,ix+.67)
       // There may be another lamp nearer to the test camera.
-      u.fireRoot.value.x=root
-      u.firePos.value[0].set(x,y+.41,z)
-      v.traceIncident(v.camera,ix+.67,f)
+      if(slot){
+        for(let k=0;k<3;k++){
+          u.fireRoot.value.setComponent(k,v.fires[(k+2)%v.fires.length].root)
+          u.firePos.value[k].set(x,y+.41,z+reach+(k<slot?9+k:-24))
+        }
+      }
+      u.fireRoot.value.setComponent(slot,root)
+      const emitter=u.firePos.value[slot].set(x,y+.41,z)
+      v.traceIncident(v.camera,ix+.67,slot?v.fires[2]:f)
+      if(u.cachedFire.value!==slot)throw Error('Wrong light selected for the visibility cache')
       const {x:row,y:n}=u.incidence.value
       sizes.add(n)
       if(!n)throw Error('Missing fire atlas')
@@ -34,8 +45,18 @@ try{
       const header=new Float32Array(4)
       r.readRenderTargetPixels(v.incident,0,row+n,1,1,header)
       if(!(header[3]>.64&&header[3]<1.38))throw Error('Invalid source power')
-      const light=u.firePos.value[0].clone().fromArray(header)
-      if(light.distanceTo(u.firePos.value[0])>.54)throw Error('Invalid centre of emission')
+      const light=emitter.clone().fromArray(header)
+      if(light.distanceTo(emitter)>.54)throw Error('Invalid centre of emission')
+      if(slot){
+        if(header[3]!==1||light.distanceTo(emitter)>.00002)throw Error('Wrong gas sample on distant light')
+        if(n!==(slot===1?160:192))throw Error('Wrong angular resolution')
+        const camera=v.camera,frustum=v.buildingFrustum.setFromProjectionMatrix(
+          v.buildingVP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+        const {fireReceivers}=v
+        fireReceivers.prepare(frustum,u)
+        if(fireReceivers.sources.length!==2-slot||
+           (slot===1&&fireReceivers.sources[0]!==u.firePos.value[2]))throw Error('Wrong uncached shadow volumes')
+      }
       const end=t[root*4+3],triangles=[]
       for(let k=root;k<end;){
         const count=t[k*4+7]
@@ -88,18 +109,29 @@ try{
     const table=new Float32Array(t.length)
     r.readRenderTargetPixels(v.incident,0,0,v.incident.width,v.incident.height-257,table)
     if(!t.every((a,i)=>a===table[i]))throw Error('Station lights or BVH data overwritten')
+    function inactive(reason){
+      v.traceIncident(v.camera,2,v.fires[2])
+      if(u.incidence.value.y||u.cachedFire.value!==-1||u.fireTree.value!==v.rays.source)
+        throw Error('Stale visibility cache after '+reason)
+    }
     v.options.rays=false
-    v.traceIncident(v.camera,2)
-    if(u.incidence.value.y||u.fireTree.value!==v.rays.source)throw Error('Disable did not restore table')
+    inactive('turning off ray tracing')
+    v.options.rays=true
+    v.traceIncident(v.camera,2,v.fires[2])
+    if(u.cachedFire.value!==2)throw Error('Failed to resume the third source')
+    v.resize(912,518,'native',1)
+    inactive('resizing')
+    v.options.cache=false
+    inactive('switching to direct lighting')
     summary.avgDistance/=summary.rays
     summary.sizes=Array.from(sizes).sort()
     summary.gl=r.getContext().getError()
     return summary
   })
-  console.log(results)
+  console.log(driver,results)
   assert.deepEqual(errors,[])
   assert.equal(results.gl,0)
   assert(results.blocked>900)
-  assert.deepEqual(results.sizes,[128,192,256])
+  assert.deepEqual(results.sizes,[128,160,192,256])
   assert(results.different<results.rays*.001)
 }finally{await browser.close()}

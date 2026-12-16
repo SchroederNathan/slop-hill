@@ -19,9 +19,10 @@ export class FireReceivers {
     sources.length=0
     this.active=0
     if(!u.traceFire.value||u.highWater.value)return
-    // Source zero already has the four ray-traced visibility planes
-    // when the atlas is live. Prints and distant fires still trace here.
-    for(let i=u.incidence.value.y>0?1:0;i<3;i++){
+    // Only the chosen emitter has four ray-traced visibility planes.
+    // Keep every other visible emitter on the triangle traversal path.
+    for(let i=0;i<3;i++){
+      if(i===u.cachedFire.value)continue
       const root=u.fireRoot.value.getComponent(i)
       if(root<0)continue
       const p=u.firePos.value[i]
