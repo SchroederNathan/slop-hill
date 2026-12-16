@@ -8,7 +8,8 @@ import {approach} from '../world/bearings.js'
 import {has,intercepts} from '../app/story.js'
 
 const folder='.work/rehearsal'
-const dev=process.env.LIVE_DEV
+const bundle=process.env.BUNDLE
+const dev=process.env.LIVE_DEV||bundle
 const shots=process.env.SHOTS
 const quality=process.env.QUALITY
 const viewport={width:Number(process.env.W||1280),height:Number(process.env.H||720)}
@@ -32,6 +33,8 @@ try{
   const shot=name=>shots&&page.screenshot({path:'.work/shots/live'+name+'.png'})
   const key=name=>page.keyboard.press(name)
   const when=(predicate,arg,timeout=17000)=>page.waitForFunction(predicate,arg,{timeout})
+  // Use the same local assets and simulation for both revisions.
+  if(bundle)await page.route('**/app/main.js*',r=>r.fulfill({path:bundle,contentType:'text/javascript'}))
   if(!dev)await page.route('http://localhost/**',r=>{
     const {pathname}=new URL(r.request().url())
     return r.fulfill({path:folder+(pathname==='/'?'/index.html':pathname)})

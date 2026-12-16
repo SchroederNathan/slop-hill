@@ -194,6 +194,9 @@ Run the dev server on port 5174. The commands below compare two minified rendere
 ```sh
 before=$(node tools/profile-bundle.mjs 98a7d70)
 after=$(node tools/profile-bundle.mjs)
+for bundle in "$before" "$after"; do
+  W=3024 H=1964 QUALITY=native LISTEN=1 INTERVALS=1 BUNDLE="$bundle" node tools/play.mjs
+done
 for bundle in "$before" "$after" "$after" "$before" "$before" "$after"; do
   W=2560 H=1440 QUALITY=native REALTIME=1 CHECK_WARMUP=1 BUNDLE="$bundle" node tools/profile-night.mjs Traverse
 done
