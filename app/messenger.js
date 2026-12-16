@@ -14,7 +14,7 @@ export function messenger(view,world,geometry){
   hanger(stern)
   const ring=make(stern.finish())
   view.ferry.add(ring)
-  const rope=new T.InstancedMesh(geometry(sling().groups.values().next().value),view.solids,spans)
+  const rope=new T.InstancedMesh(geometry(sling().groups.values().next().value),view.instancedSolids,spans)
   rope.instanceMatrix.setUsage(T.DynamicDrawUsage)
   rope.frustumCulled=false
   view.add(post)

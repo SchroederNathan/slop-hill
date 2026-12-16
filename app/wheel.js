@@ -21,7 +21,7 @@ export function observationWheel(view,geometry,shadow){
   }
   const cabins=Array.from({length:4},(_,i)=>{
     const shape=gondola(i).groups.values().next().value
-    const mesh=new T.InstancedMesh(geometry(shape),view.solids,carCount/4)
+    const mesh=new T.InstancedMesh(geometry(shape),view.instancedSolids,carCount/4)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.layers.enable(layer)
     wheel.add(mesh)

@@ -7,7 +7,7 @@ import {placement} from './scans.js'
 // Share the body, glazing and interior across the town. Plates and tyres
 // are separate objects. A mirror and the eye can choose different LODs.
 // Use the opaque middle shell for the fire occluders and static bake.
-export function fleet(view,vehicles,glass,geometry){
+export function fleet(view,vehicles,paint,glass,geometry){
   const classes=new Map()
   for(const [id,{p,yaw,style,tint}] of vehicles.entries()){
     if(!classes.has(style))classes.set(style,[])
@@ -27,7 +27,7 @@ export function fleet(view,vehicles,glass,geometry){
         geom.setAttribute('cell',new T.InstancedBufferAttribute(new Float32Array(items.length),1)
           .setUsage(T.DynamicDrawUsage))
         view.preload?.geometry.add(geom)
-        const mesh=new T.InstancedMesh(geom,solid?view.solids:glass,items.length)
+        const mesh=new T.InstancedMesh(geom,solid?paint:glass,items.length)
         mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
         mesh.setColorAt(0,items[0].colour)
         mesh.instanceColor.setUsage(T.DynamicDrawUsage)

@@ -11,7 +11,7 @@ export function goodsLine(view,geometry){
   const sizes=[],rng=random(778)
   const bags=Array.from({length:8},(_,i)=>{
     const geo=geometry(suitcase(i).groups.values().next().value)
-    const part=new T.InstancedMesh(geo,view.solids,count/8)
+    const part=new T.InstancedMesh(geo,view.instancedSolids,count/8)
     part.layers.enable(2)
     part.instanceMatrix.setUsage(T.DynamicDrawUsage)
     part.boundingSphere=new T.Sphere(new T.Vector3(0,4,0),12)

@@ -197,10 +197,16 @@ export class View {
     projector(this,world.cinema)
     u.received={value:0}
     this.temporal=new Temporal(this)
+    // Three caches the active program and uniform list on the material.
+    // Keep one material per vertex layout so switching between a building,
+    // an instance and a tinted vehicle never rebuilds that list. All use u.
     const solids=this.solids=material(this)
+    this.instancedSolids=material(this)
+    const paint=material(this)
     const enamel=material(this,{polygonOffset:true,polygonOffsetFactor:-.14,polygonOffsetUnits:-1.1})
-    const window=material(this,{defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true})
-    fleet(this,world.vehicles,window,makeGeometry)
+    const glass={defines:{WINDOW:1},transparent:true,depthWrite:false,forceSinglePass:true}
+    const window=material(this,glass),windscreen=material(this,glass)
+    fleet(this,world.vehicles,paint,windscreen,makeGeometry)
     this.stopAt=-Infinity
     receivers(this,world,makeGeometry)
     recorder(this,world,makeGeometry,enamel)
@@ -231,7 +237,11 @@ export class View {
       this.add(mesh,0,g.pass!=='glass'&&g.pass!=='letters'&&g.pass!=='rose')
     }
     this.updateGlass=glazing(this,window,world.vehicles)
-    this.fireReceivers.pairs.get(window).full.onBeforeRender=window.onBeforeRender
+    // Transparent draws remain depth-sorted. Either kind of glass can
+    // request the one transmission copy for this camera.
+    for(const pane of [window,windscreen]){
+      pane.onBeforeRender=this.fireReceivers.pairs.get(pane).full.onBeforeRender=window.onBeforeRender
+    }
     world.groups.clear()
     world.charts.length=0
     const sky=new T.Mesh(new T.BoxGeometry(1,1,1),new T.ShaderMaterial({

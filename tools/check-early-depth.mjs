@@ -28,6 +28,19 @@ try{
     const stats=await page.evaluate(({portrait,LessEqualDepth,EqualDepth})=>{
       lab.freeze(true)
       const {view:v}=lab,{r}=v
+      // A shared program source is fine. Sharing a material across these
+      // layouts forces Three to rediscover the bindings after every swap.
+      const layouts=new Map()
+      v.scene.traverse(mesh=>{
+        const pair=v.fireReceivers.pairs.get(mesh.material)
+        if(!pair)return
+        const layout=mesh.instanceColor?'vehicle':mesh.isInstancedMesh?'instance':mesh.isSkinnedMesh?'rig':'plain'
+        if(layouts.has(pair)&&layouts.get(pair)!==layout)throw Error('Shared material across layouts')
+        layouts.set(pair,layout)
+      })
+      for(const layout of ['plain','instance','vehicle']){
+        if(![...layouts.values()].includes(layout))throw Error('Missing layout '+layout)
+      }
       // Check the cold title before exploring. Full desktop geometry
       // should already be resident. Reduced textures leave heavy LODs
       // demand-loaded, even when switching presets in this test.

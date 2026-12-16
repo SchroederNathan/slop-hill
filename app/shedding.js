@@ -42,7 +42,7 @@ export function shedding(view,groups,blocks,geometry){
   const sources=sprays(groups),level=support(blocks),path=flightBuffer()
   const meshes=Array.from({length:5},(_,i)=>{
     const count=sources.reduce((n,s)=>n+(s.kind===i),0)
-    const mesh=new T.InstancedMesh(geometry(leaf(i)),view.solids,count)
+    const mesh=new T.InstancedMesh(geometry(leaf(i)),view.instancedSolids,count)
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.frustumCulled=false
     mesh.layers.enable(7)

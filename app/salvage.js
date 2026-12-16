@@ -74,7 +74,7 @@ export function populate(view,world,pack){
   }
   for(const [id,items] of sets){
     if(typeof id==='number'){
-      const mesh=new T.InstancedMesh(makeGeometry(fragment(id)),view.solids,items.length)
+      const mesh=new T.InstancedMesh(makeGeometry(fragment(id)),view.instancedSolids,items.length)
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       mesh.frustumCulled=false
       mesh.count=0
