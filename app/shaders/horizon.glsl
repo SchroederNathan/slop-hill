@@ -12,12 +12,20 @@ uniform float ao;
 vec2 encodedNormal=vec2(.5);
 vec4 joins=vec4(0.);
 #endif
-vec3 cameraSurface(ivec2 at){
+vec3 cameraSurface(ivec2 at,bool offset){
     at=clamp(at,ivec2(0),textureSize(sceneDepth,0)-ivec2(1));
     float z=texelFetch(sceneDepth,at,0).r;
     vec2 uv=(vec2(at)+.5)*pixel;
     vec2 slope=uv*angularRay.xy+angularRay.zw;
-    return vec3(slope,-1.)/((1.-z)*clipDepth.x+clipDepth.y);
+    vec3 ray=vec3(slope,-1.);
+    float inverseDepth=(1.-z)*clipDepth.x+clipDepth.y;
+    // A shared reciprocal suffices along a horizon ray. Keep the direct
+    // division for centre and tangent texels: they determine which side
+    // of a one-pixel discontinuity owns the surface normal.
+    return offset?ray*(1./inverseDepth):ray/inverseDepth;
+}
+vec3 cameraSurface(ivec2 at){
+    return cameraSurface(at,false);
 }
 vec3 tangentAt(vec3 a,vec3 b){
     if(dot(a,a)<1.e-18)return b;
@@ -29,20 +37,20 @@ vec3 tangentAt(vec3 a,vec3 b){
 // Subtracting the unobstructed integral avoids noise on tilted flats.
 float missingLight(vec2 c,float x,float y){
     vec2 sine=vec2(y,-y);
-    vec2 span=acos(-sine)-acos(clamp(c,-1.,1.));
+    vec2 span=.5*PI+asin(y)*vec2(1.,-1.)-acos(clamp(c,-1.,1.));
     vec2 k=c*sqrt(max(vec2(0.),1.-c*c));
     vec2 hidden=.5*(x*c*c+sine*(span+k));
     return max(0.,hidden.x)+max(0.,hidden.y);
 }
 float horizon(vec3 centre,ivec2 sampleAt,vec3 view,vec3 n,float base){
-    vec3 d=cameraSurface(sampleAt)-centre;
+    vec3 d=cameraSurface(sampleAt,true)-centre;
     float r2=dot(d,d);
     // Integer texel rounding changes the slice azimuth. Reject other
     // points on the local plane before they can raise a false horizon.
     float above=smoothstep(.00008,.00071+centre.z*centre.z*.000014,dot(d,n));
     float c=dot(d,view)*inversesqrt(max(.0000001,r2));
     float influence=(1.-smoothstep(.004,.49,r2))/(1.+r2*5.47);
-    return base+max(0.,c-base-.013)*influence*above;
+    return max(0.,c-base-.013)*influence*above;
 }
 float obscurance(){
     ivec2 at=ivec2(gl_FragCoord.xy);
@@ -89,7 +97,12 @@ float obscurance(){
     float turn=PI/float(slices);
     float theta=turn*noise;
     vec2 axis=vec2(cos(theta),sin(theta));
+    #ifdef CONTACT_FIELD
+    // Only quarter and sixth turns occur in the shared field.
+    mat2 next=slices==2?mat2(0.,1.,-1.,0.):mat2(.5,.8660254,-.8660254,.5);
+    #else
     mat2 next=mat2(cos(turn),sin(turn),-sin(turn),cos(turn));
+    #endif
     float radius=min(136.,.584/(-centre.z*angularRay.y*pixel.y));
     int steps=aoSlices+2;
     float blocked=0.;
@@ -100,7 +113,9 @@ float obscurance(){
         float y=dot(n,along);
         float weight=length(vec2(facing,y));
         float sn=clamp(y/weight,-1.,1.);
-        vec2 base=vec2(-sn,sn),hit=base;
+        // Only the largest rise above the tangent contributes. Add the
+        // common tangent once per side after considering all the taps.
+        vec2 base=vec2(-sn,sn),hit=vec2(0.);
         for(int j=0;j<6;j++){
             if(j>=steps)break;
             float k=(float(j)+jitter)/float(steps);
@@ -109,7 +124,7 @@ float obscurance(){
             hit=max(hit,vec2(horizon(centre,at+offset,view,n,base.x),
                              horizon(centre,at-offset,view,n,base.y)));
         }
-        blocked+=weight*missingLight(hit,facing/weight,sn);
+        blocked+=weight*missingLight(hit+base,facing/weight,sn);
         jitter=fract(jitter+.61803);
         axis=next*axis;
     }

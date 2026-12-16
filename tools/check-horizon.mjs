@@ -3,8 +3,8 @@
 // object obscures the patch next to it, with a falloff away from it.
 import {strict as assert} from 'node:assert'
 import {readFileSync} from 'node:fs'
-import {chromium} from 'playwright'
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+import {driver,launchRenderer} from './render-driver.mjs'
+const browser=await launchRenderer()
 try{
   const page=await browser.newPage()
   const result=await page.evaluate(({source,contact})=>{
@@ -101,7 +101,7 @@ try{
   },{source:readFileSync('app/shaders/horizon.glsl','utf8'),contact:readFileSync('app/shaders/contact.glsl','utf8')})
   assert.equal(result.error,0)
   for(const {n,flat,block,distant,wire} of result.results){
-    console.log('slices',n,'flat',flat.map(x=>x.toFixed(4)),block,'far side',distant.side,'wire',wire.wire)
+    console.log(driver,'slices',n,'flat',flat.map(x=>x.toFixed(4)),block,'far side',distant.side,'wire',wire.wire)
     assert(Math.max(...flat)<.001)
     assert(block.side>.134&&block.side<.59)
     assert(block.gap>.01&&block.gap<.67*block.side)
