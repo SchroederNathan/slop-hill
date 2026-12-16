@@ -6,6 +6,30 @@ uniform float film;
 uniform float grainAmount;
 uniform float sharpen;
 uniform float eyepiece;
+uniform float titleShade;
+// Premultiplied display colours of the title scrim in opening.css. Keep
+// this outside the temporal history so the first playable frame stays sharp.
+vec4 ink(vec4 bytes){return vec4(bytes.rgb/255.,1.)*(bytes.a/255.);}
+float ramp(float x,float a,float b){return clamp((x-a)/(b-a),0.,1.);}
+vec3 title(vec3 c){
+    if(pixel.y<=1.17*pixel.x){
+        float y=1.-tc.y;
+        vec4 shade=mix(ink(vec4(12,16,17,227)),ink(vec4(14,19,21,92)),ramp(y,0.,.26));
+        shade*=1.-ramp(y,.26,.4);
+        shade+=ink(vec4(9,11,12,131))*ramp(y,.51,.67);
+        shade=mix(shade,ink(vec4(7,10,9,191)),ramp(y,.67,.82));
+        shade=mix(shade,ink(vec4(7,8,7,214)),ramp(y,.82,1.));
+        return c*(1.-shade.a)+shade.rgb;
+    }
+    vec4 bottom=ink(vec4(8,9,9,150))*(1.-ramp(tc.y,0.,.28));
+    vec4 side=mix(ink(vec4(11,15,16,224)),ink(vec4(13,16,19,163)),ramp(tc.x,0.,.24));
+    side*=1.-ramp(tc.x,.24,.58);
+    float r=length((tc-vec2(.64,.58))/vec2(.85,1.01));
+    vec4 edge=mix(ink(vec4(9,11,12,12))*ramp(r,.13,.53),ink(vec4(4,6,8,148)),ramp(r,.53,1.));
+    c=c*(1.-bottom.a)+bottom.rgb;
+    c=c*(1.-side.a)+side.rgb;
+    return c*(1.-edge.a)+edge.rgb;
+}
 void main(){
     vec2 uv=tc;
     vec2 offset=vec2(0.);
@@ -52,5 +76,10 @@ void main(){
     float grain=float((r&65535u)+(r>>16u))/65535.-1.;
     float density=dot(c,vec3(.2126,.7152,.0722));
     float gain=.0071+.037*density*(1.-density);
-    gl_FragColor=vec4(c+grain*gain*film*grainAmount,1.);
+    c+=grain*gain*film*grainAmount;
+    if(titleShade>0.){
+        c=clamp(c,0.,1.);
+        c=mix(c,title(c),titleShade);
+    }
+    gl_FragColor=vec4(c,1.);
 }

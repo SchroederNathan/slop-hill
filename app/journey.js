@@ -248,6 +248,17 @@ export class Journey {
     if(this.studio.active&&!keep)this.studio.close()
     if(!playingNow&&!keep)this.photos.close()
     if(mode==='pause-menu')$('[data-open=photo]').hidden=!this.studio.available
+    // A native-size gradient fading over live WebGL can occupy the browser
+    // compositor for several refreshes. Use the CSS easing clock without a
+    // painted layer and apply the same gradients in the final print.
+    this.entryFade?.cancel()
+    this.entryFade=null
+    this.view.temporal.u.titleShade.value=0
+    $('#shade').hidden=playingNow
+    if(playingNow&&this.mode==='title'&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+      this.entryFade=new Animation(new KeyframeEffect(null,[],{duration:650,easing:'ease',fill:'both'}))
+      this.entryFade.play()
+    }
     this.mode=mode
     this.display.hold()
     document.documentElement.dataset.mode=mode
@@ -631,6 +642,11 @@ export class Journey {
     if(this.studio.active)return
     if(playing()){
       if(this.photos.working){this.photos.develop();return}
+      if(this.entryFade){
+        const progress=this.entryFade.effect.getComputedTiming().progress??0
+        this.view.temporal.u.titleShade.value=1-progress
+        if(progress>=1)this.entryFade=null
+      }
       this.display.frame(interval)
       this.t+=dt
       this.tick(dt)
