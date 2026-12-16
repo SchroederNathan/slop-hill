@@ -28,7 +28,14 @@ export function loft(f,rows,material,{closed=false,fold=[],span=1,wrap=false,uv}
     for(let i=0;i<=ends;i++){
       const a=p[i%count],b=pos(i-1,j),c=pos(i+1,j)
       if(i)u+=len(sub(a,b))/span
-      const across=tangent(pos(i,j-1),a,pos(i,j+1))
+      let across=tangent(pos(i,j-1),a,pos(i,j+1))
+      // At a closed tip of an open strip (the windscreen fairing),
+      // consecutive rows can meet at the very same point. Borrow the
+      // neighbouring chord so the surviving triangle has a unit normal.
+      if(!closed&&(i===0||i===ends)&&dot(across,across)===0){
+        const k=i===0?1:i-1
+        across=tangent(pos(k,j-1),pos(k,j),pos(k,j+1))
+      }
       const n=unit(cross(tangent(b,a,c),across))
       const split=cuts.has(i%count)
       const prev=split&&b?unit(cross(sub(a,b),across)):n

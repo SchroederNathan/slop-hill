@@ -29,6 +29,8 @@ for(const [id,g] of model.groups){
   for(const a of [g.p,g.n,g.uv,g.lm,g.ink,g.end,g.idx])if(a)assert.equal(a.byteLength,a.buffer.byteLength,id)
   const n=g.p.length/3
   assert(n===g.n.length/3&&n===g.lm.length/2&&n===g.ink.length/4&&n===g.uv.length/2)
+  // A zero normal can turn an entire shaded fragment into NaNs.
+  for(let i=0;i<g.n.length;i+=3)assert(g.n[i]||g.n[i+1]||g.n[i+2],id)
   assert(g.idx.every(i=>i>=0&&i<n))
   assert.equal(g.counts.at(-1),g.idx.length)
   assert(g.counts.every((v,i,a)=>v%3===0&&(!i||v>=a[i-1])))

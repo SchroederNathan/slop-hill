@@ -18,6 +18,7 @@ for(const g of airframe.groups.values()){
   triangles+=g.idx.length/3
   assert(g.p.every(Number.isFinite)&&g.uv.every(Number.isFinite))
   for(let i=0;i<g.p.length;i+=3){
+    assert(g.n[i]||g.n[i+1]||g.n[i+2])
     if(Math.abs(g.p[i])>8.25)assert(g.p[i+1]>3.76)
   }
 }
@@ -73,7 +74,8 @@ for(const {q,yaw} of [{q:caller,yaw:-1.94},{q:[10,0,89.2],yaw:-1.321},{q:[11.16,
   }
 }
 const input=Object.create(Controls.prototype)
-Object.assign(input,{keys:new Set(),turn:0,tilt:0,dial:0,follow:followPlane(listener,0)})
+Object.assign(input,{keys:new Set(),switches:{id:0},fingers:new Map(),
+  forward:0,right:0,buttons:0,turn:0,tilt:0,dial:0,follow:followPlane(listener,0)})
 const mock={drive(){}}
 for(let n=0;n<498;n++)input.drive(mock)
 assert(input.follow)
