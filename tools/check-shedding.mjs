@@ -49,8 +49,8 @@ function inspect(setting){
   assert(flights>sources.length*.374&&street>8&&peak<9)
   return report
 }
-const dry=inspect('sunbreak'),wet=inspect('squall')
+const dry=inspect('still'),wet=inspect('nightRain')
 assert(wet.drift>dry.drift*1.74&&wet.drop>dry.drop)
-const first=sources.find(s=>release(s.seed,s.point,0,'sunbreak',level))
-const a=release(first.seed,first.point,0,'sunbreak',level)
-assert.deepEqual(a,release(first.seed,first.point,0,'sunbreak',level))
+const first=sources.find(s=>release(s.seed,s.point,0,'still',level))
+const a=release(first.seed,first.point,0,'still',level)
+assert.deepEqual(a,release(first.seed,first.point,0,'still',level))
