@@ -87,8 +87,12 @@ float obscurance(){
     // Nearby pixels integrate complementary angles. Take an extra slice
     // where only one or two neighbours lie on the same surface.
     int slices=dot(joins,vec4(1.))<2.99?3:2;
-    float noise=fract(fract(dot(gl_FragCoord.xy,vec2(.25531,.4947)))+sampleOffset);
-    float jitter=fract(fract(dot(gl_FragCoord.xy,vec2(.3782,.7662)))+sampleOffset*7.);
+    // Each 3x3 neighbourhood covers all nine angle/radius pairs.
+    // Seven is coprime to twelve, so the radius also visits every
+    // phase before the temporal jitter repeats.
+    int phase=int(sampleOffset*12.+.5);
+    float noise=float(((2*at.x+at.y+1)*4+phase)%12)/12.;
+    float jitter=float((at.x*4+2+phase*7)%12)/12.;
     #else
     int slices=aoSlices;
     float noise=fract(hash(gl_FragCoord.xy)+sampleOffset);

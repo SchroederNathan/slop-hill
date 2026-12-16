@@ -94,18 +94,24 @@ try{
       gl.uniform2f(loc('clipDepth'),1/near-1/far,1/far)
       if(program===shared)gl.uniform1f(loc('ao'),1)
       gl.uniform1i(loc('aoSlices'),n==='high'?3:n==='ultra'?4:n)
-      const flat=[query(0,1.6,1),query(.93,2,1),query(-3,.8,1),query(.31,16,1),query(1.051,4,5)]
-      results.push({n,flat:flat.map(x=>x.flat),block:query(0,1.23,1,.149),distant:query(0,3.68,1,1.49),wire:query(0,1.23,1,.149,true)})
+      for(let phase=0;phase<(program===shared?12:1);phase++){
+        gl.uniform1f(loc('sampleOffset'),phase/12)
+        const flat=[query(0,1.6,1),query(.93,2,1),query(-3,.8,1),query(.31,16,1),query(1.051,4,5)]
+        results.push({n,phase,flat:flat.map(x=>x.flat),block:query(0,1.23,1,.149),
+          distant:query(0,3.68,1,1.49),wire:query(0,1.23,1,.149,true)})
+      }
     }
     return {results,error:gl.getError()}
   },{source:readFileSync('app/shaders/horizon.glsl','utf8'),contact:readFileSync('app/shaders/contact.glsl','utf8')})
   assert.equal(result.error,0)
-  for(const {n,flat,block,distant,wire} of result.results){
-    console.log(driver,'slices',n,'flat',flat.map(x=>x.toFixed(4)),block,'far side',distant.side,'wire',wire.wire)
-    assert(Math.max(...flat)<.001)
-    assert(block.side>.134&&block.side<.59)
-    assert(block.gap>.01&&block.gap<.67*block.side)
-    assert(wire.wire<.012)
-    assert(block.back<.012&&block.far<.012&&distant.side<.012)
+  assert.equal(result.results.length,27)
+  for(const {n,phase,flat,block,distant,wire} of result.results){
+    const sample=driver+' '+n+' phase '+phase
+    assert(Math.max(...flat)<.001,sample+' plane')
+    assert(block.side>.134&&block.side<.59,sample+' contact')
+    assert(block.gap>.01&&block.gap<.67*block.side,sample+' falloff')
+    assert(wire.wire<.012,sample+' wire')
+    assert(block.back<.012&&block.far<.012&&distant.side<.012,sample+' separation')
   }
+  console.log(driver,'independent rays and every High and Ultra contact phase passed')
 }finally{await browser.close()}
