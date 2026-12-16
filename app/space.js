@@ -24,9 +24,14 @@ function upperRay(p,x,y,z){
   return (Math.abs(x)+x*p[8])/p[0]+(Math.abs(y)+y*p[9])/p[5]-z
 }
 
+// Test a world-space plane through the eye against the whole image.
+function toward(p,m,x,y,z){
+  return upperRay(p,x*m[0]+y*m[1]+z*m[2],x*m[4]+y*m[5]+z*m[6],x*m[8]+y*m[9]+z*m[10])
+}
+
 // Without the sea, only surfaces within 21 mm of street level can read
 // the planar reflection. Inside a closed shop bay every ray to that band
-// crosses the floor or an opaque wall unless it points toward the front.
+// must pass through the front, including its windows and open door.
 export function seesStreet(camera,interior){
   const p=camera.projectionMatrix.elements,m=camera.matrixWorld.elements
   if(camera.position.y>.1&&upperRay(p,-m[1],-m[5],-m[9])<-.001)return false
@@ -34,5 +39,16 @@ export function seesStreet(camera,interior){
   const reach=camera.near*(1+(1+Math.abs(p[8]))/p[0]+(1+Math.abs(p[9]))/p[5])
   if(reach>.3)return true
   const x=Math.sin(interior.yaw),z=Math.cos(interior.yaw)
-  return upperRay(p,x*m[0]+z*m[2],x*m[4]+z*m[6],x*m[8]+z*m[10])>=-.001
+  if(toward(p,m,x,0,z)<-.001)return false
+  // In shop coordinates a ray pointing forward by f and sideways by s
+  // reaches the front at offset u + s*d/f. Test each edge separately
+  // without dividing by f. Expand the opening past the 152 mm floor
+  // and both walls to keep grazing views conservative.
+  const dx=camera.position.x-interior.p[0],dz=camera.position.z-interior.p[2]
+  const u=dx*z-dz*x,d=interior.half[2]-dx*x-dz*z
+  const half=interior.half[0]+.015,left=half+u,right=half-u
+  const height=camera.position.y-.124
+  return toward(p,m,left*x+d*z,0,left*z-d*x)>=-.001&&
+    toward(p,m,right*x-d*z,0,right*z+d*x)>=-.001&&
+    toward(p,m,height*x,d,height*z)>=-.001
 }

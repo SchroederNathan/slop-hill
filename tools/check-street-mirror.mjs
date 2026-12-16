@@ -1,16 +1,39 @@
 // A dry street reflection may be hidden by a shop floor, but looking out
 // through a door must bring it back on the very first visible frame.
 import assert from 'node:assert/strict'
-import {PerspectiveCamera,Vector3} from 'three'
+import {Frustum,Matrix4,PerspectiveCamera,Vector3} from 'three'
 import {random} from '../world/build.js'
 import {roomAt,seesStreet} from '../app/space.js'
 import {driver,launchRenderer} from './render-driver.mjs'
 
 const r=random(42388),camera=new PerspectiveCamera()
-const front=new Vector3(),ray=new Vector3()
-let skipped=0
+const frustum=new Frustum(),vp=new Matrix4(),ray=new Vector3()
+// Independent geometric check. Clip the entire shop opening against
+// the camera frustum, including views that see only an edge or a sliver.
+function visibleOpening({p,half,yaw}){
+  const x=Math.sin(yaw),z=Math.cos(yaw)
+  const corner=(s,y)=>new Vector3(p[0]+half[2]*x+s*z,y,p[2]+half[2]*z-s*x)
+  const w=half[0],h=camera.position.y
+  let points=[corner(-w,.152),corner(w,.152),corner(w,h),corner(-w,h)]
+  frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+  for(const plane of frustum.planes){
+    const next=[]
+    let a=points.at(-1),da=plane.distanceToPoint(a)
+    for(const b of points){
+      const db=plane.distanceToPoint(b)
+      if((da>=0)!==(db>=0))next.push(a.clone().lerp(b,da/(da-db)))
+      if(db>=0)next.push(b)
+      a=b
+      da=db
+    }
+    if(!next.length)return false
+    points=next
+  }
+  return true
+}
+let skipped=0,sideOrFloor=0
 for(let i=0;i<8000;i++){
-  camera.near=.05
+  camera.near=i%19===0?.34:.05
   camera.fov=r(26,108)
   camera.aspect=r(.4,4.3)
   camera.rotation.set(r(-1.31,1.31),r(-3.14,3.14),r(-.92,.92),'YXZ')
@@ -19,21 +42,28 @@ for(let i=0;i<8000;i++){
   p[8]=r(-.45,.45)
   p[9]=r(-.45,.45)
   camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert()
-  camera.position.set(17,r(.2,6),-11)
-  camera.updateMatrixWorld()
   const yaw=r(-3.14,3.14)
   const room={name:'shop',frontOnly:!!(i%2),yaw,p:[17,2.23,-11],half:[8,2.26,6]}
+  const x=Math.sin(yaw),z=Math.cos(yaw),u=r(-7.25,7.25),d=r(-5.25,5.25)
+  camera.position.set(17+u*z+d*x,r(.2,6),-11-u*x+d*z)
+  camera.updateMatrixWorld()
   const {interior}=roomAt([room],camera.position)
   if(seesStreet(camera,interior))continue
   skipped++
-  front.set(Math.sin(yaw),0,Math.cos(yaw))
-  for(const x of [-1,1])for(const y of [-1,1]){
-    ray.set(x,y,0).unproject(camera).sub(camera.position)
-    assert(ray.y>0||interior&&ray.dot(front)<0,'Visible ground was rejected')
+  let down=false,forward=false
+  for(const a of [-1,1])for(const b of [-1,1]){
+    ray.set(a,b,0).unproject(camera).sub(camera.position)
+    down||=ray.y<=0
+    forward||=ray.x*x+ray.z*z>=0
+  }
+  if(down){
+    assert(interior&&camera.near<.3,'Unprotected ground was rejected')
+    assert(!visibleOpening(interior),'Visible shop opening was rejected')
+    if(forward)sideOrFloor++
   }
 }
-assert(skipped>900)
-console.log('Checked all corner rays on',skipped,'culled views')
+assert(skipped>900&&sideOrFloor>100)
+console.log('Verified',skipped,'culled views including',sideOrFloor,'behind side walls or floors')
 
 const browser=await launchRenderer()
 try{
@@ -95,11 +125,14 @@ try{
       v.resize(1120,700,'native',1)
       v.options.rain=.84
       visit(!!room.frontOnly,x,.152,z,yaw,-.23)
+      visit(!!room.frontOnly,x,.152,z,yaw+Math.PI,-1.02)
       visit(false,x,.152,z,yaw+Math.PI,-.19)
       v.resize(590,841,'high',1)
       v.options.rain=0
       visit(!!room.frontOnly,x,.152,z,yaw+.43,-.11)
-      visit(false,x,.152,z,yaw+1.53,-.24)
+      visit(!!room.frontOnly,x,.152,z,yaw+1.53,-.24)
+      visit(!!room.frontOnly,x,.152,z,yaw-1.53,-.24)
+      visit(false,x,.152,z,yaw+Math.PI,-.24)
     }
     for(const [w,h] of large?[[3024,1964],[3840,2160]]:[[1341,767]]){
       v.resize(w,h,'native',1)
@@ -114,7 +147,7 @@ try{
   },!!process.env.LARGE)
   console.log(driver,JSON.stringify(results))
   assert.deepEqual(results.names,['bakery','cinema','diner','hospital','radio'])
-  assert(results.skips>=12&&results.skips===results.verified)
+  assert(results.skips>=27&&results.skips===results.verified)
   assert.equal(results.changed,0)
   assert.equal(results.error,0)
   assert.deepEqual(errors,[])
