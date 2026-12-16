@@ -1,5 +1,6 @@
 import {strict as assert} from 'node:assert'
 import * as T from 'three'
+import {fragment} from '../world/fragments.js'
 import {build} from '../world/index.js'
 import {random,TAU} from '../world/build.js'
 import catalogue from '../world/catalogue.js'
@@ -21,6 +22,12 @@ for(const {id,p,s} of [...world.plants,...world.props,...world.pieces]){
   groups.get(id).items.push({x,y,z,scale,bounds,hull,matrix:count++})
 }
 const actual=new Int8Array(count),expected=new Int8Array(count)
+// Light-space culling uses a unit sphere at the placement origin.
+for(const id of groups.keys()){
+  if(typeof id!=='number')continue
+  const {p}=fragment(id)
+  for(let j=0;j<p.length;j+=3)assert(Math.hypot(p[j],p[j+1],p[j+2])<=1)
+}
 const batches=Array.from(groups.values()),receivers=new FireReceivers()
 const scene=new T.Scene(),geometry=new T.BufferGeometry(),material=new T.MeshBasicMaterial()
 for(const [id,g] of groups)for(let t=0;t<(typeof id==='number'?1:3);t++){

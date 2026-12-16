@@ -40,17 +40,16 @@ export function fleet(view,vehicles,glass,geometry){
     groups.push({tiers,items})
   }
   const planes=new T.Frustum(),vp=new T.Matrix4()
-  view.arrangeCars=(camera,pass,mist=0,reach=Infinity,bias=1)=>{
+  view.arrangeCars=(camera,pass,mist=0,reach=Infinity,bias=1,casters=null)=>{
     const sun=pass==='sun',torch=pass==='torch',mirror=pass==='mirror'
     const p=camera.position
     const scale=bias*(mirror?2.143:1.)*(view.mobile?1.31:1)*Math.tan(camera.fov*Math.PI/360)/.589
-    vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse)
-    planes.setFromProjectionMatrix(vp)
+    const frustum=sun?casters:planes.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     for(const {tiers,items} of groups){
       for(const layers of tiers)for(const m of layers){m.count=0;m.fireContact=false}
       for(const {sphere,matrix,colour,cell,id} of items){
         if(view.skipVehicle===id&&!sun)continue
-        if(!sun&&!planes.intersectsSphere(sphere))continue
+        if(frustum&&!frustum.intersectsSphere(sphere))continue
         const {x,y,z}=sphere.center
         if(!sun&&!torch&&view.occlusion.hides(x,y,z,2.61,1.03,2.61))continue
         const metres=sphere.center.distanceTo(p)

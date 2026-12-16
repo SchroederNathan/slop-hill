@@ -42,6 +42,9 @@ export function partition(groups,mobile){
   }
   const bins=Array.from(byKey.values())
   for(const b of bins){
+    // Ground fragments fit in a sphere of radius one about their
+    // placement origin. Keep the full rotated sphere in light space.
+    b.casters=b.scans?b.box:b.box.clone().expandByScalar(b.margin)
     b.box.getBoundingSphere(shell)
     b.center=shell.center.clone()
     b.maxRange2=b.limit*b.limit
@@ -82,7 +85,7 @@ export function culler(groups,occlusion,mobile,receivers){
   const meshes=groups.flatMap(g=>g.meshes.flatMap(m=>m.fireBatch?[m,m.fireBatch]:[m]))
   const faces=[],cuts=[]
   const frustum=new T.Frustum(),vp=new T.Matrix4()
-  return (camera,pass,clip=null,mist=0,reach=Infinity,bias=1)=>{
+  return (camera,pass,clip=null,mist=0,reach=Infinity,bias=1,casters=null)=>{
     const sun=pass==='sun',shadow=sun||pass==='torch',mirror=pass==='mirror'
     const p=camera.position
     const zoom=shadow?1:magnification(camera)
@@ -91,12 +94,13 @@ export function culler(groups,occlusion,mobile,receivers){
     const thin=bias>1
     const litter=gain2/(bias*bias)
     if(!sun)frustum.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const planes=sun?casters?.planes:frustum.planes
     const light=pass==='colour'?receivers?.active:0
     for(const mesh of meshes){mesh.count=0;mesh.fireContact=false}
     let visited=0
     for(const bin of bins){
       if(bin.center.distanceToSquared(p)>(shadow?bin.shadow:bin.limit*gain2))continue
-      const n=sun?0:clipCell(bin.box,frustum.planes,cuts)
+      const n=planes?clipCell(sun?bin.casters:bin.box,planes,cuts):0
       if(n<0)continue
       if(!sun){
         // The cell contains every origin and LOD box. If its nearest
@@ -126,6 +130,8 @@ export function culler(groups,occlusion,mobile,receivers){
         if(hull){
           if(n&&outside(cuts,n,hull))continue
           if(clip&&(clip.below?hull.min.y>clip.y:hull.max.y<clip.y))continue
+        }else if(sun){
+          if(n&&beyond(cuts,n,item.x,item.y,item.z,size))continue
         }else{
           const y=item.y+size*.32
           if(n&&beyond(cuts,n,item.x,y,item.z,size*.96))continue

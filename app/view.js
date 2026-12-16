@@ -329,6 +329,13 @@ export class View {
   }
   renderDepth(cam,out){
     const {r,scene}=this
+    if(cam.isOrthographicCamera){
+      // The player determines detail. The actual light camera determines
+      // visibility. Rain, near sun and far sun have different footprints.
+      const volume=this.buildingFrustum.setFromProjectionMatrix(matrixOf(cam,this.buildingVP))
+      this.arrangeCars(this.camera,'sun',0,Infinity,1,volume)
+      this.arrange?.(this.camera,'sun',null,0,Infinity,1,volume)
+    }
     scene.overrideMaterial=this.depthMaterial
     for(const item of this.cutout){item.visibleMaterial=item.mesh.material;item.mesh.material=item.depth}
     r.setRenderTarget(out)
@@ -393,8 +400,10 @@ export class View {
       }
     }
     this.cast?.prepare(camera,pass)
-    this.arrangeCars(camera,pass,mist,reach,bias)
-    this.arrange?.(camera,pass,clip,mist,reach,bias)
+    if(!sun){
+      this.arrangeCars(camera,pass,mist,reach,bias)
+      this.arrange?.(camera,pass,clip,mist,reach,bias)
+    }
     if(!shadow){
       // On small targets the extra vertices cost more than shading
       // the overdraw. All resolutions retain the same colour pass.
