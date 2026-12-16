@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {districtRange} from './district-buffers.js'
 
 // Split only opaque district faces, after the fire trees and depth masks
 // have consumed the original triangle order. Leave the district bounds
@@ -51,7 +52,7 @@ export function splitSurfaces(mesh,{idx,ink,counts},mapped){
 export function setSurfaceRange(mesh,{special,starts,join},level,count,shadow){
   const start=starts[level]
   const extra=shadow?0:join-start
-  mesh.geometry.setDrawRange(start+extra,count-extra)
+  districtRange(mesh,start+extra,count-extra)
   special.visible=extra>0
-  if(extra)special.geometry.setDrawRange(start,extra)
+  if(extra)districtRange(special,start,extra)
 }

@@ -26,6 +26,8 @@ import {peal} from './bell.js'
 import {rose} from '../world/parish.js'
 import {grades,layers,maxLookouts} from '../world/build.js'
 import {splitSurfaces,setSurfaceRange} from './surfaces.js'
+import {makeGeometry} from './geometry.js'
+import {districtRange} from './district-buffers.js'
 import {earlyDepth} from './early-depth.js'
 import {Occlusion} from './occlusion.js'
 import {coastline} from './headlands.js'
@@ -93,19 +95,6 @@ function material(view,params={}){
   })
   m.defaultAttributeValues.extents=[0,0]
   return m
-}
-export function makeGeometry(g){
-  const geo=new T.BufferGeometry()
-  geo.setAttribute('position',new T.BufferAttribute(g.p,3))
-  geo.setAttribute('normal',new T.BufferAttribute(g.n,3,true))
-  geo.setAttribute('uv',new T.BufferAttribute(g.uv,2))
-  geo.setAttribute('chart',new T.BufferAttribute(g.lm,2,true))
-  if(g.end)geo.setAttribute('extents',new T.BufferAttribute(g.end,2))
-  geo.setAttribute('ink',new T.BufferAttribute(g.ink,4))
-  geo.setIndex(new T.BufferAttribute(g.idx,1))
-  geo.computeBoundingBox()
-  geo.computeBoundingSphere()
-  return geo
 }
 const skyV=`
 varying vec3 dir;
@@ -418,11 +407,11 @@ export class View {
       let k=grades.length-1
       while(k>0&&limit>grades[k])k--
       if(split)setSurfaceRange(mesh,split,k,counts[k],shadow)
-      else mesh.geometry.setDrawRange(0,counts[k])
+      else districtRange(mesh,0,counts[k])
       if(!shadow&&cover){
         const {mask,above}=cover
         mask.visible=!mirror||this.u.mirrorPass.value===1&&this.u.mirrorPlane.value<=0&&above>0
-        mask.geometry.setDrawRange(0,mirror?above:Infinity)
+        districtRange(mask,0,mirror?above:Infinity)
       }
     }
     this.cast?.prepare(camera,pass)

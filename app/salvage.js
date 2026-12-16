@@ -1,4 +1,5 @@
-import {immutable} from './geometry.js'
+import {packDistricts} from './district-buffers.js'
+import {immutable,makeGeometry} from './geometry.js'
 import {cutoutDepth} from './early-depth.js'
 import {spools} from './spools.js'
 import {flamePlanes} from './incidence.js'
@@ -6,7 +7,6 @@ import bundles from '../world/bundles.js'
 import * as T from 'three'
 import {MeshoptDecoder as decoder} from 'meshoptimizer/decoder'
 import catalogue,{images} from '../world/catalogue.js'
-import {makeGeometry} from './view.js'
 import {fragment} from '../world/fragments.js'
 import {download,stack} from './assets.js'
 import worldF,{worldV} from './surface.js'
@@ -102,13 +102,14 @@ export function populate(view,world,pack){
     groups.push({id,items,meshes,span:Math.max(...model.size),plant})
   }
   shedding(view,groups,world.blocks,makeGeometry)
-  branchShadows(view,groups.filter(g=>g.plant),depth)
   view.u.fireTree.value=view.rays.source=view.rays.finish()
   view.traceIncident=flamePlanes(view,view.u.fireTree.value)
   view.fireReceivers.index(groups,view.fires)
   view.cutoutCovers=cutoutDepth(view.cutout,worldV,u,defines)
   view.arrange=culler(groups,view.occlusion,view.mobile,view.fireReceivers)
   // Finish all CPU reads for rays, wind and visibility before the first draw.
+  if(view.preload)packDistricts(view.buildings)
+  branchShadows(view,groups.filter(g=>g.plant),depth)
   for(const {mesh,cover} of view.buildings){
     immutable(mesh.geometry)
     if(cover)immutable(cover.mask.geometry)

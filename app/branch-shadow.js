@@ -17,7 +17,14 @@ export function branchShadows(view,groups,depth){
   view.torchCamera.layers.enable(6)
   for(const mesh of view.leafMeshes){
     wind(mesh)
-    cast(new T.Mesh(mesh.geometry,depth))
+    const twin=cast(new T.Mesh(mesh.geometry,depth))
+    // Wind shadows use the grass patch's own bounds and current LOD,
+    // even if its buffer also holds neighbouring patches.
+    if(mesh.district){
+      twin.boundingSphere=mesh.boundingSphere
+      twin.district=mesh.district
+      twin.onBeforeRender=mesh.onBeforeRender
+    }
   }
   view.torchCamera.layers.enable(7)
   const airborne=view.shedding.map(mesh=>{

@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict'
 import {driver,launchRenderer} from './render-driver.mjs'
 import {LessEqualDepth,EqualDepth} from 'three'
+import catalogue from '../world/catalogue.js'
 
 const browser=await launchRenderer()
 try{
@@ -56,7 +57,7 @@ try{
       }
       if(eager)for(const {mesh,cover} of v.buildings){
         const g=mesh.geometry
-        if(g.attributes.position.count>450&&(g.index.array||cover?.mask.geometry.index.array))
+        if(g.index.array||cover?.mask.geometry.index.array)
           throw Error('District buffers still pending')
       }
       if(eager){
@@ -82,7 +83,7 @@ try{
         const masks=[]
         for(const {mesh,cover} of v.buildings){
           if(!mesh.visible||!cover?.mask.visible)continue
-          if(cover.mask.geometry.drawRange.count===0)throw Error('Empty depth draw')
+          if((cover.mask.district||cover.mask.geometry.drawRange).count===0)throw Error('Empty depth draw')
           masks.push(cover.mask)
         }
         for(const {mesh,mask} of v.cutoutCovers){
@@ -175,17 +176,22 @@ try{
         if(uploaded(mesh.geometry))buildings++
         if(cover)uploaded(cover.mask.geometry)
       }
+      const pendingDistricts=pending,retainedProps=[]
       for(const {mesh} of v.cutout){
         if(!mesh.isInstancedMesh)continue
         if(!mesh.instanceMatrix.array?.length)throw Error('Released live instance transforms')
         if(uploaded(mesh.geometry))props++
+        else if(eager)retainedProps.push(mesh.geometry.index.count)
       }
-      return {...result,buildings,props,pending,freedMiB:Math.round(window.freed/1048576),gl:r.getContext().getError()}
+      return {...result,buildings,props,pendingDistricts,retainedProps,eager,freedMiB:Math.round(window.freed/1048576),gl:r.getContext().getError()}
     },{portrait,LessEqualDepth,EqualDepth})
     console.log(driver,portrait?'portrait':'landscape',stats)
     assert.deepEqual(errors,[])
     assert.equal(stats.gl,0)
-    assert(stats.buildings>100&&stats.props>50&&stats.pending>0)
+    assert(stats.buildings>100&&stats.props>50)
+    assert(stats.eager?stats.pendingDistricts===0:stats.pendingDistricts>0)
+    // The animated projector needs its CPU vertices at all three levels.
+    if(stats.eager)assert.deepEqual(stats.retainedProps,catalogue.filmstrip_projector_8mm.lods.map(l=>l.count))
     assert(stats.main>=12&&stats.mirror>=6&&stats.masks>100)
     assert(portrait?stats.cutouts===0:stats.cutouts>100)
     assert(stats.changed<stats.pixels*.000001)

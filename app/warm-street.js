@@ -92,12 +92,9 @@ function warmGeometry(view,cast){
   view.preload=null
   for(const g of cast)pending.add(g)
   for(const {mesh} of view.cutout)pending.add(mesh.geometry)
-  // Smaller signs and trim account for thousands of buffers but only
-  // about two MiB in total. Let the visible ones arrive on demand.
+  // Districts now share their storage, including the small signs and trim.
   for(const {mesh,cover} of view.buildings){
-    const g=mesh.geometry
-    if(g.attributes.position.count<=450)continue
-    pending.add(g)
+    pending.add(mesh.geometry)
     if(cover)pending.add(cover.mask.geometry)
   }
   // Three uploads vertex and index buffers even for an empty draw range.
