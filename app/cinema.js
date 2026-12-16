@@ -1,6 +1,8 @@
 import * as T from 'three'
 import common from './shaders/common.glsl?raw'
 import negative from './shaders/negative.frag?raw'
+import ReelWorker from './reel-worker.js?worker&inline'
+import {reelFrames} from './reel-frames.js'
 
 const negativeV=`
   varying vec2 filmUV;
@@ -10,44 +12,54 @@ const negativeV=`
   }
 `
 
-// Store the 21 monochrome negatives at a byte per pixel. Only the frame in
-// the gate occupies texture memory, including in the shaft above the seats.
+// The approach to the Orpheum triggers a 12-megapixel decode and readback.
+// Keep this off the gameplay thread and reuse the download if workers fail.
+async function unpack(blob){
+  if(typeof OffscreenCanvas!=='undefined'){
+    let worker
+    try{
+      worker=new ReelWorker()
+      const reel=await new Promise(resolve=>{
+        worker.onmessage=e=>resolve(e.data)
+        worker.onerror=worker.onmessageerror=e=>{e.preventDefault();resolve(null)}
+        worker.postMessage(blob)
+      })
+      if(reel){
+        // Destroying a worker canvas can make the page wait on the GPU
+        // queue. The one-shot worker has transferred every frame. Retire
+        // its idle context the first time the player leaves the tab.
+        worker.onmessage=worker.onmessageerror=worker.onerror=null
+        if(document.hidden)worker.terminate()
+        else document.addEventListener('visibilitychange',worker.terminate.bind(worker),{once:true})
+        return reel
+      }
+    }catch{}
+    worker?.terminate()
+  }
+  return reelFrames(blob,document.createElement('canvas'))
+}
+
+// Only the frame in the gate occupies texture memory, including in
+// the shaft above the seats.
 async function develop(retry){
   const res=await fetch('/studio/west-shore.webp',retry?{cache:'reload'}:undefined)
   if(!res.ok)throw Error('Orpheum reel '+res.status)
-  const img=await createImageBitmap(await res.blob())
-  try{
-    const canvas=document.createElement('canvas')
-    const w=canvas.width=img.width/3,h=canvas.height=img.height/7
-    if(w<640||w*3!==img.width||h*7!==img.height)throw Error('Incomplete print')
-    const ctx=canvas.getContext('2d',{willReadFrequently:true})
-    ctx.translate(0,h)
-    ctx.scale(1,-1)
-    const frames=[]
-    for(let i=0;i<21;i++){
-      ctx.drawImage(img,(i%3)*w,Math.floor(i/3)*h,w,h,0,0,w,h)
-      const colour=ctx.getImageData(0,0,w,h).data
-      const red=new Uint8Array(w*h)
-      for(let p=0;p<red.length;p++)red[p]=colour[p*4]
-      frames.push(red)
-      if(i%4===3)await new Promise(resolve=>setTimeout(resolve,0))
+  const {frames,w,h}=await unpack(await res.blob())
+  const gate=new T.DataTexture(frames[0],w,h,T.RedFormat)
+  gate.generateMipmaps=true
+  gate.minFilter=T.LinearMipmapLinearFilter
+  gate.magFilter=T.LinearFilter
+  gate.anisotropy=2
+  gate.needsUpdate=true
+  let current=0
+  return index=>{
+    if(index!==current){
+      current=index
+      gate.image.data=frames[index]
+      gate.needsUpdate=true
     }
-    const gate=new T.DataTexture(frames[0],w,h,T.RedFormat)
-    gate.generateMipmaps=true
-    gate.minFilter=T.LinearMipmapLinearFilter
-    gate.magFilter=T.LinearFilter
-    gate.anisotropy=2
-    gate.needsUpdate=true
-    let current=0
-    return index=>{
-      if(index!==current){
-        current=index
-        gate.image.data=frames[index]
-        gate.needsUpdate=true
-      }
-      return gate
-    }
-  }finally{img.close()}
+    return gate
+  }
 }
 
 export function projector(view,room){
