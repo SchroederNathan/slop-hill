@@ -1,11 +1,11 @@
 // Read a downsample of all four machinery tiles and of the canopy at
 // 14-bit precision. Gusts should only repaint the right half of the atlas.
-import {chromium} from 'playwright'
+import {driver,launchRenderer} from './render-driver.mjs'
 import {strict as assert} from 'node:assert'
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
+const browser=await launchRenderer()
 try{
   for(const touch of [false,true]){
-    const page=await browser.newPage({hasTouch:touch,isMobile:touch,viewport:{width:880,height:540}})
+    const page=await browser.newPage({hasTouch:touch,isMobile:touch&&driver!=='firefox',viewport:{width:880,height:540}})
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,650))})
@@ -64,7 +64,7 @@ try{
       }
       return {results,error:r.getContext().getError()}
     })
-    console.log(touch?'Touch':'Desktop',JSON.stringify(bounds))
+    console.log(driver,touch?'Touch':'Desktop',JSON.stringify(bounds))
     assert.deepEqual(errors,[])
     assert.equal(bounds.error,0)
     for(const {gust,repeat,restore} of bounds.results){
