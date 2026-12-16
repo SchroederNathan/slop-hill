@@ -45,28 +45,29 @@ function puffs(embers){
   g.boundingSphere=new T.Sphere(new T.Vector3(1.872,3.251,-.731),8.682)
   return g
 }
-// Take a read-only copy once, after opaque geometry. A gas ray can
-// terminate inside the stove, against a log or in front of a wall.
-// Sampling the active depth attachment directly would create feedback.
+// Transparent fire reads the depth of solid geometry. Its depth does
+// not contribute to later layers. Unbind the camera's depth attachment
+// during these draws so the shader can read the very same texture.
 function solidDepth(view){
-  const r=view.r
-  const target=new T.WebGLRenderTarget(1,1,{format:T.RedFormat})
-  target.depthTexture=new T.DepthTexture(1,1,T.UnsignedIntType)
-  const sheet={value:target.depthTexture}
-  let frame=-1
-  function copy(){
-    const src=r.getRenderTarget()
-    if(src!==view.image||view.u.mirrorPass.value||frame===r.info.render.frame)return
-    frame=r.info.render.frame
-    const {width,height}=src
-    if(width!==target.width||height!==target.height){
-      target.setSize(width,height)
-      r.initRenderTarget(target)
-    }
-    r.copyTextureToTexture(src.depthTexture,target.depthTexture)
-    r.setRenderTarget(src)
+  const {image,u,r,dummy}=view,gl=r.getContext()
+  const sheet={value:dummy}
+  let detached=null
+  function before(){
+    if(r.getRenderTarget()!==image||u.mirrorPass.value)return
+    // Three r187 owns the texture. Read the current handle on every
+    // draw since resizing replaces its storage without replacing the sampler.
+    detached=r.properties.get(image.depthTexture).__webglTexture??
+      gl.getFramebufferAttachmentParameter(gl.DRAW_FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.FRAMEBUFFER_ATTACHMENT_OBJECT_NAME)
+    gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,null,0)
+    sheet.value=image.depthTexture
   }
-  return {sheet,copy}
+  function after(){
+    if(!detached)return
+    gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,detached,0)
+    detached=null
+    sheet.value=dummy
+  }
+  return {sheet,before,after}
 }
 export function firelight(view){
   const mask=solidDepth(view)
@@ -87,7 +88,8 @@ export function firelight(view){
     const fire=new T.Mesh(box,far)
     fire.name='Flame'
     fire.userData.hearth=true
-    fire.onBeforeRender=mask.copy
+    fire.onBeforeRender=mask.before
+    fire.onAfterRender=mask.after
     stoves.push({fire,near,far})
     fire.position.fromArray(f.p)
     fire.scale.setScalar(f.s)
@@ -102,7 +104,7 @@ export function firelight(view){
       const mesh=new T.Mesh(ember?sparks:smoke,mat)
       mesh.userData.hearth=true
       mesh.name=ember?'Sparks':'Smoke'
-      if(!ember)mesh.onBeforeRender=mask.copy
+      if(!ember){mesh.onBeforeRender=mask.before;mesh.onAfterRender=mask.after}
       mesh.position.copy(fire.position)
       mesh.scale.copy(fire.scale)
       mesh.renderOrder=ember?204:203

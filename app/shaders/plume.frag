@@ -22,6 +22,7 @@ void main(){
         float clear=1.;
         if(mirrorPass<.5){
             float z=texelFetch(solid,ivec2(gl_FragCoord.xy),0).r;
+            if(gl_FragCoord.z>z)discard;
             float scene=projectionMatrix[3][2]/(2.*z-1.+projectionMatrix[2][2]);
             clear=smoothstep(0.,size*.521,scene-depth);
         }

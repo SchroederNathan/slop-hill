@@ -99,8 +99,9 @@ void main(){
     vec3 near3=min(a,b),far3=max(a,b);
     float start=max(.01,max(near3.x,max(near3.y,near3.z)));
     float end=min(far3.x,min(far3.y,far3.z));
+    float depth=1.;
     if(mirrorPass<.5){
-        float depth=texelFetch(solid,ivec2(gl_FragCoord.xy),0).r;
+        depth=texelFetch(solid,ivec2(gl_FragCoord.xy),0).r;
         float z=projectionMatrix[3][2]/(2.*depth-1.+projectionMatrix[2][2]);
         float forward=-(mat3(viewMatrix)*ray).z;
         end=min(end,z/(forward*scale));
@@ -157,6 +158,9 @@ void main(){
     #endif
     if(trans>.997)discard;
     vec4 clip=projectionMatrix*viewMatrix*vec4(cameraPosition+sight*front*scale,1.);
-    gl_FragDepth=clamp(clip.z/clip.w*.5+.5,.0,1.);
+    // Compare the first visible gas, not the rasterised back of the box.
+    float surface=clamp(clip.z/clip.w*.5+.5,.0,1.);
+    if(surface>depth)discard;
+    gl_FragDepth=surface;
     gl_FragColor=vec4(result,1.-trans);
 }
