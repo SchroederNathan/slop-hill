@@ -128,7 +128,9 @@ float obscurance(){
             hit=max(hit,vec2(horizon(centre,at+offset,view,n,base.x),
                              horizon(centre,at-offset,view,n,base.y)));
         }
-        blocked+=weight*missingLight(hit+base,facing/weight,sn);
+        // At the two tangent angles the missing integral is exactly
+        // zero. Skip its inverse trigonometry on unobstructed slices.
+        if(hit.x+hit.y>0.)blocked+=weight*missingLight(hit+base,facing/weight,sn);
         jitter=fract(jitter+.61803);
         axis=next*axis;
     }
