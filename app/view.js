@@ -129,6 +129,8 @@ export class View {
     this.reflected=this.camera.clone()
     this.mirrorEye=vec()
     this.mirrorDir=vec()
+    this.eyeDirection=vec()
+    this.lightOffset=vec()
     this.torchCamera=new T.PerspectiveCamera(53,1,.078,33)
     this.shadowCamera=new T.OrthographicCamera(-1,1,1,-1,.2,775)
     this.shadowCamera.layers.set(1)
@@ -153,12 +155,16 @@ export class View {
     this.options={weather:'tide',rain:null,temporal:true,mist:mistAt(100),exposure:1.85,bounce:true,water:true,cache:true,rays:!mobile,ao:1,film:1,bloom:.111}
     this.fireReceivers=new FireReceivers()
     this.rays=new FireRays(this.fires,lighting(world.lights))
+    // The lookout anchors never move. Supply their final uniform layout
+    // so each material can upload it without flattening 96 vectors again.
+    const lookouts=new Float32Array(4*maxLookouts)
+    for(let i=0;i<maxLookouts;i++){
+      const spot=world.lookouts[i],id=spot&&positions[address(spot.p)]
+      if(id!=null)lookouts.set(spot.p,i*4)
+      lookouts[i*4+3]=id==null?-1:id+(spot.radius?256:0)
+    }
     this.u=uniforms({
-      lookouts:Array.from({length:maxLookouts},(_,i)=>{
-        const spot=world.lookouts[i]
-        const id=spot&&positions[address(spot.p)]
-        return id==null?new T.Vector4(0,0,0,-1):new T.Vector4(...spot.p,id+(spot.radius?256:0))
-      }),
+      lookouts,
       timerMark:new T.Vector4(...bills.stoptime.slice(0,4)),printMark:new T.Vector4(...bills.proof42.slice(0,4)),printAge:-1,
       ...assets,shipMark:new T.Vector4(...printAtlas.ship), time:0, eye:vec(), invVP:matrix(),
       directGain:vec(1,1,1),skyGain:vec(1,1,1),sunTint:vec().fromArray(initial,24),sunDir:vec().fromArray(initial,20),
@@ -493,7 +499,7 @@ export class View {
     else this.temporal.begin(this)
     u.sampleOffset.value=this.plate?this.plate.phase:(this.temporal.index*5%12)/12
     camera.updateMatrixWorld()
-    const p=camera.position,dir=camera.getWorldDirection(new T.Vector3())
+    const p=camera.position,dir=camera.getWorldDirection(this.eyeDirection)
     u.time.value=time
     const rain=this.lightWeather(time)
     this.pressGrass?.(frame,time)
@@ -511,7 +517,7 @@ export class View {
     this.swingBell(time)
     this.updateWheel(frame[127]||0)
     this.updateSea(p,dir,time)
-    if(!this.highWater)this.updateFire(time,p)
+    const nearFires=this.highWater?null:this.updateFire(time,p)
     this.updateLine(frame[12],time,p)
     this.updateLuggage(frame,p)
     this.updateTally(frame[12],time,p)
@@ -546,7 +552,7 @@ export class View {
     // Jacket lamp. The hot centre crosses the gaze at about 3.2 m.
     this.torchCamera.quaternion.copy(camera.quaternion)
     this.torchCamera.rotateY(.01882).rotateX(.03538)
-    u.flashOrigin.value.copy(this.plate?.centre||p).add(vec(.059,-.111,-.065).applyQuaternion(camera.quaternion))
+    u.flashOrigin.value.copy(this.plate?.centre||p).add(this.lightOffset.set(.059,-.111,-.065).applyQuaternion(camera.quaternion))
     u.flashColour.value.fromArray(frame,32).multiplyScalar(frame[35]/frame[23])
     if(bell){
       const aim=u.flashDir.value.copy(this.bellTarget)
@@ -567,20 +573,19 @@ export class View {
       u.bNormal.value[i].fromArray(frame,43+9*i)
       u.bPower.value[i].fromArray(frame,46+9*i).multiplyScalar(1/frame[23])
     }
-    const nearFires=this.fires.slice().sort((a,b)=>vec(...a.p).distanceToSquared(p)-vec(...b.p).distanceToSquared(p))
     for(let i=0;i<3;i++){
-      const fire=nearFires[i]
-      if(!fire||this.highWater){u.firePos.value[i].setScalar(1e4);continue}
+      const fire=nearFires?.[i]?.source
+      if(!fire){u.firePos.value[i].setScalar(1e4);continue}
       const t=time+fire.phase
       u.fireRoot.value.setComponent(i,fire.root)
       const jiggle=.93+.075*Math.sin(t*9)+.065*Math.sin(t*16+.5)+.054*Math.sin(t*31)
-      u.firePos.value[i].fromArray(fire.p).add(vec(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
+      u.firePos.value[i].fromArray(fire.p).add(this.lightOffset.set(.037*Math.sin(t*12),.24+.18*jiggle,.045*Math.sin(t*6)))
       u.fireColour.value[i].fromArray(frame,28).multiplyScalar(jiggle*fire.s*fire.s*frame[27]/frame[23])
     }
     this.scene.updateMatrixWorld()
     this.drawingPose=++this.poseSerial
     this.updateShadows(p,time)
-    this.traceIncident?.(camera,time,nearFires[0])
+    this.traceIncident?.(camera,time,nearFires?.[0]?.source)
     const zoom=magnification(camera)
     for(const {mesh,bounds,range} of this.objects)mesh.visible=bounds.distanceToPoint(p)<range*zoom&&
       (!this.highWater||!mesh.userData.hearth)

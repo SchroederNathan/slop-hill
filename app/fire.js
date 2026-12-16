@@ -90,7 +90,7 @@ export function firelight(view){
     fire.userData.hearth=true
     fire.onBeforeRender=mask.before
     fire.onAfterRender=mask.after
-    stoves.push({fire,near,far})
+    stoves.push({fire,near,far,source:f,distance:0})
     fire.position.fromArray(f.p)
     fire.scale.setScalar(f.s)
     fire.renderOrder=202
@@ -111,14 +111,27 @@ export function firelight(view){
       view.add(mesh,ember?34:87,false)
     }
   }
+  const nearest=[null,null,null]
   view.updateFire=(time,p)=>{
     const reach=magnification(view.camera)*(view.mobile?18:33)
     let run=false
-    for(const {fire,near,far} of stoves){
-      const close=p.distanceToSquared(fire.position)<reach*reach&&view.skipVehicle==null
+    nearest.fill(null)
+    for(const stove of stoves){
+      const {fire,near,far}=stove
+      const d=stove.distance=p.distanceToSquared(fire.position)
+      // Reuse the LOD distance to select the three emitters. Insert after
+      // equal distances to preserve the authored order and flicker phases.
+      let slot=0
+      while(slot<3&&nearest[slot]&&nearest[slot].distance<=d)slot++
+      if(slot<3){
+        for(let i=2;i>slot;i--)nearest[i]=nearest[i-1]
+        nearest[slot]=stove
+      }
+      const close=d<reach*reach&&view.skipVehicle==null
       fire.material=close?near:far
       run||=close
     }
     if(run)flow?.step(time)
+    return nearest
   }
 }

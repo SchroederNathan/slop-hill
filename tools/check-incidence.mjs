@@ -17,6 +17,29 @@ try{
     const {u,r}=v,t=v.rays.source.image.data
     if(!v.fp)throw Error('No floating point framebuffer')
     const summary={rays:0,blocked:0,different:0,miss:0,leak:0,errors:[],sizes:[],avgDistance:0}
+    // Compare the slots consumed by the shaders with an independent stable
+    // sort. The midpoint cases include ties. Keep the gas clock still.
+    const previous=v.skipVehicle
+    v.skipVehicle=0
+    const eye=v.camera.position.clone(),point=eye.clone()
+    function checkSlots(){
+      const distance=fire=>point.fromArray(fire.p).distanceToSquared(eye)
+      const reference=v.fires.slice().sort((a,b)=>distance(a)-distance(b))
+      const emitters=v.updateFire(0,eye)
+      if(emitters.some((stove,i)=>stove?.source!==reference[i]))throw Error('Fire order changed')
+      summary.positions++
+    }
+    summary.positions=0
+    for(const a of v.fires)for(const b of v.fires){
+      eye.fromArray(a.p).lerp(point.fromArray(b.p),.5)
+      checkSlots()
+    }
+    const test=random(492)
+    for(let i=0;i<512;i++){
+      eye.set(test(-148,148),test(-1,23),test(-160,160))
+      checkSlots()
+    }
+    v.skipVehicle=previous
     const sizes=new Set()
     const cases=v.fires.map((f,i)=>[f,[3,8,13][i%3],0])
     // Beyond the original range, one or two nearer fires can be behind

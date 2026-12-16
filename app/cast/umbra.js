@@ -61,7 +61,8 @@ export function localShadows(view,lights){
     for(const lamp of bulbs){
       let best=.00031
       lamp.actor=null
-      for(const a of cast){
+      for(let i=0;i<cast.length;i++){
+        const a=cast[i]
         if(a.distance>16)break
         const {x,y,z,kind}=a.state
         const centre=y+a.scale*(kind==='Creel'?.61:1.04)*(1-.42*(a.state.down||0))
