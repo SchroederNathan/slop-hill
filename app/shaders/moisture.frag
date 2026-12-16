@@ -16,6 +16,7 @@ uniform vec3 reelLamp;
 uniform vec3 reelCentre;
 uniform vec2 reelSize;
 uniform vec3 fogEye;
+uniform sampler2D fogLimit;
 uniform mat4 fogVP;
 uniform float mirrorPlane;
 uniform float sampleOffset;
@@ -168,6 +169,11 @@ void main(){
             return;
         }
         start=max(start,across);
+    }else if(float(k)>texelFetch(fogLimit,xy,0).r*255.+.5){
+        // Nothing samples this part of the ray. Leave the prefix product
+        // unchanged for the remaining shells.
+        gl_FragColor=storeFog(vec4(0.,0.,0.,1.));
+        return;
     }
     float dt=end-start;
     float offset=fract(sampleOffset+float(k)*.618033989);

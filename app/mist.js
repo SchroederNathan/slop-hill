@@ -4,6 +4,8 @@ import {Breath} from './breath.js'
 import common from './shaders/common.glsl?raw'
 import grid from './shaders/fog-grid.glsl?raw'
 import fixtures from './shaders/fixtures.glsl?raw'
+import depth from './shaders/fog-depth.frag?raw'
+import limit from './shaders/fog-limit.frag?raw'
 import field from './shaders/moisture.frag?raw'
 import sweep from './shaders/fog-scan.frag?raw'
 import compose from './shaders/fog.frag?raw'
@@ -18,8 +20,13 @@ export function seaFog(view,post){
   const target=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,type})
   const a=target(),b=target(),dims=new T.Vector2()
   const left=target(),right=target(),reflected=new T.Vector2(),image=target()
+  const mask=()=>new T.WebGLRenderTarget(1,1,{depthBuffer:false,format:T.RedFormat})
+  const blocks=mask(),bounds=mask()
+  const reduce=post(depth),expand=post(limit)
+  view.pendingPrograms.push(reduce,expand)
   const inverse=new T.Matrix4()
   Object.assign(u,{
+    fogBlocks:{value:blocks.texture},fogLimit:{value:bounds.texture},
     fogGrid:{value:dims},fogReach:{value:96},scattering:{value:null},
     saltLight:{value:new T.Vector3(.039,.048,.051)},stride:{value:1},
     fogEye:{value:u.eye.value},fogVP:{value:u.invVP.value},
@@ -46,6 +53,8 @@ export function seaFog(view,post){
     resize(w,h,detail,wet){
       const pitch=Math.max([20,15,12,8][detail],Math.sqrt(w*h/46200))
       dims.set(Math.ceil(w/pitch),Math.ceil(h/pitch))
+      blocks.setSize(Math.ceil(w/4),Math.ceil(h/4))
+      bounds.setSize(dims.x,dims.y)
       const step=pitch*(wet===1?3:2.2)
       reflected.set(wet?Math.ceil(w/step):1,wet?Math.ceil(h/step):1)
       if(!wet)image.setSize(1,1)
@@ -67,6 +76,8 @@ export function seaFog(view,post){
       return image.texture
     },
     integrate(){
+      view.screen(reduce,blocks)
+      view.screen(expand,bounds)
       integrate(a,b)
       view.screen(resolve,view.haze)
     }
