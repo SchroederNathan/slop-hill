@@ -17,7 +17,9 @@ async function render(mobile){
       // Exercise mirrored air on phones as well as the desktop. The
       // Performance preset normally skips this whole reflected view.
       v.resize(innerWidth,innerHeight,'high')
-      const {a,b,inject}=v.fog
+      const {volume,inject}=v.fog
+      // Keep the serial input independent of the renderer’s shared scratch.
+      const raw=volume.clone()
       v.options.temporal=false
       v.temporal.index=0
       const half=n=>{
@@ -39,7 +41,7 @@ async function render(mobile){
         lab.shot(...pose,6.34,0)
         // At the virtual eye the part of a ray *below* the reflecting
         // surface contributes no light. Check this with independent rays.
-        const mirror=v.fog.right,colors=read(mirror),mx=mirror.width/8,my=mirror.height/8
+        const mirror=v.fog.reflectedVolume,colors=read(mirror),mx=mirror.width/8,my=mirror.height/8
         const c=v.reflected,vector=c.position.clone()
         for(let j=0;j<my;j+=3)for(let i=0;i<mx;i+=3){
           vector.set((i+.5)/mx*2-1,(j+.5)/my*2-1,1).unproject(c).sub(c.position).normalize()
@@ -54,18 +56,18 @@ async function render(mobile){
         }
         const src=()=>{
           v.u.scattering.value=null
-          v.screen(inject,a)
-          return read(a)
+          v.screen(inject,raw)
+          return read(raw)
         }
         // Render the flashlight's actual depth map. Hold other inputs
         // fixed, including the per-layer integration position.
         sim.drive(0,0,0,0,8,0)
         j.frame=sim.frame()
         lab.draw()
-        const lit=read(b)
+        const lit=read(volume)
         v.u.flashOn.value=0
         v.fog.integrate()
-        const serial=read(b)
+        const serial=read(volume)
         const sample=src()
         let t=0,mag=0,n=0
         for(let y=0;y<h;y+=3)for(let x=0;x<w;x+=3){
@@ -89,6 +91,7 @@ async function render(mobile){
         for(let i=0;i<serial.length;i+=4)if(lit[i]>serial[i]+4)changed++
         sites.push({transmission:t/n,light:mag/n,changed})
       }
+      raw.dispose()
       return {sites,largest,checked,clear,hazy,peak,mean:sum/checked,error:v.r.getContext().getError()}
     })
     console.log(mobile?'touch':'desktop',result)

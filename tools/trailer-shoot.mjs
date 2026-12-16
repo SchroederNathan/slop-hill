@@ -72,7 +72,7 @@ try{
         width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,scale:j.display.pace.scale,
         textures:j.display.loadedTextures,fp:!!v.fp,detail:v.detail,shadows:v.shadows,
         near:v.nearSun.width,far:v.farSun.width,torch:v.spot.width,atlas:v.motionAtlas.height,
-        relief:v.u.reliefQuality.value,ao:v.u.aoSlices.value,fog:[v.fog.a.width,v.fog.a.height],
+        relief:v.u.reliefQuality.value,ao:v.u.aoSlices.value,fog:[v.fog.volume.width,v.fog.volume.height],
         reflection:v.reflectionLevel,mirror:[v.mirror.width,v.mirror.height],
         rays:v.u.traceFire.value,bounce:v.u.gi.value,water:v.u.waterOn.value,bloom:v.u.strength.value,
         aa:v.options.temporal

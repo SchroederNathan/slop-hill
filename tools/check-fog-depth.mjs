@@ -24,7 +24,27 @@ try{
     // a different pixel than the one in the shared camera buffer.
     const dedicated=v.image.clone(),reference=v.mirror.clone()
     const render=r.render.bind(r),screen=v.screen.bind(v)
-    let mirrorPixels=0,peak=0,mirrors=0
+    let mirrorPixels=0,peak=0,mirrors=0,shared=0,oversize=0
+    // Even a window that almost fits the fog volume needs the last
+    // column and row. Compare every sweep against an exact-size target.
+    const raw=fog.volume.clone(),integral=fog.volume.clone()
+    const compare=field=>{
+      const active=r.getRenderTarget(),stride=u.stride.value
+      raw.setSize(field.width,field.height)
+      integral.setSize(field.width,field.height)
+      u.scattering.value=null
+      screen(fog.inject,raw)
+      for(const n of [1,4,16]){
+        u.stride.value=n
+        u.scattering.value=(n===4?integral:raw).texture
+        screen(fog.scan,n===4?raw:integral)
+      }
+      u.stride.value=stride
+      u.scattering.value=field.texture
+      const a=read(field),b=read(integral)
+      for(let i=0;i<a.length;i++)if(a[i]!==b[i])throw Error('Shared fog mismatch at '+i)
+      r.setRenderTarget(active)
+    }
     r.render=(scene,c)=>{
       render(scene,c)
       if(scene!==v.scene||c!==v.reflected)return
@@ -34,6 +54,17 @@ try{
       r.setRenderTarget(v.image)
     }
     v.screen=(material,target)=>{
+      if(material===fog.inject){
+        const fits=fog.volume.width<=v.width&&fog.volume.height<=v.height
+        if((target===v.haze)!==fits)throw Error('Unexpected fog scratch allocation')
+        if(fits)shared++
+        else oversize++
+      }
+      if(material===fog.resolve||material===fog.returning){
+        const {haze}=v
+        if(haze.viewport.z!==v.width||haze.viewport.w!==v.height||haze.scissorTest)throw Error('Leaked fog viewport')
+        compare(material===fog.resolve?fog.volume:fog.reflectedVolume)
+      }
       screen(material,target)
       if(material!==fog.returning)return
       const actual=read(target)
@@ -98,7 +129,10 @@ try{
     }
     dedicated.dispose()
     reference.dispose()
-    return {views:views.length,pixels,total,saved,changed,mirrors,mirrorPixels,peak,error:r.getContext().getError()}
+    raw.dispose()
+    integral.dispose()
+    if(!shared||!oversize)throw Error('Missing fog target path')
+    return {views:views.length,shared,oversize,pixels,total,saved,changed,mirrors,mirrorPixels,peak,error:r.getContext().getError()}
   },process.env.LARGE==='1')
   console.log(driver,JSON.stringify(result))
   assert.deepEqual(errors,[])

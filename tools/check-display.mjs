@@ -67,7 +67,7 @@ try{
         const s={bad,size:[canvas.width,canvas.height],gl:gl.getError(),lost:gl.isContextLost(),mode:current.id}
         if(window.lab){
           const {view:v}=lab
-          Object.assign(s,{mirror:v.mirror.width,map:v.spot.width,fog:v.fog.a.width,detail:v.detail,
+          Object.assign(s,{mirror:v.mirror.width,map:v.spot.width,fog:v.fog.volume.width,detail:v.detail,
             atlas:v.motionAtlas.height,canopy:v.motionAtlas.height*v.u.canopyScale.value,
             aa:v.options.temporal,ao:v.options.ao,bloom:v.options.bloom,rays:v.options.rays,gi:v.options.bounce,
             shadow:v.nearSun.width,wet:v.options.water,reflection:v.reflectionLevel})
