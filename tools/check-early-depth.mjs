@@ -12,6 +12,17 @@ try{
     const errors=[]
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,1024))})
+    await page.addInitScript(()=>{
+      window.freed=0
+      const proto=WebGL2RenderingContext.prototype,upload=proto.bufferData
+      proto.bufferData=function(target,data,usage,...rest){
+        const size=data.byteLength
+        if(size>=8192&&usage===this.STATIC_DRAW){
+          queueMicrotask(()=>{if(!data.byteLength)window.freed+=size})
+        }
+        upload.call(this,target,data,usage,...rest)
+      }
+    })
     await page.goto(process.env.BASE||'http://127.0.0.1:5174/')
     await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:60000})
     const stats=await page.evaluate(({portrait,LessEqualDepth,EqualDepth})=>{
@@ -36,6 +47,7 @@ try{
           throw Error('District buffers still pending')
       }
       if(eager){
+        if(ArrayBuffer.prototype.transfer&&window.freed<200*1048576)throw Error('Large static uploads waiting for GC')
         if(v.rain.geometry.attributes.drop.array)throw Error('Rain still pending')
         let cars=0
         v.scene.traverse(m=>{
@@ -155,7 +167,7 @@ try{
         if(!mesh.instanceMatrix.array?.length)throw Error('Released live instance transforms')
         if(uploaded(mesh.geometry))props++
       }
-      return {...result,buildings,props,pending,gl:r.getContext().getError()}
+      return {...result,buildings,props,pending,freedMiB:Math.round(window.freed/1048576),gl:r.getContext().getError()}
     },{portrait,LessEqualDepth,EqualDepth})
     console.log(driver,portrait?'portrait':'landscape',stats)
     assert.deepEqual(errors,[])
