@@ -12,7 +12,7 @@ import {castLayers,streetLayers} from '../world/texture-sets.js'
 
 const limit=1280*1024
 const salvage=Array.from({length:images},(_,i)=>String(i))
-const webp=streetLayers().day.filter(name=>name&&!name.endsWith('.png'))
+const webp=streetLayers().day.filter(Boolean)
 const groups=[
   ['surface','',webp,1024],['surface','-n',layers,512],
   ['cast','',[...castLayers,'dial'],1024],['cast','-n',castLayers,1024],

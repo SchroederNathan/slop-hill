@@ -2,6 +2,8 @@ import * as T from 'three'
 import {envelopes} from './airspace.js'
 import {apron,silt} from './silt.js'
 import {layers} from '../world/build.js'
+import pools from '../world/pools.js'
+import {layersPerPage,packDepths} from './lamp-depth.js'
 import {streetLayers} from '../world/texture-sets.js'
 
 const assetPages=import.meta.env.PROD?__ASSET_PAGES__:{}
@@ -48,7 +50,7 @@ async function bitmap(url,slice){
 
 // Start all compressed pages for the selected size together. Decoding
 // stays bounded to three layers per array. Slices share the original Blob.
-function sheets(pages,keys){
+function sheets(pages){
   const slices=new Map(),loading=[]
   for(const [url,total,entries] of pages||[]){
     const request=download(url,total)
@@ -59,14 +61,6 @@ function sheets(pages,keys){
       offset+=length
       slices.set(key,async()=>(await request).slice(start,start+length,'image/webp'))
     }
-  }
-  // The depth charts occupy adjacent layers. Waiting for one to decode
-  // before requesting the next costs a network round trip per chart.
-  for(const key of keys){
-    if(typeof key!=='string'||!key.endsWith('.png'))continue
-    const request=asset('/light/'+key,'image/png')
-    loading.push(request)
-    slices.set(key,()=>request)
   }
   return {slices,loading}
 }
@@ -81,10 +75,10 @@ export async function picture(url,repeat=false){
   return t
 }
 
-export async function stack(r,size,suffix,progress,keys=layers,dir="surface"){
+export async function stack(r,size,suffix,progress,keys=layers,dir="surface",depths=[]){
   const pixels=size*size*4
   // Reserve immutable storage on the GPU. A complete CPU-side copy of
-  // these six arrays would hold 495 MiB before the first full-size draw.
+  // all six arrays at once would require hundreds of MiB more.
   // Context loss checkpoints the game and reloads all textures.
   const tex=new T.DataArrayTexture(null,size,size,keys.length)
   tex.generateMipmaps=true
@@ -109,12 +103,18 @@ export async function stack(r,size,suffix,progress,keys=layers,dir="surface"){
     data.buffer.transfer?.(0)
     progress()
   }
-  const {slices,loading}=sheets(texturePages[dir+suffix+'-'+size],keys)
-  const stride=Math.ceil(keys.length/3)
+  const {slices,loading}=sheets(texturePages[dir+suffix+'-'+size])
+  // Start all requests together. Align decoder boundaries so each light
+  // page is decoded once and only one is held per decoder at a time.
+  if(depths.length*layersPerPage>Math.min(layers.length,keys.length))throw Error('Too many lamp ranges')
+  const charts=depths.map(key=>asset('/light/'+key,'image/png'))
+  const group=charts.length?layersPerPage:1
+  const stride=group*Math.ceil(keys.length/(3*group))
   async function fill(first){
     const canvas=document.createElement('canvas')
     canvas.width=canvas.height=size
     const ctx=canvas.getContext('2d',{willReadFrequently:true})
+    let chart
     for(let n=first;n<Math.min(first+stride,keys.length);n++){
       if(typeof keys[n]==='function'){
         const source=new Uint8Array(pixels)
@@ -122,13 +122,26 @@ export async function stack(r,size,suffix,progress,keys=layers,dir="surface"){
         upload(n,source)
         continue
       }
-      const depths=typeof keys[n]==='string'&&keys[n].endsWith('.png')
-      const url=depths?'/light/'+keys[n]:'/'+dir+'/'+keys[n]+suffix+'.webp'
+      if(charts.length&&n%group===0){
+        chart?.buffer.transfer?.(0)
+        chart=null
+        if(n/group<charts.length){
+          const map=await createImageBitmap(await charts[n/group],{premultiplyAlpha:'none',colorSpaceConversion:'none'})
+          ctx.clearRect(0,0,size,size)
+          ctx.imageSmoothingEnabled=false
+          ctx.drawImage(map,0,0,size,size)
+          map.close()
+          chart=ctx.getImageData(0,0,size,size).data
+          progress()
+        }
+      }
+      const url='/'+dir+'/'+keys[n]+suffix+'.webp'
       const image=await bitmap(url,slices.get(String(keys[n])))
       ctx.clearRect(0,0,size,size)
-      ctx.imageSmoothingEnabled=!depths
+      ctx.imageSmoothingEnabled=true
       ctx.drawImage(image,0,0,size,size)
       const source=ctx.getImageData(0,0,size,size).data
+      if(chart)packDepths(source,n%group,size,chart)
       if(dir==='salvage'&&!suffix){
         // Generate coverage-weighted mips. Reconstruct the mean colour of
         // the surviving leaf texels at sample time, including on narrow tips.
@@ -143,9 +156,10 @@ export async function stack(r,size,suffix,progress,keys=layers,dir="surface"){
       image.close()
       upload(n,new Uint8Array(source.buffer,source.byteOffset,source.byteLength))
     }
+    chart?.buffer.transfer?.(0)
   }
   // Observe early failures even if the decoder for that page is busy.
-  await Promise.all([...loading,fill(0),fill(stride),fill(2*stride)])
+  await Promise.all([...loading,...charts,fill(0),fill(stride),fill(2*stride)])
   return tex
 }
 
@@ -153,9 +167,9 @@ export async function materials(r,world,reduced,progress){
   const {day,firstReflection,siltIndex,roomIndex,billIndex,insertIndex}=
     streetLayers((n,data)=>silt(world,n,data))
   let done=0
-  function advance(){progress(++done/(day.length+layers.length+8))}
+  function advance(){progress(++done/(day.length+pools.length+layers.length+8))}
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,soles,range,noise]=await Promise.all([
-    stack(r,reduced?512:1024,'',advance,day),stack(r,reduced?256:512,'-n',advance),
+    stack(r,reduced?512:1024,'',advance,day,'surface',pools),stack(r,reduced?256:512,'-n',advance),
     ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp','cast/soles.png'].map(async(path,i)=>{
       // The three skies share a panorama. The shader wraps the azimuth
       // but always samples level zero, never a mip across the seams.

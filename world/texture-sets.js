@@ -1,13 +1,12 @@
 // The array layer order is part of the shader interface. Share the artist
 // sources with the release packer so every layer keeps its original index.
 import {layers} from './build.js'
-import pools from './pools.js'
 import {maps} from './reflections.js'
 import {pages} from './bills.js'
 
 export const castLayers=['tissue','duck','serge','hide','oxide','nacre']
 export function streetLayers(silt){
-  const day=[...layers,'mariners',...pools]
+  const day=[...layers,'mariners']
   const firstReflection=day.length
   day.push(...maps)
   const siltIndex=day.push(silt)-1

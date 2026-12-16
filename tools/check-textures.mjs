@@ -80,7 +80,7 @@ try{
     await click('#settings [data-back]')
   }
   const measure=async reduced=>{
-    const expect=[[1024,64],[512,32],[512,124],[1024,7],[1024,6]].map(([w,n])=>[reduced?w/2:w,n])
+    const expect=[[1024,59],[512,32],[512,124],[1024,7],[1024,6]].map(([w,n])=>[reduced?w/2:w,n])
     expect.push([256,124])
     const {records,maps}=await page.evaluate(()=>({records:arrays,maps:bitmaps}))
     // The optional pressure chart loads independently of the title.

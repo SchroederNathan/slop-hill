@@ -33,14 +33,8 @@ vec3 emissiveColour(vec4 power,vec3 lamp){
     }
     return power.rgb*(.985+.015*sin(lamp.x+time*15.53));
 }
-// Each lamp has a ray-traced, octahedral range map. Reflect taps across a
-// folded edge instead of bleeding depth from the next square in the atlas.
-float lampTap(highp sampler2DArray source,ivec2 st,ivec3 tile,int side,int channel,float compare){
-    if(st.x<0||st.x>=side)st=ivec2(st.x<0?-st.x-1:2*side-st.x-1,side-1-st.y);
-    if(st.y<0||st.y>=side)st=ivec2(side-1-st.x,st.y<0?-st.y-1:2*side-st.y-1);
-    float limit=texelFetch(source,tile+ivec3(st,0),0)[channel];
-    return step(compare,limit*limit);
-}
+// Each octahedral range map includes its folded border. The alpha
+// channels of the first surface layers hold eight maps each.
 float lampShadow(highp sampler2DArray source,int id,vec3 dir,float r,vec3 n){
     int side=textureSize(source,0).x/4;
     vec3 q=dir+n*.014;
@@ -50,15 +44,16 @@ float lampShadow(highp sampler2DArray source,int id,vec3 dir,float r,vec3 n){
     if(a.y>0.)o-=a.y*(2.*step(vec2(0.),o)-1.);
     vec2 uv=(o*.5+.5)*float(side)-.5;
     ivec2 lo=ivec2(floor(uv));
-    ivec3 tile=ivec3((id%4)*side,(id/4%4)*side,int(roseIndex)+1+id/48);
-    int channel=id%48/16;
+    int cell=id&7;
+    ivec3 tile=ivec3((side+2)*ivec2(cell%3,cell/3)+lo+1,id>>3);
     float slope=1.-saturate(dot(n,-q)/d);
     float bias=.011+d*(2.4+9.2*slope)/float(side);
     float compare=(d-bias)/r;
-    float a0=lampTap(source,lo,tile,side,channel,compare);
-    float a1=lampTap(source,lo+ivec2(1,0),tile,side,channel,compare);
-    float a2=lampTap(source,lo+ivec2(0,1),tile,side,channel,compare);
-    float a3=lampTap(source,lo+ivec2(1,1),tile,side,channel,compare);
+    vec4 ranges=vec4(texelFetch(source,tile,0).a,
+        texelFetchOffset(source,tile,0,ivec2(1,0)).a,
+        texelFetchOffset(source,tile,0,ivec2(0,1)).a,
+        texelFetchOffset(source,tile,0,ivec2(1,1)).a);
+    vec4 hit=step(vec4(compare),ranges*ranges);
     vec2 t=fract(uv);
-    return mix(mix(a0,a1,t.x),mix(a2,a3,t.x),t.y);
+    return mix(mix(hit.x,hit.y,t.x),mix(hit.z,hit.w,t.x),t.y);
 }
