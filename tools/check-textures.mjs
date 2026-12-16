@@ -26,6 +26,11 @@ try{
         const source=args.at(-1)
         if(source instanceof ImageBitmap&&!document.documentElement.dataset.ready){
           const map={width:source.width,height:source.height,closed:false}
+          if(source.width===4096&&source.height===3072){
+            map.levels=this.getTexParameter(this.TEXTURE_2D,this.TEXTURE_IMMUTABLE_LEVELS)
+            map.wrap=this.getTexParameter(this.TEXTURE_2D,this.TEXTURE_WRAP_S)===this.REPEAT
+            map.linear=this.getTexParameter(this.TEXTURE_2D,this.TEXTURE_MIN_FILTER)===this.LINEAR
+          }
           bitmaps.push(map)
           queueMicrotask(()=>{map.closed=!source.width&&!source.height})
         }
@@ -79,6 +84,8 @@ try{
     expect.push([256,124])
     const {records,maps}=await page.evaluate(()=>({records:arrays,maps:bitmaps}))
     assert.equal(maps.length,8,'Upload the eight static maps before showing the title')
+    const sky=maps.find(m=>m.width===4096&&m.height===3072)
+    assert(sky?.levels===1&&sky.wrap&&sky.linear,'Expected a full-resolution repeating sky with no mip chain')
     for(const map of maps){
       assert(map.width>0&&map.height>0,'Bitmap was already closed before upload')
       assert(map.closed,'Bitmap left open after upload '+map.width+'×'+map.height)

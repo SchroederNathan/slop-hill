@@ -157,7 +157,11 @@ export async function materials(r,world,reduced,progress){
   const [diffuseMaps,normalMaps,grainMap,sky,atlas,probes,letters,relief,treeline,soles,range,noise]=await Promise.all([
     stack(r,reduced?512:1024,'',advance,day),stack(r,reduced?256:512,'-n',advance),
     ...['surface/noise.webp','surface/sky.webp','light/atlas.png','light/probes.png','surface/lettering.webp','surface/relief.webp','surface/treeline.webp','cast/soles.png'].map(async(path,i)=>{
-      const t=await picture('/'+path,i<2||i>=4)
+      // The three skies share a panorama. The shader wraps the azimuth
+      // but always samples level zero, never a mip across the seams.
+      const sky=path==='surface/sky.webp'
+      const t=await picture('/'+path,i===0||i>=4)
+      if(sky)t.wrapS=t.wrapT=T.RepeatWrapping
       if(i===4)t.anisotropy=4
       // These maps never change. Upload each one as it arrives so the
       // decoded sky, lettering and light maps can be released immediately.
