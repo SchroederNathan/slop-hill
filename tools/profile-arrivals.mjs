@@ -1,6 +1,7 @@
 // A cold first visit to a street, three sharp turns and three close
 // encounters. Deliberately cut between districts to stress first use.
-// Count the entry frame and all subsequent callbacks, with no warm-up.
+// Time the start handler separately. Count every gameplay interval
+// without warming up the route. INTERVALS=1 also logs the raw series.
 import {driver,launchRenderer} from './render-driver.mjs'
 import assert from 'node:assert/strict'
 
@@ -20,6 +21,13 @@ try{
   await page.waitForFunction(()=>window.lab&&document.documentElement.dataset.ready,null,{timeout:60000})
   const setup=await page.evaluate(()=>{
     const {journey:j,view:v}=lab
+    // The Begin handler can block before the first animation callback,
+    // particularly while opening the audio device. Exclude automation
+    // latency between the click and the first requestAnimationFrame.
+    const enter=document.getElementById('enter')
+    let start
+    enter.addEventListener('click',()=>{start=performance.now()},{capture:true,once:true})
+    enter.addEventListener('click',()=>{window.entryMs=performance.now()-start},{once:true})
     window.advance=j.update.bind(j)
     j.update=()=>{}
     return [v.width,v.height,j.settings.quality,j.settings.targetFps,j.display.loadedTextures]
@@ -27,7 +35,7 @@ try{
   assert.deepEqual(setup,[width,height,'native','off','full'])
   console.log('Render',setup,driver,browser.version())
   await page.click('#enter')
-  const result=await page.evaluate(()=>{
+  const result=await page.evaluate(trace=>{
     const {journey:j,sim,world,view:v}=lab
     const gl=v.r.getContext()
     const route=[
@@ -40,9 +48,10 @@ try{
       const {kind,here:[x,y,z],yaw,requires}=world.haunts[id-1]
       route.push([kind,[x+2.91*Math.sin(yaw),y,z+2.91*Math.cos(yaw),yaw,-.12],2.5,requires])
     }
-    let bytes=0,peak=0,links=0
+    let bytes=0,peak=0,links=0,calls=0
     const allocate=gl.bufferData.bind(gl),link=gl.linkProgram.bind(gl)
     gl.bufferData=(...args)=>{
+      calls++
       bytes+=args[1].byteLength??args[1]
       const start=performance.now()
       allocate(...args)
@@ -96,12 +105,19 @@ try{
         total+=bytes
         worst=Math.max(worst,peak)
       }
-      return {stats,total:report(all,total,worst),links,gl:gl.getError(),width:v.width,height:v.height}
+      return {stats,total:report(all,total,worst),links,gl:gl.getError(),width:v.width,height:v.height,
+        entry:{startMs:round(window.entryMs),bufferDataCalls:calls},intervals:trace?all.map(round):null}
     }
     return run()
-  })
+  },process.env.INTERVALS==='1')
+  assert(Number.isFinite(result.entry.startMs))
+  console.log('Entry',JSON.stringify(result.entry))
   for(const [name,data] of Object.entries(result.stats))console.log(name,JSON.stringify(data))
   console.log('Total',JSON.stringify(result.total))
+  if(result.intervals){
+    assert.equal(result.intervals.length,result.total.frames)
+    console.log('Intervals',JSON.stringify(result.intervals))
+  }
   assert.equal(Object.keys(result.stats).length,7)
   assert.deepEqual([result.width,result.height,result.links,result.gl],[width,height,0,0])
   assert.deepEqual(errors,[])
