@@ -259,6 +259,7 @@ export class View {
     wildlife(this)
     movingShadows(this,world,shadow)
     ocean(this,world.blocks)
+    if(this.preload)this.paperBoats=vigil(this)
     channelWatch(this)
     this.underwater=below(this)
     messenger(this,world,makeGeometry)

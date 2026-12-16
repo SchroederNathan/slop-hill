@@ -15,7 +15,10 @@ function caustics(v){
   const material=new T.ShaderMaterial({vertexShader,fragmentShader,defines:{PATCH:patch},
     uniforms:{slopes:v.u.slopes,sunDir:v.u.sunDir,time:v.u.time,pixels:{value:n}},
     depthTest:false,depthWrite:false,side:T.DoubleSide,transparent:true,forceSinglePass:true,blending:T.AdditiveBlending})
-  const grid=new T.Mesh(new T.PlaneGeometry(2,2,cells,cells),material)
+  const geometry=new T.PlaneGeometry(2,2,cells,cells).deleteAttribute('normal').deleteAttribute('uv')
+  const grid=new T.Mesh(geometry,material)
+  v.preload?.passes.push(grid)
+  v.preload?.geometry.add(geometry)
   grid.frustumCulled=false
   let last=-Infinity
   return t=>{
@@ -82,14 +85,16 @@ export function below(v){
   for(const name of ['airColour','airDepth','caustics'])u[name]={value:v.dummy}
   u.swellSize={value:patch}
   let suspendedDust,shine,above,shoals
+  function prepare(){
+    above=windowToAir(v)
+    shine=caustics(v)
+    suspendedDust=suspended(v)
+    shoals=schools(v)
+  }
+  if(v.preload)prepare()
   return (p,t)=>{
     if(u.immersed.value){
-      if(!above){
-        above=windowToAir(v)
-        shine=caustics(v)
-        suspendedDust=suspended(v)
-        shoals=schools(v)
-      }
+      if(!above)prepare()
       suspendedDust.visible=false
       shine(t)
       above(p,t)

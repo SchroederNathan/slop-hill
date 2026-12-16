@@ -28,18 +28,17 @@ export function vigil(v){
   const keel=instance(),card=instance()
   const uniforms={...u,signatures:{value:v.dummy},hasInk:{value:0},
     lastPage:{value:v.dummy},hasPage:{value:0},wick:{value:new T.Vector3(...wick)}}
-  new T.TextureLoader().load('/surface/folds.webp',page=>{
-    page.flipY=false
-    page.anisotropy=4
-    uniforms.signatures.value=page
-    uniforms.hasInk.value=1
-  })
-  new T.TextureLoader().load('/surface/vale.webp',page=>{
-    page.flipY=false
-    page.anisotropy=4
-    uniforms.lastPage.value=page
-    uniforms.hasPage.value=1
-  })
+  const load=(name,sampler,ready)=>{
+    new T.TextureLoader().load('/surface/'+name+'.webp',page=>{
+      page.flipY=false
+      page.anisotropy=4
+      v.r.initTexture(page)
+      sampler.value=page
+      ready.value=1
+    })
+  }
+  load('folds',uniforms.signatures,uniforms.hasInk)
+  load('vale',uniforms.lastPage,uniforms.hasPage)
   const model=(g,define)=>{
     const emit=!!define
     const m=new T.ShaderMaterial({
@@ -57,6 +56,8 @@ export function vigil(v){
     return mesh
   }
   const cards=model(shape()),halo=model(quad(),'GLOW'),spill=model(quad(),'SPILL')
+  cards.visible=halo.visible=false
+  v.preload?.passes.push(spill)
   halo.renderOrder=154
   v.scene.add(cards,halo)
   const side=v.mobile?512:1024

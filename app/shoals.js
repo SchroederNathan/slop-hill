@@ -17,6 +17,7 @@ function rig(tier,capacity,skin){
   g.setAttribute('fin',fin)
   g.setIndex(index)
   const fish=new T.InstancedMesh(g,skin,capacity)
+  fish.visible=false
   fish.name='Herring '+tier
   fish.frustumCulled=false
   for(const data of [fin,fish.instanceMatrix])data.setUsage(T.DynamicDrawUsage)

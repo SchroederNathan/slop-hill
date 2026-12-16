@@ -28,7 +28,9 @@ export function ocean(view,blocks){
     vertexShader:swell+wavesVertex,fragmentShader:common+surface,uniforms:u,
     side:T.DoubleSide,defines:{PATCH:patch,EXTENT:span.toFixed(1),BREAK:wake.toFixed(2),...(spectrum?{SPECTRUM:1}:{})}
   })
-  const sea=new T.Mesh(new T.PlaneGeometry(2,2,grid,grid),material)
+  // The displacement and slope are both evaluated from position.
+  const geometry=new T.PlaneGeometry(2,2,grid,grid).deleteAttribute('normal').deleteAttribute('uv')
+  const sea=new T.Mesh(geometry,material)
   sea.frustumCulled=false
   sea.renderOrder=91
   const boat=view.ferry=new T.Mesh(view.launchHull,view.solids)
@@ -38,15 +40,21 @@ export function ocean(view,blocks){
   view.add(boat,0,false)
   view.add(sea,0,false)
   view.waterSurface=sea
+  function chart(){
+    const n=view.mobile?1024:2048
+    const map=new T.DataTexture(soundings(blocks,n),n,n,T.RedFormat,T.UnsignedByteType)
+    map.minFilter=map.magFilter=T.LinearFilter
+    map.needsUpdate=true
+    u.inundation.value=map
+  }
+  if(view.preload){
+    view.preload.geometry.add(geometry)
+    chart()
+    view.r.initTexture(u.inundation.value)
+  }
   view.updateSea=(p,dir,t)=>{
     const flood=!!view.highWater
-    if(flood&&u.inundation.value===view.dummy){
-      const n=view.mobile?1024:2048
-      const chart=new T.DataTexture(soundings(blocks,n),n,n,T.RedFormat,T.UnsignedByteType)
-      chart.minFilter=chart.magFilter=T.LinearFilter
-      chart.needsUpdate=true
-      u.inundation.value=chart
-    }
+    if(flood&&u.inundation.value===view.dummy)chart()
     u.tide.value=flood?crest:tide
     u.highWater.value=flood?crest:0
     u.immersed.value=+(flood&&p.y<crest)
