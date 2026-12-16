@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {immutable} from './geometry.js'
 
 // Start linking while the CPU unpacks the town. Compile-only meshes
 // select the same instancing, skinning and output formats as real draws.
@@ -17,6 +18,9 @@ export function warmStreet(view,dress,rays){
     return rays?[cached,full]:[cached]
   }
   compile(scene)
+  // Separate scenes and passes can have different vertex attributes
+  // from the full-screen quad. Compile their actual geometry layouts.
+  if(view.preload)for(const pass of view.preload.passes)compile(pass)
   const models=[new Set(),new Set(),new Set()]
   scene.traverse(mesh=>{
     const pair=fireReceivers.pairs.get(mesh.material)
@@ -64,6 +68,11 @@ export function warmStreet(view,dress,rays){
 export function warmGeometry(view,cast){
   const {r,camera,depthMaterial}=view
   const pending=new Set(cast)
+  for(const g of view.preload.geometry){
+    immutable(g)
+    pending.add(g)
+  }
+  view.preload=null
   for(const {mesh} of view.cutout)pending.add(mesh.geometry)
   for(const {mesh} of view.buildings){
     const g=mesh.geometry

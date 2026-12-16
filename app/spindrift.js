@@ -10,18 +10,20 @@ import sheetFragment from './shaders/fall.frag?raw'
 export function spray(view){
   let last=-Infinity
   const uniforms={...view.u,crossing:{value:0}}
-  const add=(vertexShader,fragment,order)=>{
+  const add=(vertexShader,fragment,order,geometry)=>{
     const material=new T.ShaderMaterial({uniforms,vertexShader,fragmentShader:common+fragment,
       side:T.DoubleSide,transparent:true,depthWrite:false,forceSinglePass:true})
-    const mesh=new T.Mesh(undefined,material)
+    const mesh=new T.Mesh(geometry,material)
     mesh.name=order===115?'Fluke runoff':'Breath and spray'
     mesh.frustumCulled=false
     mesh.renderOrder=order
     view.scene.add(mesh)
     return mesh
   }
-  const sheet=add(sheetVertex,sheetFragment,115)
-  const drops=add(plumeVertex,plumeFragment,116)
+  // The shader cache distinguishes both position and normal attributes.
+  const sheet=add(sheetVertex,sheetFragment,115,
+    new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute([],3)))
+  const drops=add(plumeVertex,plumeFragment,116,new T.PlaneGeometry(1,1))
   function generate(start){
     const data=spindrift((x,z,t)=>sampleWave(x,z,start+t),view.mobile)
     const geo=new T.InstancedBufferGeometry()

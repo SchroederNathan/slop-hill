@@ -62,6 +62,11 @@ function model(view,geometry,enamel){
 export function flypast(view,enamel,geometry){
   view.flightAt=-Infinity
   let aircraft
+  if(view.preload){
+    aircraft=model(view,geometry,enamel)
+    aircraft.body.visible=false
+    aircraft.body.traverse(m=>{if(m.isMesh)view.preload.geometry.add(m.geometry)})
+  }
   view.aircraftCentre=new T.Vector3()
   view.updateFlight=time=>{
     const age=time-view.flightAt

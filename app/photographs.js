@@ -43,6 +43,10 @@ export class CameraKit {
     this.zoom=0
     this.active=this.pending=this.working=false
     this.until=0
+    if(journey.view.preload){
+      const lens=this.lens=new Lens(journey.view)
+      journey.view.pendingPrograms.push(lens.meter,lens.live,lens.print,lens.emulsion)
+    }
   }
   get flooded(){return this.lens?.stock===highStock&&has(this.j.frame[12],tray)}
   open(requested=null){

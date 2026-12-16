@@ -62,6 +62,10 @@ export function channelWatch(view){
   const overhead=new T.Scene()
   const models=[null,null,model(2)]
   const family=[visitor(view,overhead,models,false),visitor(view,overhead,models,true)]
+  if(view.preload){
+    view.preload.passes.push(overhead)
+    for(let i=0;i<3;i++)view.preload.geometry.add(models[i]??=model(i))
+  }
   const size=view.mobile?288:512
   let map
   view.passageAt=null

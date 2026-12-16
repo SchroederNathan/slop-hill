@@ -110,10 +110,11 @@ varying vec3 dir;
 void main(){ gl_FragColor=vec4(skyLight(normalize(dir)),1.); }`
 
 export class View {
-  constructor(renderer,world,assets,initial,mobile){
+  constructor(renderer,world,assets,initial,mobile,preload){
     const r=this.r=renderer
     this.mobile=mobile
     this.pendingPrograms=[]
+    this.preload=preload?{geometry:new Set(),passes:[]}:null
     r.info.autoReset=false
     const fp=r.extensions.has('EXT_color_buffer_float')?T.HalfFloatType:T.UnsignedByteType
     this.fp=fp===T.HalfFloatType

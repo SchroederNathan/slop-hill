@@ -120,7 +120,7 @@ async function main(){
     loadProps(renderer,reduced,()=>{props++;update()}),
     wardrobe(renderer,reduced,n=>{skins=n;update()})])
   const frame=sim.spawn()
-  const view=new View(renderer,world,tex,frame,mobile)
+  const view=new View(renderer,world,tex,frame,mobile,!mobile&&!reduced)
   const finishPrograms=warmStreet(view,dress,settings.fireShadows)
   const propMaterials=populate(view,world,pack)
   view.cast=new Company(view,dress)
@@ -130,7 +130,7 @@ async function main(){
   journey.audio.samples=samples()
   finishPrograms(propMaterials)
   journey.draw()
-  if(!mobile&&!reduced)warmGeometry(view,geometry)
+  if(view.preload)warmGeometry(view,geometry)
   progress(1)
   await next()
   if(lost)return
