@@ -1,16 +1,16 @@
 """Decode every frame and AAC sample in both editions of the trailer."""
 import hashlib
 import json
-import os
 import re
 from pathlib import Path
 import subprocess as sp
 import numpy as np
 
-width = int(os.getenv('W','3840'))
-directory = Path('exports' if width == 3840 else '.work/slop-hill-30-'+str(width))
+from trailer_format import (square, width, height, fps, out, movie, share,
+                            web_width, web_height)
+
 cuts = json.loads(Path('tools/trailer-cut.json').read_text())
-fps, count = 30, 900
+count = 900
 assert cuts[-1]['end']==count and len(cuts)==14
 starts = [0] + [c['end'] for c in cuts[:-1]]
 silences = []
@@ -41,7 +41,7 @@ console.log(JSON.stringify(cast))
 assert figures==[[i,'Toller'] for i in range(601,617)]+[[i,'Clerk'] for i in range(782,797)]
 
 
-def decode(path, size, master):
+def decode(path, w, h, master):
     def probe(*fields):
         info = sp.check_output(['ffprobe','-v','error','-of','json',*fields,str(path)])
         return json.loads(info)
@@ -55,7 +55,9 @@ def decode(path, size, master):
     streams = info['streams']
     assert [s['codec_type'] for s in streams] == ['video','audio']+(['subtitle'] if master else [])
     v,a = streams[:2]
-    assert v['width']==size and v['height']==size*9//20
+    assert (v['width'],v['height'])==(w,h)
+    if square:
+        assert w==h and v['sample_aspect_ratio']==v['display_aspect_ratio']=='1:1'
     assert v['pix_fmt']=='yuv420p' and v['color_range']=='tv'
     assert all(v[k]=='bt709' for k in ['color_space','color_transfer','color_primaries'])
     assert int(v['nb_frames'])==count and v['avg_frame_rate']==v['r_frame_rate']=='30/1'
@@ -75,12 +77,16 @@ def decode(path, size, master):
     assert np.max(np.abs(stamps-np.arange(count)/fps))<1e-5
     assert keys[0]==0 and np.max(np.diff(keys+[30]))<=2.00001
 
+    if square:
+        assert all(min(abs(t-start/fps) for t in keys)<1e-5 for start in starts)
+
     # Check the decoded, compressed pictures too. Even the quiet intervals
     # have moving water or shadows underneath them.
     args = ['ffmpeg','-hide_banner','-nostdin','-xerror','-threads','4','-i',str(path)]
-    raw = sp.check_output(args+['-v','error','-an','-vf','scale=400:180:flags=area',
+    cols,rows = (272,272) if square else (400,180)
+    raw = sp.check_output(args+['-v','error','-an','-vf',f'scale={cols}:{rows}:flags=area',
                                 '-pix_fmt','rgb24','-f','rawvideo','pipe:1'])
-    frame = np.frombuffer(raw,np.uint8).reshape(count,180,400,3)
+    frame = np.frombuffer(raw,np.uint8).reshape(count,rows,cols,3)
     luma = frame.mean(axis=(1,2,3))
     assert luma[0]<1 and luma[-1]<5, (path,'lifted blacks',luma[0],luma[-1])
     fingerprints = {hashlib.sha256(image).digest() for image in frame}
@@ -135,15 +141,15 @@ def decode(path, size, master):
     return frame
 
 
-original=decode(directory/'SLOP-HILL.mp4',width,True)
-online=decode(directory/'trailer.mp4',min(1920,width),False)
+original=decode(movie,width,height,True)
+online=decode(share,web_width,web_height,False)
 error = np.array([np.abs(a.astype('int16')-b).mean() for a,b in zip(original,online)])
 print('Average and worst frame error (8-bit levels)', error.mean().round(2),error.max().round(2))
 assert error.mean()<3 and error.max()<5
-srt=(directory/'SLOP-HILL.srt').read_text()
-vtt=(directory/'trailer.vtt').read_text()
+srt=movie.with_suffix('.srt').read_text()
+vtt=(out/'trailer.vtt').read_text()
 assert srt.count('-->')==16 and vtt.startswith('WEBVTT')
-embedded=sp.check_output(['ffmpeg','-loglevel','error','-i',str(directory/'SLOP-HILL.mp4'),
+embedded=sp.check_output(['ffmpeg','-loglevel','error','-i',str(movie),
                           '-map','0:s:0','-f','srt','-']).decode()
 assert embedded.strip()==srt.strip()
 assert re.sub(r'(\d\d),(\d\d\d)',r'\1.\2',srt)==vtt.split('\n\n',1)[1]

@@ -1,7 +1,6 @@
 """Cut the RGB plates, timed score and soft captions into two H.264 editions."""
 import hashlib
 import json
-import os
 from pathlib import Path
 from shutil import copyfile
 import subprocess as sp
@@ -9,16 +8,16 @@ import sys
 import numpy as np
 from PIL import Image, ImageChops, ImageFilter
 
-width = int(os.getenv('W','3840'))
-height = width*9//20
-fps = 30
-plates = Path(f'.work/slop-hill-{fps}-{width}')
-mix = Path(f'.work/slop-hill-{fps}-mix')
-out = Path('exports') if width == 3840 else plates
-out.mkdir(exist_ok=True)
-movie = out/'SLOP-HILL.mp4'
+from trailer_format import (square, width, height, fps, plates, mix, out, movie,
+                            share, full, web_width, web_height)
+
+out.mkdir(parents=True,exist_ok=True)
 cuts = json.loads(Path('tools/trailer-cut.json').read_text())
 assert cuts[-1]['end'] == 30*fps
+framing = json.loads(Path('tools/trailer-square.json').read_text()) if square else {}
+# Start each new square shot with a clean seek point, even after a blackout.
+seek = ['-force_key_frames',','.join(f"{c['end']/fps:.8f}" for c in cuts[:-1])] if square else []
+sar = ',setsar=1' if square else ''
 ffmpeg = ['ffmpeg','-nostdin','-y','-loglevel','error']
 print_grade = "curves=r='0/0.005 0.045/0.033 0.117/0.085 0.267/0.222 0.525/0.528 0.777/0.83 1/0.998':g='0/0.009 0.045/0.046 0.117/0.114 0.267/0.261 0.525/0.552 0.777/0.819 1/0.992':b='0/0.014 0.045/0.048 0.117/0.12 0.267/0.273 0.525/0.533 0.777/0.78 1/0.96'"
 # Separate exposure curves for backlit fog. Preserve the lower end of
@@ -78,7 +77,10 @@ class Title:
         t = (n+.5-lead)/fps
         u = (n+.5)/count
         image = ImageChops.multiply(frame.point(self.tint),self.shade)
-        w = round(width*(.357+.019*u+.003*(1-np.exp(-max(0,t)*5))))
+        # On a square screen the two lines occupy half the frame height.
+        # Leave the edges clear even at the end of the push in.
+        push = 1-np.exp(-max(0,t)*5)
+        w = round(width*(.638+.028*u+.005*push if square else .357+.019*u+.003*push))
         h = round(w*self.word.height/self.word.width)
         mark = self.word.resize((w,h),Image.Resampling.LANCZOS)
         x,y = (width-w)//2, int(height*.506-h*.5)
@@ -169,6 +171,8 @@ def verify_capture():
         recipe, gpu = log['recipe'], log['settings']
         n = cut['end']-start
         assert (recipe['cut'],recipe['frames'],recipe['fps']) == (cut,n,fps)
+        assert recipe.get('framing') == framing.get(scene), scene
+        assert (recipe['width'],recipe['height']) == (width,height)
         assert len(log['images']) == n
         hashes.update(log['images'])
         sources.add(recipe['source'])
@@ -177,7 +181,7 @@ def verify_capture():
         assert gpu['shadows']==gpu['detail']==gpu['reflection']==3
         assert gpu['rays']==gpu['water']==gpu['bounce']==1 and gpu['ao']==4
         assert recipe['native']['quality']=='native' and recipe['native']['targetFps']=='off'
-        if width==3840:
+        if full:
             assert recipe['samples']==48 and recipe['exact']==Path('exact.rev').read_text().strip()
         with (plates/(scene+'.mkv')).open('rb') as f:
             assert hashlib.file_digest(f,'sha256').hexdigest()==log['sha256'], scene
@@ -197,8 +201,8 @@ def edit():
     args = ffmpeg+['-f','rawvideo','-framerate',str(fps),'-pix_fmt','rgb24','-video_size',size,'-i','pipe:0',
                    '-i',str(mix/'master.wav'),'-i',str(mix/'trailer.srt'),
                    '-map','0:v:0','-map','1:a:0','-map','2:s:0','-filter_threads','4',
-                   '-vf','format=gbrp16le,'+grade+','+convert+',format=yuv420p'+tag+',fade=in:s=0:n=7',
-                   '-c:v','libx264','-preset','slow' if width==3840 else 'fast','-crf','14.5','-x264-params','aq-mode=3:aq-strength=0.85',
+                   '-vf','format=gbrp16le,'+grade+','+convert+',format=yuv420p'+sar+tag+',fade=in:s=0:n=7',
+                   *seek,'-c:v','libx264','-preset','slow' if full else 'fast','-crf','14.5','-x264-params','aq-mode=3:aq-strength=0.85',
                    '-threads','7','-g',str(2*fps),'-profile:v','high',*space,
                    '-c:a','aac','-ar','48000','-b:a','320k','-c:s','mov_text',
                    '-metadata:s:s:0','language=eng','-disposition:s:0','0',*info,str(temp)]
@@ -222,19 +226,20 @@ def edit():
 
 def web():
     # A fast-start encode with two-second seek points and external WebVTT.
-    web = out/'trailer.mp4'
-    w,h = min(width,1920),min(height,864)
-    for bitrate in [5400,4720,4120]:
+    w,h = web_width,web_height
+    temp = share.with_suffix('.partial.mp4')
+    for bitrate in ([5850,5400,4720] if square else [5400,4720,4120]):
         args = ffmpeg+['-threads','4','-i',str(movie),'-i',str(mix/'master.wav'),'-map','0:v:0','-map','1:a:0',
-                       '-vf',f'scale={w}:{h}:flags=lanczos+accurate_rnd'+tag,'-pix_fmt','yuv420p',
-                       '-c:v','libx264','-threads','7','-g',str(2*fps),'-profile:v','high',
+                       '-vf',f'scale={w}:{h}:flags=lanczos+accurate_rnd'+sar+tag,'-pix_fmt','yuv420p',
+                       *seek,'-c:v','libx264','-threads','7','-g',str(2*fps),'-profile:v','high',
                        '-preset','slow','-crf','16','-x264-params','aq-mode=3:aq-strength=0.86','-maxrate',f'{bitrate}k','-bufsize',f'{bitrate*2}k',
-                       *space,'-c:a','aac','-ar','48000','-b:a','224k',*info,str(web)]
+                       *space,'-c:a','aac','-ar','48000','-b:a','224k',*info,str(temp)]
         sp.run(args, check=True)
-        check(web,w,h)
-        if web.stat().st_size < 24*1024*1024:
+        check(temp,w,h)
+        if temp.stat().st_size < 24*1024*1024:
             break
-    assert web.stat().st_size < 24*1024*1024
+    assert temp.stat().st_size < 24*1024*1024
+    temp.replace(share)
     copyfile(mix/'trailer.vtt',out/'trailer.vtt')
 
 
@@ -244,6 +249,9 @@ def assets():
     data = sp.check_output(ffmpeg+['-ss',str(37/fps),'-i',str(movie),'-frames:v','1',
                                   '-f','rawvideo','-pix_fmt','rgb24','pipe:1'])
     still = Image.frombytes('RGB',(width,height),data)
+    if square:
+        still.save(out/'SLOP-HILL-1x1.png')
+        return
     poster = out/'poster.webp'
     still.thumbnail((2880,1296),Image.Resampling.LANCZOS)
     still.save(poster,quality=91,method=6)
@@ -264,6 +272,8 @@ def assets():
 
 
 if __name__=='__main__':
+    if square and 'site' in sys.argv:
+        sys.exit('The square trailer is exported separately. Omit site for SQUARE=1.')
     if not set(sys.argv[1:]).intersection({'web','assets'}):
         edit()
     if not set(sys.argv[1:]).intersection({'master','assets'}):
