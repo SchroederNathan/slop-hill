@@ -94,6 +94,7 @@ function windowBay(w,x,y,width,h,seed,depth){
 }
 function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
   const w=new Frame(ctx,[x,0,z],yaw)
+  const openSide=shop==='pharmacy'
   const seed=Math.abs(Math.floor(333+x*19+z*171+61*k)),rng=random(seed)
   const h=4.436+3.28*stories,wall=bricks[k%bricks.length]
   const depth=rng(10.72,14.88)
@@ -146,7 +147,7 @@ function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
     w.box([0,2.21,-depth+.13],[width,4.42,.26],M.ruin,true,0,5)
     for(const side of [-1,1]){
       const a=side*(width/2-.18)
-      if(shop==='pharmacy'&&side===-1){
+      if(openSide&&side===-1){
         // Missing south bay, open to the alley and to direct sunlight.
         w.box([a,2.21,-1.214],[.359,4.42,2.428],flaked(k),true,0,6)
         w.box([a,2.21,-(10.16+depth)/2],[.359,4.42,depth-10.16],flaked(k),true,0,6)
@@ -197,7 +198,9 @@ function facade(ctx,x,z,yaw,width,stories,k,shop,accessible=true){
   if(!accessible)w.box([door,1.265,.046],[1.905,2.526,.154],M.boards,true)
   else w.box([door+.78,1.35,-.752],[.093,2.389,1.73],transom,true,.145)
   rearWall(w,width,stories,k,depth)
-  return {w,depth,door}
+  // Above the raised floor the back and both sides are solid. Only the
+  // front can expose street-level water, except in the open pharmacy.
+  return {w,depth,door,frontOnly:accessible&&!openSide}
 }
 const flaked=k=>k%2?M.ruin:M.paint
 export function streets(w){

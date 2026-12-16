@@ -39,7 +39,7 @@ import {launch} from '../world/launch.js'
 import {projector} from './cinema.js'
 import * as T from 'three'
 import {hardware} from './benches.js'
-import {roomAt} from './space.js'
+import {roomAt,seesStreet} from './space.js'
 import {lighting} from './lights.js'
 import {firelight} from './fire.js'
 import {FireReceivers} from './fire-receivers.js'
@@ -597,12 +597,16 @@ export class View {
     this.paperBoats?.(p,time,!!this.highWater)
     this.underwater(p,time)
     this.captureBodies()
-    if(o.water)this.reflection(dir)
-    else this.mirrorTime=-Infinity
+    this.room=roomAt(this.rooms,p)
+    if(o.water&&(this.waterSurface.visible||this.plate||seesStreet(camera,this.room.interior))){
+      this.reflection(dir)
+    }else{
+      this.mirrorTime=-Infinity
+      u.waterImage.value=this.dummy
+    }
     this.rain.visible=rain>.001&&!u.immersed.value
     this.prepare(camera,'colour')
     for(const k of ['ao','film'])u[k].value=o[k]
-    this.room=roomAt(this.rooms,p)
     const gain=this.room.name==='bridge'?.48:this.room.name==='trolley'?.812:1.436
     // The canopy encloses a valley with a bright clearing around the glasshouse.
     // Ease the pupil in over several metres as the streets disappear.
