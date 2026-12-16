@@ -41,7 +41,8 @@ export function playCall(audio,key,level,pan=0,rate=1,long=false){
   if(!cache.has(ctx))cache.set(ctx,[])
   const clips=cache.get(ctx),ix=key+(long?3:0)
   if(!clips[ix]){
-    const signal=call(key,long)
+    const signal=audio.samples?.calls[ix-1]??call(key,long)
+    if(audio.samples)audio.samples.calls[ix-1]=null
     const clip=clips[ix]=ctx.createBuffer(1,signal.length,sampleRate)
     clip.copyToChannel(signal,0)
   }

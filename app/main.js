@@ -12,6 +12,7 @@ import {loadGame} from './simulation.js'
 import {preferences} from './save.js'
 import {Harbour} from './routes.js'
 import {Journey} from './journey.js'
+import SoundWorker from './sound-worker.js?worker&inline'
 
 const $=s=>document.querySelector(s)
 const next=()=>new Promise(requestAnimationFrame)
@@ -68,6 +69,21 @@ function lab(j){
   }
 }
 
+// Preparation is optional. A blocked worker or an early start falls
+// back to the same generators when each sound is first used.
+function prepareSamples(){
+  let worker,samples
+  try{
+    worker=new SoundWorker()
+    worker.onmessage=e=>{samples=e.data}
+    worker.onerror=e=>e.preventDefault()
+  }catch{}
+  return ()=>{
+    worker?.terminate()
+    return samples
+  }
+}
+
 async function main(){
   const canvas=$('#view')
   const mobile=matchMedia('(pointer:coarse)').matches
@@ -91,6 +107,7 @@ async function main(){
   })
   progress(.03)
   await next()
+  const samples=prepareSamples()
   const world=build()
   let surfaces=0,props=0,skins=0
   const update=()=>progress(.067+.417*surfaces+.264*props/(2*images)+.161*skins)
@@ -110,6 +127,7 @@ async function main(){
   progress(.93)
   await next()
   journey=new Journey(sim,world,view,settings,frame)
+  journey.audio.samples=samples()
   finishPrograms(propMaterials)
   journey.draw()
   if(!mobile&&!reduced)warmGeometry(view,geometry)

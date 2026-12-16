@@ -47,10 +47,12 @@ export function jangle(){
   for(let i=0;i<15;i++)strike(a,i*.0272,.75+.133*Math.sin(.95*i),i%2?left:right)
   return a
 }
-export function effects(ctx){
+export function mailSamples(){
+  return {paper:paper(),knocks:knocks(),tap:tap(),jangle:jangle()}
+}
+export function effects(ctx,samples=mailSamples()){
   const sounds={}
-  for(const [name,gen] of Object.entries({paper,knocks,tap,jangle})){
-    const a=gen()
+  for(const [name,a] of Object.entries(samples)){
     const b=ctx.createBuffer(1,a.length,rate)
     b.getChannelData(0).set(a)
     sounds[name]=b

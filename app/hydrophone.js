@@ -57,7 +57,7 @@ export function eddies(){
   for(let i=0;i<a.length;i++)a[i]=Math.tanh(a[i])
   return a
 }
-export function hydrophone(ctx,to){
+export function hydrophone(ctx,to,waterLoop){
   const input=ctx.createBiquadFilter()
   input.channelCountMode='explicit'
   input.frequency.value=ctx.sampleRate*.499
@@ -65,7 +65,8 @@ export function hydrophone(ctx,to){
   input.connect(to)
   let water=0,sub
   function loop(){
-    const signal=eddies()
+    const signal=waterLoop??eddies()
+    waterLoop=null
     const buffer=ctx.createBuffer(1,signal.length,rate)
     buffer.getChannelData(0).set(signal)
     const bed=ctx.createGain()

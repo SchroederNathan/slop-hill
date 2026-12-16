@@ -56,7 +56,8 @@ export class Offshore {
   air(id,level,pan){
     const {ctx,bus}=this.audio
     if(!this.clips[id]){
-      const data=exhale(id)
+      const data=this.audio.samples?.air[id]??exhale(id)
+      if(this.audio.samples)this.audio.samples.air[id]=null
       const clip=this.clips[id]=ctx.createBuffer(1,data.length,sampleRate)
       clip.copyToChannel(data,0)
     }

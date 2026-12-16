@@ -1,3 +1,4 @@
+import {roomResponse} from './response.js'
 import {playCall} from './calls.js'
 import {detents} from './detents.js'
 import {hydrophone} from './hydrophone.js'
@@ -30,19 +31,11 @@ function pan(context,to,p=0){
   node.connect(to)
   return node
 }
-function roomTail(ctx,master){
-  const rng=random(1445)
+function roomTail(ctx,master,tails){
   const reverb=ctx.createConvolver(),rate=ctx.sampleRate
-  const buffer=ctx.createBuffer(2,Math.floor(2.96*rate),rate)
-  for(let ch=0;ch<2;ch++){
-    const d=buffer.getChannelData(ch)
-    let old=0
-    for(let i=0;i<d.length;i++){
-      const t=i/rate
-      old=rng(-.36,.36)+.67*old
-      d[i]=t>.037?old*Math.exp(-2.54*t):0
-    }
-  }
+  const channels=tails?.[rate]??roomResponse(rate)
+  const buffer=ctx.createBuffer(2,channels[0].length,rate)
+  for(const [i,d] of channels.entries())buffer.copyToChannel(d,i)
   reverb.buffer=buffer
   reverb.connect(gain(ctx,master,.316))
   return reverb
@@ -71,9 +64,10 @@ export class QuayAudio {
         limiter.ratio.value=7
         limiter.connect(ctx.destination)
         this.master=gain(ctx,limiter,0)
-        this.tail=roomTail(ctx,this.master)
-        this.mail=effects(ctx)
-        this.water=hydrophone(ctx,this.master)
+        this.tail=roomTail(ctx,this.master,this.samples?.tails)
+        this.mail=effects(ctx,this.samples?.mail)
+        this.water=hydrophone(ctx,this.master,this.samples?.water)
+        if(this.samples)this.samples.mail=this.samples.water=this.samples.tails=null
         this.bus=gain(ctx,this.water.input,1)
         this.water.input.connect(this.tail)
         this.air=filter(ctx,this.bus,8300)
@@ -292,7 +286,8 @@ export class QuayAudio {
     }
     if(!this.plane){
       if(!this.engineLoop){
-        const sample=radial()
+        const sample=this.samples?.engine??radial()
+        if(this.samples)this.samples.engine=null
         const buf=this.engineLoop=ctx.createBuffer(1,sample.length,rate)
         buf.getChannelData(0).set(sample)
       }
