@@ -1,10 +1,12 @@
 # SLOP HILL
 
-[Play SLOP HILL](https://slop-hill.pages.dev/) · [Watch the 30-second trailer](https://slop-hill.pages.dev/trailer/) · [Play Low Water](https://low-water.pages.dev/)
+[Play SLOP HILL](https://slop-hill.nathanschroeder.dev/) · [Watch the 30-second trailer](https://slop-hill.nathanschroeder.dev/trailer/) · [Play Low Water](https://low-water.pages.dev/)
 
 A first-person ghost story in Morrow Quay. The water went down twenty years ago. The landlines still work.
 
-**Returning to a save?** [Continue at the original address](https://the-bell-below.pages.dev/). Both addresses serve SLOP HILL. Your browser keeps checkpoints, graphics settings and photographs separate for each site.
+**Trouble loading the game?** [Try the alternate launch](https://slop-hill.nathanschroeder.dev/play/). It includes the game script and styles in the page itself. Stay online while the town downloads.
+
+**Returning to a save?** Use the browser and address where you started. Checkpoints, graphics settings and photographs are separate on each site. The alternate launch also works on [slop-hill.pages.dev](https://slop-hill.pages.dev/play/) and [the original site](https://the-bell-below.pages.dev/play/).
 
 ## The last shift
 
@@ -328,7 +330,9 @@ For a quick draft, set `W=720` alongside `SQUARE=1` when recording, editing and 
 
 #### Releasing to Pages
 
-A fresh checkout builds the HD edition. To include the current 4K master without recording again, put [the release MP4](https://slop-hill.pages.dev/SLOP-HILL-4K.mp4) at `exports/SLOP-HILL.mp4` before running `npm run build`. The build checks both files against `tools/trailer-hashes.json`, splits the original master into 12 MiB assets below the Pages limit and enables the quality selector. Only the two movie URLs go through the Pages Function. It serves the start of HD from one file and uses 2 MiB pieces for later seeks. It streams just the requested byte range for either edition. All game assets stay static.
+A fresh checkout builds the HD edition. To include the current 4K master without recording again, put [the release MP4](https://slop-hill.pages.dev/SLOP-HILL-4K.mp4) at `exports/SLOP-HILL.mp4` before running `npm run build`. The build checks both files against `tools/trailer-hashes.json`, splits the original master into 12 MiB assets below the Pages limit and enables the quality selector. The Pages Function serves the start of HD from one file and uses 2 MiB pieces for later seeks. It streams just the requested byte range for either edition.
+
+Both launch pages and all current game assets are static. The main page retries a failed script request once, then switches to `/play/` on the same site. The Function also handles retired script and stylesheet names so older cached pages can recover. Run `node tools/check-entry.mjs` after building to test fresh and interrupted starts, saved state and recovery from an expired entry. Set `DRIVER=webkit` or `DRIVER=firefox` to repeat the checks.
 
 Run `node tools/pages.mjs dry-run` to validate the build and prepare the manifest. After the Pages Direct Upload service accepts the assets, use `node tools/pages.mjs preview` and set `BASE` to the returned URL including the trailing slash. Run the checks below, then publish with `node tools/pages.mjs publish`. Use the same build with `--legacy` to keep the original site current. Repeat the checks on production. The two 4K checks need a build that includes the matching master.
 
