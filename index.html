@@ -9,30 +9,35 @@
     <meta property="og:description" content="It’s 04.17 in Morrow Quay. The landlines still work.">
     <meta property="og:type" content="website">
     <meta property="og:image" content="https://slop-hill.pages.dev/trailer/poster.webp">
-    <script>
-      // The entry can fail before the game's own loading UI has started.
-      // A failed module URL stays failed for this document, so retry at
-      // fresh URLs. Do not reload the page or repeat successful requests.
+    <script id="entry-recovery">
+      // Only the game entry can trigger recovery. A missing file from an old
+      // release returns HTML on Pages, even with a fresh query string.
       document.addEventListener('error', event => {
         const tag = event.target
-        if (tag.tagName !== 'SCRIPT' || tag.type !== 'module' || !tag.src) return
-        const attempts = Number(tag.dataset.retry || 0)
-        if (attempts < 2) {
+        if (tag.tagName !== 'SCRIPT' || tag.type !== 'module' ||
+            !tag.getAttribute('src')?.startsWith('/assets/index-')) return
+        const load = document.getElementById('load')
+        if (navigator.onLine && !tag.dataset.retry) {
+          const label = load.textContent
+          load.textContent = 'Reconnecting…'
           setTimeout(() => {
-            const src = new URL(tag.src)
-            src.searchParams.set('retry', String(attempts + 1))
             const next = document.createElement('script')
             next.type = 'module'
-            next.dataset.retry = String(attempts + 1)
-            next.src = src.href
+            next.dataset.retry = '1'
+            next.src = tag.getAttribute('src') + '?retry=' + Date.now()
+            next.onload = () => { if (load.textContent === 'Reconnecting…') load.textContent = label }
             tag.replaceWith(next)
-          }, attempts ? 2100 : 650)
+          }, 350)
           return
         }
+        // /play/ ships the same release with its own code embedded. Keep
+        // this origin for checkpoints, preferences and the photo album.
+        const open = () => location.replace('/play/' + location.search + location.hash)
+        if (navigator.onLine && !/^\/play\/?$/.test(location.pathname)) return open()
+        load.textContent = navigator.onLine ? 'Could not load the game' : 'Offline. Reconnect to play.'
         const retry = document.getElementById('retry')
-        document.getElementById('load').textContent = 'Could not load the game'
         retry.hidden = false
-        retry.onclick = () => location.reload()
+        retry.onclick = open
       }, true)
     </script>
     <link rel="icon" href="/bell.svg">

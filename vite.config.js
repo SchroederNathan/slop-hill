@@ -1,5 +1,6 @@
 import {filmPages} from './tools/film-pages.mjs'
 import {assetPages} from './tools/asset-pages.mjs'
+import {startPages} from './tools/start-pages.mjs'
 
 export default async ({command})=>{
   if(command!=='build')return {server:{
@@ -20,6 +21,7 @@ export default async ({command})=>{
         return html.replace('data-native-bytes="0"','data-native-bytes="'+film.bytes+'"')
       },
       writeBundle({dir}){
+        startPages(dir)
         assets.emit(dir)
         textures.emit(dir)
         film.emit(dir)

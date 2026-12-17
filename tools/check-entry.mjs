@@ -1,47 +1,86 @@
-// Reproduce a Pages edge serving the fallback document for a new script.
-// Startup has to recover before the WebGL application can handle errors.
+// Exercise the production game, including failure before the first line of
+// the application. No server, cleared storage or second origin needed.
 import assert from 'node:assert/strict'
-import {chromium} from 'playwright'
-const browser=await chromium.launch({channel:'chromium',args:['--enable-gpu','--ignore-gpu-blocklist']})
-async function simulate(failures){
+import {readFileSync} from 'node:fs'
+import {driver,launchRenderer} from './render-driver.mjs'
+
+const browser=await launchRenderer()
+const home='http://localhost'
+const html=readFileSync('dist/index.html','utf8')
+const stale=html.replace(/src="\/assets\/index-[\w-]+\.js"/,'src="/assets/index-expired1.js"')
+assert.notEqual(html,stale)
+const suffix='?quality=performance&from=share#night'
+
+async function simulate(test){
   const page=await browser.newPage({viewport:{width:950,height:500}})
-  const urls=[],errors=[]
-  let documents=0,runtime=0
-  page.on('pageerror',e=>errors.push(e.message))
+  page.setDefaultTimeout(60000)
+  const scripts=[],errors=[],documents=[]
+  let runtime=0
+  page.on('pageerror',e=>{
+    // WebKit also reports the deliberately stale script as a page error.
+    if(test==='stale'&&e.message.includes('not a valid JavaScript MIME type')&&
+      e.message.includes('/assets/index-expired1.js'))return
+    errors.push(e.message)
+  })
+  await page.addInitScript(offline=>{
+    if(offline)Object.defineProperty(navigator,'onLine',{value:false})
+    if(location.pathname==='/'){
+      localStorage.setItem('the-bell-below/settings',JSON.stringify({volume:0,sensitivity:117}))
+      localStorage.setItem('the-bell-below/1',JSON.stringify({pose:[4.18,0,85.9,-2.01,.015],progress:0,health:83}))
+    }
+  },test==='offline')
   await page.route('**/*',route=>{
     const url=new URL(route.request().url())
-    assert.equal(url.host,'localhost')
-    if(url.pathname==='/')documents++
-    if(url.pathname.endsWith('.wasm'))runtime++
-    if(/^\/assets\/index-.*\.js$/.test(url.pathname)){
-      urls.push(url.href)
-      if(urls.length<=failures){
-        if(urls.length===2)return route.abort('connectionreset')
-        return route.fulfill({path:'dist/index.html',contentType:'text/html'})
-      }
+    if(url.protocol==='blob:'||url.protocol==='data:')return route.continue()
+    assert.equal(url.origin,home)
+    if(route.request().isNavigationRequest()){
+      documents.push(url.pathname)
+      if(documents.length>2)return route.abort()
+      if(test==='stale'&&url.pathname==='/')return route.fulfill({body:stale,contentType:'text/html'})
+      if(test==='missing-backup'&&url.pathname==='/play/')return route.fulfill({body:html,contentType:'text/html'})
     }
-    return route.fulfill({path:'dist'+(url.pathname==='/'?'/index.html':url.pathname)})
+    if(url.pathname.endsWith('.wasm'))runtime++
+    if(url.pathname.startsWith('/assets/')){
+      assert(url.pathname.endsWith('.js'))
+      scripts.push(url.href)
+      if(test==='interrupt'&&scripts.length===1)return route.abort('connectionreset')
+      if(test==='blocked'||test==='offline')return route.abort('failed')
+      if(test==='stale'||test==='missing-backup')return route.fulfill({body:html,contentType:'text/html'})
+    }
+    return route.fulfill({path:'dist'+url.pathname+(url.pathname.endsWith('/')?'index.html':'')})
   })
   try{
-    await page.goto('http://localhost/')
-    const blocked=failures===3
-    if(blocked){
+    const direct=test==='direct'
+    await page.goto(home+(direct?'/play/':'/')+suffix,{waitUntil:'commit'})
+    if(test==='offline'||test==='missing-backup'){
       await page.waitForSelector('#retry')
-      assert.equal(await page.textContent('#load'),'Could not load the game')
       assert.equal(runtime,0)
+      if(test==='missing-backup'){
+        assert.deepEqual(documents,['/','/play/'])
+        assert.equal(await page.textContent('#load'),'Could not load the game')
+        console.log(driver,test,'automatic navigation bounded')
+        return
+      }
+      assert.match(await page.textContent('#load'),/Offline/)
+      assert.deepEqual(documents,['/'])
       await page.click('#retry')
     }
     await page.waitForSelector('#enter')
+    const fallback=['blocked','stale','offline'].includes(test)
+    assert.equal(page.url(),home+(fallback||direct?'/play/':'/')+suffix.replace('quality=performance&',''))
+    assert.deepEqual(documents,direct?['/play/']:fallback?['/','/play/']:['/'])
+    assert.equal(scripts.length,direct?0:['normal','offline'].includes(test)?1:2)
+    assert.equal(new Set(scripts).size,scripts.length)
+    assert.equal(runtime,1)
+    assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/settings')||'{}').sensitivity),direct?undefined:117)
+    if(!direct)assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/1')).health),83)
     await page.click('#enter')
     await page.waitForFunction(()=>document.documentElement.dataset.mode==='play')
     assert.deepEqual(errors,[])
-    assert.equal(documents,1+Number(blocked))
-    assert.equal(urls.length,1+failures)
-    assert.equal(new Set(urls).size,Math.min(3,1+failures))
-    assert.equal(runtime,1)
-    console.log({failures,documents,requests:urls.length,runtime})
+    console.log(driver,test,{documents,scripts:scripts.length,runtime,play:true})
   }finally{await page.close()}
 }
 try{
-  for(const n of [0,1,2,3])await simulate(n)
+  const tests=process.argv.slice(2)
+  for(const test of tests.length?tests:['normal','interrupt','stale','blocked','offline','missing-backup','direct'])await simulate(test)
 }finally{await browser.close()}
