@@ -3,13 +3,23 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {driver,launchRenderer} from './render-driver.mjs'
+import worker from '../dist/_worker.js'
 
-const browser=await launchRenderer()
 const home='http://localhost'
 const html=readFileSync('dist/index.html','utf8')
 const stale=html.replace(/src="\/assets\/index-[\w-]+\.js"/,'src="/assets/index-expired1.js"')
 assert.notEqual(html,stale)
+const legacy=stale.replace(/<script id="entry-recovery">[\s\S]*?<\/script>/,'')
+assert.notEqual(legacy,stale)
 const suffix='?quality=performance&from=share#night'
+const routes=JSON.parse(readFileSync('dist/_routes.json'))
+assert(routes.include.includes('/assets/*'))
+assert(routes.exclude.includes(html.match(/src="(\/assets\/index-[\w-]+\.js)"/)[1]))
+const pages={ASSETS:{fetch:async()=>new Response(html,{headers:{'Content-Type':'text/html; charset=UTF-8'}})}}
+const css=await worker.fetch(new Request(home+'/assets/index-expired1.css'),pages)
+assert.equal(css.status,302)
+assert(routes.exclude.includes(new URL(css.headers.get('location')).pathname))
+const browser=await launchRenderer()
 
 async function simulate(test){
   const page=await browser.newPage({viewport:{width:950,height:500}})
@@ -29,7 +39,7 @@ async function simulate(test){
       localStorage.setItem('the-bell-below/1',JSON.stringify({pose:[4.18,0,85.9,-2.01,.015],progress:0,health:83}))
     }
   },test==='offline')
-  await page.route('**/*',route=>{
+  await page.route('**/*',async route=>{
     const url=new URL(route.request().url())
     if(url.protocol==='blob:'||url.protocol==='data:')return route.continue()
     assert.equal(url.origin,home)
@@ -37,12 +47,18 @@ async function simulate(test){
       documents.push(url.pathname)
       if(documents.length>2)return route.abort()
       if(test==='stale'&&url.pathname==='/')return route.fulfill({body:stale,contentType:'text/html'})
+      if(test==='legacy'&&url.pathname==='/')return route.fulfill({body:legacy,contentType:'text/html'})
       if(test==='missing-backup'&&url.pathname==='/play/')return route.fulfill({body:html,contentType:'text/html'})
     }
     if(url.pathname.endsWith('.wasm'))runtime++
     if(url.pathname.startsWith('/assets/')){
       assert(url.pathname.endsWith('.js'))
       scripts.push(url.href)
+      if(test==='legacy'){
+        const res=await worker.fetch(new Request(url),pages)
+        assert.equal(res.headers.get('cache-control'),'no-store')
+        return route.fulfill({headers:Object.fromEntries(res.headers),body:await res.text()})
+      }
       if(test==='interrupt'&&scripts.length===1)return route.abort('connectionreset')
       if(test==='blocked'||test==='offline')return route.abort('failed')
       if(test==='stale'||test==='missing-backup')return route.fulfill({body:html,contentType:'text/html'})
@@ -66,10 +82,10 @@ async function simulate(test){
       await page.click('#retry')
     }
     await page.waitForSelector('#enter')
-    const fallback=['blocked','stale','offline'].includes(test)
+    const fallback=['blocked','stale','offline','legacy'].includes(test)
     assert.equal(page.url(),home+(fallback||direct?'/play/':'/')+suffix.replace('quality=performance&',''))
     assert.deepEqual(documents,direct?['/play/']:fallback?['/','/play/']:['/'])
-    assert.equal(scripts.length,direct?0:['normal','offline'].includes(test)?1:2)
+    assert.equal(scripts.length,direct?0:['normal','offline','legacy'].includes(test)?1:2)
     assert.equal(new Set(scripts).size,scripts.length)
     assert.equal(runtime,1)
     assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('the-bell-below/settings')||'{}').sensitivity),direct?undefined:117)
@@ -82,5 +98,5 @@ async function simulate(test){
 }
 try{
   const tests=process.argv.slice(2)
-  for(const test of tests.length?tests:['normal','interrupt','stale','blocked','offline','missing-backup','direct'])await simulate(test)
+  for(const test of tests.length?tests:['normal','interrupt','stale','legacy','blocked','offline','missing-backup','direct'])await simulate(test)
 }finally{await browser.close()}

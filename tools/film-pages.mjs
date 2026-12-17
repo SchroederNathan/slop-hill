@@ -1,7 +1,7 @@
 // The web edition is always in the checkout. A release with the matching
 // 4K master gets a second, seekable edition without re-encoding the file.
 import {createHash} from 'node:crypto'
-import {readFileSync,writeFileSync,existsSync,statSync,openSync,closeSync,readSync} from 'node:fs'
+import {readFileSync,writeFileSync,existsSync,statSync,openSync,closeSync,readSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import assert from 'node:assert/strict'
 
@@ -51,10 +51,16 @@ export function filmPages(master='exports/SLOP-HILL.mp4',ledger=proof){
       assert(parts.length>0&&parts.length<48)
       films[nativePath]={size:bytes,hash:hashes.native,parts}
     }
+    // Only retired entry URLs need the compatibility handler. A current
+    // launch must work even if the Pages Functions quota is exhausted.
+    const current=readdirSync(join(dir,'assets')).map(file=>'/assets/'+file).sort()
+    const style=current.find(file=>/^\/assets\/index-[\w-]+\.css$/.test(file))
+    assert(style&&current.some(file=>/^\/assets\/index-[\w-]+\.js$/.test(file)))
     const handler=source.replace('__MOVIES__',JSON.stringify(films))
+      .replace('__GAME_STYLE__',JSON.stringify(style))
     const worker=join(dir,'_worker.js')
     const routes=join(dir,'_routes.json')
-    const config={version:1,include:Object.keys(films),exclude:[]}
+    const config={version:1,include:[...Object.keys(films),'/assets/*'],exclude:current}
     if(verify){
       assert.equal(readFileSync(worker,'utf8'),handler,'Rebuild the movie handler before uploading')
       assert.deepEqual(JSON.parse(readFileSync(routes)),config)

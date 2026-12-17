@@ -1,6 +1,23 @@
 // The production build embeds byte lengths, entity tags and asset paths.
-// Only the movie URLs reach this Function. The rest of the game is static.
+// Current game assets bypass this Function. It serves the two movies
+// and handles old, cached documents asking for retired entry files.
 const movies=__MOVIES__
+const style=__GAME_STYLE__
+
+async function oldEntry(request,env){
+  const asset=await env.ASSETS.fetch(request)
+  if(asset.status!==404&&!asset.headers.get('Content-Type')?.startsWith('text/html'))return asset
+  await asset.body?.cancel()
+  if(new URL(request.url).pathname.endsWith('.css'))return Response.redirect(new URL(style,request.url),302)
+  // An older page has no knowledge of /play/. Return a tiny ES module
+  // so the browser gets a matching document, script and styles together.
+  const jump=`if (new URL(import.meta.url).origin === location.origin && location.pathname !== '/play/')
+    location.replace('/play/' + location.search + location.hash)`
+  return new Response(request.method==='HEAD'?null:jump,{headers:{
+    'Content-Type':'application/javascript; charset=utf-8','Cache-Control':'no-store',
+    'X-Content-Type-Options':'nosniff',
+  }})
+}
 
 function interval(range,size){
   const m=/^bytes=(\d*)-(\d*)$/i.exec(range||'')
@@ -67,7 +84,9 @@ async function send(request,env,output,parts,first,last){
 export default {
   async fetch(request,env,ctx){
     const path=new URL(request.url).pathname
-    if(!Object.hasOwn(movies,path)||!['GET','HEAD'].includes(request.method))return env.ASSETS.fetch(request)
+    if(!['GET','HEAD'].includes(request.method))return env.ASSETS.fetch(request)
+    if(/^\/assets\/index-[\w-]{8}\.(?:js|css)$/.test(path))return oldEntry(request,env)
+    if(!Object.hasOwn(movies,path))return env.ASSETS.fetch(request)
     const {size,hash,parts,whole}=movies[path]
     const etag='"'+hash+'"'
     const headers=new Headers({
